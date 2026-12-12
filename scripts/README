@@ -1,0 +1,35 @@
+perl transfer.pl 
+
+takes names from GitHub/Bnames/data which were once edited manually.
+Those names that are in ebl.txt are translated to EBL numbers
+(or there are a few more, mostly duplicates, that I changed
+manually to EBL numbers).
+
+Then reads the corresponding file orig.txt from Proton Drive,
+Bridge/Corpus/tournaments/EBL_WBF/Data.
+
+Based on the Vugraph number and player position, swaps out the
+original, unedited name with the edited one if different.
+Writes to names.txt in that directory.
+
+---
+
+TODO
+
+Write names.txt with EBL, ... coding.
+
+
+Nicknames etc.
+Laltu           MAJUMDER Debabrata
+Kachchu         SARKAR Shibnath Dey
+Chotan          BARDHAN Pranab Kumar
+Manik           IND703401, CHAKRABORTY Asit Baran
+Venky           VENKATARAMAN Kadayam Raman (usually)
+Rajmohan        IND400210, RAJMOHAN N, 
+
+Useful links
+https://bfi.net.in/championships/results/111
+https://www.abf.com.au/2013/03/
+https://qbaarchives.org.au/gcc/gccResults.php?year=2013
+https://www-cf.bridgebase.com/vugraph_archives/vugraph_archives.php?v3b=
+https://bfi.net.in/championships/results/111
