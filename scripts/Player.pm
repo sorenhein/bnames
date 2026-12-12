@@ -308,9 +308,13 @@ sub formatted_name
   my $s = '';
   for my $field (qw(LAST FIRST_INITIAL FIRST MIDDLE_INITIAL))
   {
-    if (exists $self->{FIELDS}{$field})
+    if (exists $self->{$field})
     {
-      $s .= join ' ', @{$self->{FIELDS}{$field}};
+      if ($s ne '') 
+      {
+        $s .= ' ';
+      }
+      $s .= join ' ', @{$self->{$field}};
     }
   }
   return $s;

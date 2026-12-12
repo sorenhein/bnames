@@ -7183,6 +7183,7 @@ my %TOURNAMENTS_TURKEY =
           'C0' => 
           {
             YEAR => 2017,
+            MOVEMENT => 'Round-robin',
             major => 'ROUND',
             DATE_START => '2017-03-16',
             DATE_END => '2017-03-17'

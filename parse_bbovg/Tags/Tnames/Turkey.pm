@@ -414,7 +414,6 @@ my %MULTI_TYPOS =
     "turkish women's winter championship",
     "turkish women's winter teams"],
   'Turkish Women Teams' => [
-    'turkey winter women teams',
     'turkey woman teams championship',
     'turkish ladies teams championships',
     'turkish ladies teams',
