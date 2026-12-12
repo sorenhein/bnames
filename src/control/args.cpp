@@ -1,0 +1,309 @@
+/* 
+   Part of Bnames.
+
+   Copyright (C) 2026 by Soren Hein.
+
+   See LICENSE and README.
+*/
+
+// These functions parse the command line for options.
+
+
+#include <iostream>
+#include <iomanip>
+#include <string>
+
+#include "args.h"
+
+using namespace std;
+
+
+struct OptEntry
+{
+  string shortName;
+  string longName;
+  unsigned numArgs;
+};
+
+#define BRIDGE_NUM_OPTIONS 7
+
+static const OptEntry OPT_LIST[BRIDGE_NUM_OPTIONS] =
+{
+  {"i", "infile", 1},
+  {"I", "indir", 1},
+  {"e", "eblfile", 1},
+  {"C", "countrydir", 1},
+  {"w", "write", 0},
+  {"s", "stats", 0},
+  {"v", "verbose", 1}
+};
+
+static string shortOptsAll, shortOptsWithArg;
+
+static int getNextArgToken(
+  int argc,
+  char * argv[]);
+
+static void setDefaults();
+
+static void printFileOption(
+  const FileOption& fopt,
+  const string& text);
+
+static void checkArgs(const Options& options);
+
+
+void usage(
+  const char base[])
+{
+  string basename(base);
+  const size_t l = basename.find_last_of("\\/");
+  if (l != string::npos)
+    basename.erase(0, l+1);
+
+  cout <<
+
+    "Usage: " << basename << " [options]\n\n" <<
+    "-i, --infile s     Input file.\n" <<
+    "\n" <<
+    "-I, --indir s      Input directory.  Read files recursively.\n" <<
+    "\n" <<
+    "-e, --eblfile e    The EBL player file. (Default: internal path)\n" <<
+    "\n" <<
+    "-C, --countrydir s Directory of countries.  (Default: internal path).\n" <<
+    "\n" <<
+    "-w, --write        Set if rewriting names.txt files. (Default: not)\n" <<
+    "\n" <<
+    "-s, --stats        Output length stats of free-form fields.\n" <<
+    "                   (Default: not set)\n" <<
+    "\n" <<
+    "-v, -verbose n     Verbosity (default: 0x0).  Bits:\n" <<
+    "                   0x01: Undefined.\n" <<
+    "                   0x02: Undefined.\n" <<
+    "                   0x04: Undefined.\n" <<
+    endl;
+}
+
+
+static int nextToken = 1;
+static char * optarg;
+
+static int getNextArgToken(
+  int argc,
+  char * argv[])
+{
+  // 0 means done, -1 means error.
+
+  if (nextToken >= argc)
+    return 0;
+
+  string str(argv[nextToken]);
+  if (str[0] != '-' || str.size() == 1)
+    return -1;
+
+  if (str[1] == '-')
+  {
+    if (str.size() == 2)
+      return -1;
+    str.erase(0, 2);
+  }
+  else if (str.size() == 2)
+    str.erase(0, 1);
+  else
+    return -1;
+
+  for (unsigned i = 0; i < BRIDGE_NUM_OPTIONS; i++)
+  {
+    if (str == OPT_LIST[i].shortName || str == OPT_LIST[i].longName)
+    {
+      if (OPT_LIST[i].numArgs == 1)
+      {
+        if (nextToken+1 >= argc)
+          return -1;
+
+        optarg = argv[nextToken+1];
+        nextToken += 2;
+      }
+      else
+        nextToken++;
+
+      return str[0];
+    }
+  }
+
+  return -1;
+}
+
+
+static void setDefaults(Options& options)
+{
+  options.fileInput = {false, ""};
+
+  options.dirInput = {true, "C:/Users/s.hein/Proton Drive/soren.hein/My files/Bridge/Data/bbovg_names"};
+
+  options.fileEBL = {true, 
+    "/home/s.hein/GitHub/Bnames/data/ebl.txt"},
+
+  options.dirCountry = {true, "/cygdrive/c/Users/s.hein/Proton Drive/soren.hein/My files/Bridge/Corpus/players/Countries/Data"};
+
+  options.writeFlag = false;
+  options.statsFlag = false;
+
+  options.verbose1 = false;
+  options.verbose2 = true;
+  options.verbose3 = false;
+}
+
+
+static void printFileOption(
+  const FileOption& fopt,
+  const string& text)
+{
+  cout << setw(12) << text;
+  if (fopt.setFlag)
+    cout << setw(12) << fopt.name << "\n";
+  else
+    cout << setw(12) << "(not set)" << "\n";
+}
+
+
+void printOptions(const Options& options)
+{
+  cout << left;
+  printFileOption(options.fileInput, "infile");
+  printFileOption(options.dirInput, "indir");
+
+  printFileOption(options.fileEBL, "eblfile");
+  printFileOption(options.dirCountry, "countrydir");
+
+  if (options.writeFlag)
+    cout << setw(12) << "write" << setw(12) << "set" << "\n";
+  else
+    cout << setw(12) << "write" << setw(12) << "not set" << "\n";
+
+  if (options.statsFlag)
+    cout << setw(12) << "stats" << setw(12) << "set" << "\n";
+  else
+    cout << setw(12) << "stats" << setw(12) << "not set" << "\n";
+
+  if (options.verbose1)
+    cout << setw(12) << "verbose1" << setw(12) << "set" << "\n";
+  else
+    cout << setw(12) << "verbose1" << setw(12) << "not set" << "\n";
+
+  if (options.verbose2)
+    cout << setw(12) << "verbose2" << setw(12) << "set" << "\n";
+  else
+    cout << setw(12) << "verbose2" << setw(12) << "not set" << "\n";
+
+  if (options.verbose3)
+    cout << setw(12) << "verbose3" << setw(12) << "set" << "\n";
+  else
+    cout << setw(12) << "verbose3" << setw(12) << "not set" << "\n";
+}
+
+
+static void checkArgs(const Options& options)
+{
+  if (options.fileInput.setFlag && options.dirInput.setFlag)
+  {
+    cout << "Cannot use both -i and -I." << endl;
+    exit(0);
+  }
+
+  if (! options.fileInput.setFlag && ! options.dirInput.setFlag)
+  {
+    cout << "Must use one of -i and -I." << endl;
+    exit(0);
+  }
+}
+
+
+void readArgs(
+  int argc,
+  char * argv[],
+  Options& options)
+{
+  for (unsigned i = 0; i < BRIDGE_NUM_OPTIONS; i++)
+  {
+    shortOptsAll += OPT_LIST[i].shortName;
+    if (OPT_LIST[i].numArgs)
+      shortOptsWithArg += OPT_LIST[i].shortName;
+  }
+
+  if (argc == 1)
+  {
+    usage(argv[0]);
+    exit(0);
+  }
+
+  setDefaults(options);
+
+  int c;
+  long m;
+  bool errFlag = false;
+  string stmp;
+  char * temp;
+
+  while ((c = getNextArgToken(argc, argv)) > 0)
+  {
+    switch(c)
+    {
+      case 'i':
+        options.fileInput = {true, optarg};
+        break;
+
+      case 'I':
+        options.dirInput = {true, optarg};
+        break;
+
+      case 'e':
+        options.fileEBL = {true, optarg};
+        break;
+
+      case 'C':
+        options.dirCountry = {true, optarg};
+        break;
+
+      case 'w':
+        options.writeFlag = true;
+        break;
+
+      case 's':
+        options.statsFlag = true;
+        break;
+
+      case 'v':
+        m = static_cast<int>(strtol(optarg, &temp, 0));
+        if (temp == optarg || temp == nullptr ||
+            ((m == LONG_MIN || m == LONG_MAX) && errno == ERANGE))
+        {
+          cout << "Could not parse verbose\n";
+          nextToken -= 2;
+          errFlag = true;
+        }
+        
+        options.verbose1 = ((m & 0x01) != 0);
+        options.verbose2 = ((m & 0x02) != 0);
+        options.verbose3 = ((m & 0x04) != 0);
+        break;
+
+      default:
+        cout << "Unknown option\n";
+        errFlag = true;
+        break;
+    }
+    if (errFlag)
+      break;
+  }
+
+  if (errFlag || c == -1)
+  {
+    cout << "Error while parsing option '" << argv[nextToken] << "'\n";
+    cout << "Invoke the program without arguments for help" << endl;
+    exit(0);
+  }
+
+  checkArgs(options);
+}
+

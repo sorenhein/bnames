@@ -1,0 +1,9 @@
+SOURCE_FILES =                  \
+names.cpp                       \
+                                \
+control/args.cpp                \
+                                \
+files/NameFiles.cpp             \
+                                \
+stats/Timer.cpp                 \
+stats/Timers.cpp

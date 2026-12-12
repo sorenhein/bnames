@@ -1,0 +1,36 @@
+/* 
+   Part of Bnames.
+
+   Copyright (C) 2026 by Soren Hein.
+
+   See LICENSE and README.
+*/
+
+#pragma once
+
+using namespace std;
+
+
+// Input options.
+
+struct FileOption
+{
+  bool setFlag;
+  string name;
+};
+
+struct Options
+{
+  FileOption fileInput; // -i, --infile
+  FileOption dirInput; // -I, --indir
+
+  FileOption fileEBL; // -e, --eblfile
+  FileOption dirCountry; // -C, --countrydir
+
+  bool writeFlag; // -w, --write
+  bool statsFlag; // -s, --stats
+
+  bool verbose1;
+  bool verbose2;
+  bool verbose3;
+};
