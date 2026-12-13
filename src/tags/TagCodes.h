@@ -15,7 +15,7 @@
 using namespace std;
 
 
-class CountryCodes
+class TagCodes
 {
   private:
 
@@ -25,7 +25,9 @@ class CountryCodes
   public:
 
     // Returns false if the file can't be opened.
-    bool load(const filesystem::path& file);
+    bool load(
+      const filesystem::path& file,
+      const string& separator);
 
     // Both return "" if not found.  Lookups ignore case (ASCII).
     string codeToName(const string& code) const;
@@ -36,5 +38,3 @@ class CountryCodes
 
     size_t size() const;
 };
-
-extern CountryCodes countryCodes;

@@ -9,20 +9,26 @@
 #include <fstream>
 #include <iostream>
 
-#include "CountryCodes.h"
+#include "TagCodes.h"
 #include "../util/utils.h"
 
 using namespace std;
 
-CountryCodes countryCodes;
 
-
-bool CountryCodes::load(const filesystem::path& file)
+bool TagCodes::load(
+  const filesystem::path& file,
+  const string& sep)
 {
+  if (sep.empty())
+  {
+    cerr << "Separator must not be empty.\n";
+    return false;
+  }
+
   ifstream in(file);
   if (! in)
   {
-    cerr << "Cannot open " << file.u8string().size() << "\n";
+    cerr << "Cannot open " << toUtf8(file) << "\n";
     return false;
   }
 
@@ -39,15 +45,15 @@ bool CountryCodes::load(const filesystem::path& file)
     if (line.empty() || line.front() == '#')
       continue;
 
-    const auto comma = line.find(',');
-    if (comma == string::npos)
+    const auto pos = line.find(sep);
+    if (pos == string::npos)
     {
-      cerr << "countries line " << lineNo << ": no comma\n";
+      cerr << "countries line " << lineNo << ": no separator\n";
       continue;
     }
 
-    const string code = upperAscii(trimmed(line.substr(0, comma)));
-    const string name = lowerAscii(trimmed(line.substr(comma + 1)));
+    const string code = upperAscii(trimmed(line.substr(0, pos)));
+    const string name = lowerAscii(trimmed(line.substr(pos + sep.size())));
 
     if (code.empty() || name.empty())
     {
@@ -67,33 +73,33 @@ bool CountryCodes::load(const filesystem::path& file)
 }
 
 
-string CountryCodes::codeToName(const string& code) const
+string TagCodes::codeToName(const string& code) const
 {
   const auto it = codeToNameMap.find(upperAscii(code));
   return (it == codeToNameMap.end() ? "" : it->second);
 }
 
 
-string CountryCodes::nameToCode(const string& name) const
+string TagCodes::nameToCode(const string& name) const
 {
   const auto it = nameToCodeMap.find(lowerAscii(name));
   return (it == nameToCodeMap.end() ? "" : it->second);
 }
 
 
-bool CountryCodes::hasCode(const string& code) const
+bool TagCodes::hasCode(const string& code) const
 {
   return codeToNameMap.count(upperAscii(code)) > 0;
 }
 
 
-bool CountryCodes::hasName(const string& name) const
+bool TagCodes::hasName(const string& name) const
 {
   return nameToCodeMap.count(lowerAscii(name)) > 0;
 }
 
 
-size_t CountryCodes::size() const
+size_t TagCodes::size() const
 {
   return codeToNameMap.size();
 }

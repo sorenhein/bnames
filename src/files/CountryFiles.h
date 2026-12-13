@@ -18,10 +18,12 @@ struct Options;
 
 struct CountryTask
 {
-  filesystem::path fileNames;
+  filesystem::path dirCountry; // For example denmark
   filesystem::path filePlayers;
+  filesystem::path fileFields;
   filesystem::path fileSuppl;
   filesystem::path fileClubs;
+  filesystem::path fileClubFields;
 };
 
 

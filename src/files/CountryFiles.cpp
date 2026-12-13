@@ -59,6 +59,7 @@ void CountryFiles::set(const Options& options)
       continue;
 
     const auto& sub = elem.path();
+    const auto country = sub.filename();
     const auto players = sub / "players.txt";
     const auto fields = sub / "fields.txt";
 
@@ -82,7 +83,11 @@ void CountryFiles::set(const Options& options)
     if (! fs::is_regular_file(clubs, ec))
       clubs.clear();
 
-    files.push_back({players, fields, suppl, clubs});
+    auto cfields = sub / "cfields.txt";
+    if (! fs::is_regular_file(cfields, ec))
+      cfields.clear();
+
+    files.push_back({country, players, fields, suppl, clubs, cfields});
   }
 }
 

@@ -13,6 +13,7 @@
 #include "control/args.h"
 #include "files/NameFiles.h"
 #include "files/CountryFiles.h"
+#include "Tags/TagCodes.h"
 #include "stats/Timer.h"
 
 
@@ -39,6 +40,21 @@ int main(int argc, char * argv[])
   cout << "Made a countries list of " << filesCountries.size() << "\n";
 
   timer.stop();
+
+  TagCodes clubs;
+  CountryTask cfiles;
+  while (filesCountries.next(cfiles))
+  {
+    if (cfiles.dirCountry != "germany")
+      continue;
+
+    if (cfiles.fileClubs.empty())
+      continue;
+
+    clubs.load(cfiles.fileClubs, "|");
+  }
+
+
 
   cout << "Time spent overall (elapsed): " << timer.str(2) << "\n";
 }
