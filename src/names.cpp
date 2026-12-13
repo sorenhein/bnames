@@ -12,6 +12,7 @@
 
 #include "control/args.h"
 #include "files/NameFiles.h"
+#include "files/CountryFiles.h"
 #include "stats/Timer.h"
 
 
@@ -23,16 +24,19 @@ int main(int argc, char * argv[])
   Options options;
   readArgs(argc, argv, options);
 
-  NameFiles filesOrig, filesNames;
+  NameFiles filesNames;
+  CountryFiles filesCountries;
 
   Timer timer;
   timer.start();
 
-  filesOrig.set(options, "orig.txt");
-  cout << "Made an orig list of " << filesOrig.size() << "\n";
+  // Makes a list of all the names files and associated files there.
+   filesNames.set(options);
+   cout << "Made a names list of " << filesNames.size() << "\n";
 
-  filesNames.set(options, "names.txt");
-  cout << "Made a names list of " << filesNames.size() << "\n";
+  // TODO There may also be a supplement.txt file.
+  filesCountries.set(options);
+  cout << "Made a countries list of " << filesCountries.size() << "\n";
 
   timer.stop();
 

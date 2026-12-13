@@ -27,6 +27,10 @@ struct Options
   FileOption fileEBL; // -e, --eblfile
   FileOption dirCountry; // -C, --countrydir
 
+  FileOption fileTLC;
+
+  FileOption tournamentGrep;
+
   bool writeFlag; // -w, --write
   bool statsFlag; // -s, --stats
 

@@ -1,0 +1,16 @@
+DIR_INPUT
+"C:/Users/s.hein/Proton Drive/soren.hein/My files/Bridge/Data/bbovg_names"
+
+DIR_COUNTRY
+"C:/Users/s.hein/Proton Drive/soren.hein/My files/Bridge/Corpus/players/Countries/Data"
+
+FILE_EBL
+"/home/s.hein/GitHub/Bnames/data/ebl.txt"
+
+THREE_LETTER_CODES
+"resources/countries.txt"
+
+# Comma-separated.  Selects tournaments to look at.
+TOURNAMENT_GREP
+"Euro,2015"
+

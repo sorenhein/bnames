@@ -11,11 +11,18 @@
 
 #include <iostream>
 #include <iomanip>
+#include <fstream>
+#include <filesystem>
+#include <functional>
+#include <unordered_map>
 #include <string>
 
 #include "args.h"
+#include "../util/utils.h"
 
 using namespace std;
+
+namespace fs = std::filesystem;
 
 
 struct OptEntry
@@ -135,16 +142,78 @@ static int getNextArgToken(
 }
 
 
+static bool readParameters(
+  const fs::path& file, 
+  Options& options)
+{
+  ifstream in(file);
+  if (! in)
+  {
+    cerr << "Cannot open " << toUtf8(file) << "\n";
+    return false;
+  }
+
+  const unordered_map<string, function<void(const string&)>> setters =
+  {
+    {"DIR_INPUT",
+      [&options](const string& v) { options.dirInput = {true, v}; }},
+    {"FILE_EBL",
+      [&options](const string& v) { options.fileEBL = {true, v}; }},
+    {"DIR_COUNTRY",
+      [&options](const string& v) { options.dirCountry = {true, v}; }},
+    {"THREE_LETTER_CODES",
+      [&options](const string& v) { options.fileTLC = {true, v}; }},
+    {"TOURNAMENT_GREP",
+      [&options](const string& v) { options.tournamentGrep = {true, v}; }},
+  };
+
+  string line, key;
+  unsigned lineNo = 0;
+
+  while (getline(in, line))
+  {
+    lineNo++;
+    line = trimmed(line);
+    if (line.empty() || line.front() == '#')
+      continue;
+
+    // A keyword is waiting, but this line isn't a quoted value.
+    if (! key.empty() && line.front() != '"')
+    {
+      cerr << "Line " << lineNo << ": no value for " << key << "\n";
+      key.clear();
+    }
+
+    if (key.empty())
+    {
+      key = line;
+      continue;
+    }
+
+    const auto it = setters.find(key);
+    if (it == setters.end())
+      cerr << "Line " << lineNo << ": unknown parameter " << key << "\n";
+    else
+      it->second(unquote(line));
+
+    key.clear();
+  }
+
+  if (! key.empty())
+    cerr << "No value for " << key << " at end of file\n";
+
+  return true;
+}
+
+
 static void setDefaults(Options& options)
 {
   options.fileInput = {false, ""};
-
-  options.dirInput = {true, "C:/Users/s.hein/Proton Drive/soren.hein/My files/Bridge/Data/bbovg_names"};
-
-  options.fileEBL = {true, 
-    "/home/s.hein/GitHub/Bnames/data/ebl.txt"},
-
-  options.dirCountry = {true, "/cygdrive/c/Users/s.hein/Proton Drive/soren.hein/My files/Bridge/Corpus/players/Countries/Data"};
+  options.dirInput = {false, ""};
+  options.fileEBL = {false, ""};
+  options.dirCountry = {false, ""};
+  options.fileTLC = {false, ""};
+  options.tournamentGrep = {false, ""};
 
   options.writeFlag = false;
   options.statsFlag = false;
@@ -152,6 +221,8 @@ static void setDefaults(Options& options)
   options.verbose1 = false;
   options.verbose2 = true;
   options.verbose3 = false;
+
+  readParameters("resources/parameters.txt", options);
 }
 
 

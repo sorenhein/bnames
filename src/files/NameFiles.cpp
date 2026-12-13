@@ -14,6 +14,9 @@
 #include "NameFiles.h"
 
 #include "../control/Options.h"
+#include "../util/utils.h"
+
+namespace fs = std::filesystem;
 
 
 NameFiles::NameFiles()
@@ -40,43 +43,109 @@ size_t NameFiles::size()
 }
 
 
-static FileTask makeEntry(const filesystem::path& p)
+static FileTask makeEntry(
+  const fs::path& names,
+  const fs::path& orig)
 {
   FileTask entry;
-  entry.fullname = p;
-  entry.basedir = p.parent_path();
-  entry.stem = p.stem();
+  entry.fileNames = names;
+  entry.fileOrig = orig;
+  entry.basedir = names.parent_path();
+  entry.stemNames = names.stem();
   return entry;
 }
 
 
-void NameFiles::set(
-  const Options& options,
-  const string& basename)
+static vector<string> splitComma(const string& s)
 {
-  // dirname is the basis for a recursive search.
-  // basename is the name of the file we're looking for (often with
-  // multiple occurrences), such as names.txt
+  vector<string> parts;
+  size_t start = 0;
 
+  while (true)
+  {
+    const size_t pos = s.find(',', start);
+    const string piece = trimmed(s.substr(start,
+      pos == string::npos ? string::npos : pos - start));
+
+    if (! piece.empty())
+      parts.push_back(piece);
+
+    if (pos == string::npos)
+      break;
+    start = pos + 1;
+  }
+  return parts;
+}
+
+
+static bool matchesAll(
+  const string& text, 
+  const vector<string>& greps)
+{
+  for (const auto& g : greps)
+  {
+    if (text.find(g) == string::npos)
+      return false;
+  }
+  return true;
+}
+
+
+bool NameFiles::add(const fs::path& names)
+{
+  error_code ec;
+
+  if (! fs::is_regular_file(names, ec))
+    return false;
+
+  const fs::path orig = names.parent_path() / "orig.txt";
+  if (! fs::is_regular_file(orig, ec))
+  {
+    cerr << "No orig.txt next to " << toUtf8(names) << "\n";
+    return false;
+  }
+
+  files.push_back(makeEntry(names, orig));
+  return true;
+}
+
+
+void NameFiles::set(const Options& options)
+{
   if (options.fileInput.setFlag)
   {
-    files.push_back(makeEntry(options.fileInput.name));
+    const fs::path names(options.fileInput.name);
+
+    if (names.filename() != "names.txt")
+      cerr << "Input file must be called names.txt: "
+           << toUtf8(names) << "\n";
+    else if (! add(names))
+      cerr << "Cannot use " << toUtf8(names) << "\n";
     return;
   }
 
-  const filesystem::path dir(options.dirInput.name);
-
-  if (! filesystem::exists(dir) || ! filesystem::is_directory(dir))
+  error_code ec;
+  const fs::path dir(options.dirInput.name);
+  if (! fs::is_directory(dir, ec))
     return;
-  
-  for (const auto& elem: filesystem::recursive_directory_iterator(dir))
+
+  vector<string> greps;
+  if (options.tournamentGrep.setFlag)
+    greps = splitComma(options.tournamentGrep.name);
+
+  for (const auto& elem : fs::recursive_directory_iterator(dir))
   {
-    if (! elem.is_regular_file())
+    if (! elem.is_directory())
       continue;
 
-    const auto& p = elem.path();
-    if (p.filename().string() == basename)
-      files.push_back(makeEntry(p));
+    if (! greps.empty())
+    {
+      const string rel = toUtf8(elem.path().lexically_relative(dir));
+      if (! matchesAll(rel, greps))
+        continue;
+    }
+
+    add(elem.path() / "names.txt");
   }
 }
 

@@ -18,9 +18,10 @@ struct Options;
 
 struct FileTask
 {
-  filesystem::path fullname;
+  filesystem::path fileOrig;
+  filesystem::path fileNames;
   filesystem::path basedir;
-  filesystem::path stem;
+  filesystem::path stemNames;
 };
 
 
@@ -31,6 +32,8 @@ class NameFiles
     vector<FileTask> files;
 
     unsigned nextNo;
+
+    bool add(const filesystem::path& names);
 
 
   public:
@@ -43,9 +46,7 @@ class NameFiles
 
     size_t size();
 
-    void set(
-      const Options& options,
-      const string& basename);
+    void set(const Options& options);
 
     bool next(FileTask& file);
 
