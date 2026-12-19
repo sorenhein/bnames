@@ -63,6 +63,9 @@ names:	$(OBJ_FILES)
 depend:
 	makedepend -f$(INCL_DEPENDS) -Y -o.obj -- $(SOURCE_FILES) 2>&1 | grep -v 'cannot find include file'; true
 
+depend2:
+	makedepend -f$(INCL_DEPENDS) -Y -o.obj -- $(SOURCE_FILES)
+
 clean:
 	rm -f $(OBJ_FILES) $(TEST_OBJ_FILES) $(TEST).obj $(TEST).exe 
 

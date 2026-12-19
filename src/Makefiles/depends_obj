@@ -6,8 +6,12 @@ stats/Timers.obj: stats/Timers.h stats/Timer.h
 names.obj: control/args.h control/Options.h files/NameFiles.h stats/Timer.h
 # DO NOT DELETE
 
-names.obj: control/args.h control/Options.h files/NameFiles.h stats/Timer.h
-control/args.obj: control/args.h control/Options.h
-files/NameFiles.obj: files/NameFiles.h control/Options.h
+names.obj: control/args.h control/Options.h files/NameFiles.h
+names.obj: files/CountryFiles.h stats/Timer.h
+control/args.obj: control/args.h control/Options.h util/utils.h
+files/NameFiles.obj: files/NameFiles.h control/Options.h util/utils.h
+files/CountryFiles.obj: files/CountryFiles.h control/Options.h util/utils.h
 stats/Timer.obj: stats/Timer.h
 stats/Timers.obj: stats/Timers.h stats/Timer.h
+tags/TagCodes.obj: tags/TagCodes.h util/utils.h
+util/utils.obj: util/utils.h

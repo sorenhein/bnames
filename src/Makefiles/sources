@@ -4,6 +4,11 @@ names.cpp                       \
 control/args.cpp                \
                                 \
 files/NameFiles.cpp             \
+files/CountryFiles.cpp          \
                                 \
 stats/Timer.cpp                 \
-stats/Timers.cpp
+stats/Timers.cpp                \
+                                \
+tags/TagCodes.cpp               \
+                                \
+util/utils.cpp
