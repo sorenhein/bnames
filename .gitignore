@@ -21,3 +21,6 @@ parse_bbovg/URL/*.txt
 **Browse.VC*
 **DocumentLayout*
 **.suo
+**.o
+**.d
+src/names

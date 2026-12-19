@@ -1,74 +1,45 @@
-EXPORTER	= Exports.def
-
 INCL_SOURCE	= Makefiles/sources
-INCL_DEPENDS	= Makefiles/depends_obj
 
 TEST		= names
 
-CC_VS     	= cl
+CXX		= g++
 
-WARN_FLAGS      =               \
-        /Wall                   \
-        /wd4061                 \
-        /wd4091                 \
-        /wd4127                 \
-        /wd4265                 \
-        /wd4350                 \
-        /wd4464                 \
-        /wd4514                 \
-        /wd4555                 \
-        /wd4668                 \
-        /wd4701                 \
-        /wd4710                 \
-        /wd4711                 \
-        /wd4820                 \
-        /wd4986                 \
-        /wd4987                 \
-        /wd4996                 \
-        /wd5039                 \
-        /wd5045                 \
-        /WX
+WARN_FLAGS	=			\
+	-Wall				\
+	-Wextra				\
+	-Wpedantic			\
+	-Werror
 
-CC_FLAGS_VS     = /O2 /Oi /Ot /Oy /Zi /EHsc /std:c++20
-# CC_FLAGS_VS     = /O2 /Oi /Ot /Oy /GL /Zi /EHsc /std:c++17
-# CC_FLAGS_VS     = /O2 /Oi /Ot /Oy /GL /Zi /EHa /DEBUG
-CC_FLAGS_DEBUG  = /DEBUG
+CXX_FLAGS_OPT	= -O3 -flto=auto -mtune=generic -g
+CXX_FLAGS_DEBUG	= -O0 -g
 
+CXX_STD		= -std=c++20
 
-LD_FLAGS_VS	= /INCREMENTAL:NO /DEBUG /OPT:REF /OPT:ICF
-# LD_FLAGS_VS	= /INCREMENTAL:NO /DEBUG
+CXX_FLAGS	= $(CXX_STD) $(CXX_FLAGS_OPT) $(WARN_FLAGS)
+# CXX_FLAGS	= $(CXX_STD) $(CXX_FLAGS_DEBUG) $(WARN_FLAGS)
 
-WINDRES_FLAG	= -F pe-i386
+# -flto needs the optimization flags at link time as well.
+LD_FLAGS	= $(CXX_FLAGS)
 
-CC		= $(CC_VS)
-CC_FLAGS	= $(CC_FLAGS_VS) $(WARN_FLAGS)
-# CC_FLAGS	= $(CC_FLAGS_DEBUG) $(WARN_FLAGS) /Zi
-LD_FLAGS	= $(LD_FLAGS_VS)
+# Generate header dependencies automatically alongside each object.
+DEP_FLAGS	= -MMD -MP
 
 include $(INCL_SOURCE)
 
-OBJ_FILES 	= $(subst .cpp,.obj,$(SOURCE_FILES))
+OBJ_FILES	= $(SOURCE_FILES:.cpp=.o)
+DEP_FILES	= $(OBJ_FILES:.o=.d)
 
-# Linking directly.
+.PHONY:	all clean
 
-names:	$(OBJ_FILES)
-	link $(LD_FLAGS) $(OBJ_FILES) /out:$(TEST).exe
+all:	$(TEST)
 
-# link /LTCG $(LD_FLAGS) $(OBJ_FILES) /out:$(TEST).exe
+$(TEST):	$(OBJ_FILES)
+	$(CXX) $(LD_FLAGS) $(OBJ_FILES) -o $@
 
-%.obj:	%.cpp
-	$(CC) $(CC_FLAGS) /c $< -Fo$@
-
-
-depend:
-	makedepend -f$(INCL_DEPENDS) -Y -o.obj -- $(SOURCE_FILES) 2>&1 | grep -v 'cannot find include file'; true
-
-depend2:
-	makedepend -f$(INCL_DEPENDS) -Y -o.obj -- $(SOURCE_FILES)
+%.o:	%.cpp
+	$(CXX) $(CXX_FLAGS) $(DEP_FLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJ_FILES) $(TEST_OBJ_FILES) $(TEST).obj $(TEST).exe 
+	rm -f $(OBJ_FILES) $(DEP_FILES) $(TEST)
 
-include $(INCL_DEPENDS)
-
-# DO NOT DELETE
+-include $(DEP_FILES)

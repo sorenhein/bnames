@@ -10,6 +10,8 @@
 
 
 #include <iostream>
+#include <climits>
+#include <cerrno>
 #include <iomanip>
 #include <fstream>
 #include <filesystem>
@@ -51,7 +53,7 @@ static int getNextArgToken(
   int argc,
   char * argv[]);
 
-static void setDefaults();
+static void setDefaults(Options& options);
 
 static void printFileOption(
   const FileOption& fopt,
@@ -345,7 +347,8 @@ void readArgs(
         break;
 
       case 'v':
-        m = static_cast<int>(strtol(optarg, &temp, 0));
+        errno = 0;
+        m = strtol(optarg, &temp, 0);
         if (temp == optarg || temp == nullptr ||
             ((m == LONG_MIN || m == LONG_MAX) && errno == ERANGE))
         {
