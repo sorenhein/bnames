@@ -12,12 +12,14 @@
 #include <string_view>
 #include <vector>
 
+#include "Team.h"
 #include "../util/Date.h"
 #include "../util/TagLines.h"
 
 using namespace std;
 
 class FileErrors;
+class TagCodes;
 
 
 // One BBO file of a stage: a paragraph such as
@@ -56,16 +58,19 @@ class BBOFile
     vector<unsigned> boardCounts;       // The "counts" numbers, if given
     unsigned numLines = 0;              // From "| 333 lines"
 
-    vector<TagValue> tagValues;         // The other tags (SEGMENT, TEAM1_...)
+    Team teams[2];                      // From TEAM1_ and TEAM2_ tags
+    vector<TagValue> tagValues;         // The other tags (SEGMENT, ROUND)
 
     bool parseBoards(const string_view value);
 
   public:
 
     // From the tag lines of the paragraph, which has the mandatory
-    // BBONO, DATE_ADDED and BOARDS.
+    // BBONO, DATE_ADDED and BOARDS.  Team countries are looked up in
+    // countries.
     bool parse(
       const vector<TagLine>& tagLines,
+      const TagCodes& countries,
       FileErrors& errors);
 
     const string& number() const;
@@ -78,6 +83,9 @@ class BBOFile
     Side side() const;
     const vector<unsigned>& counts() const;
     unsigned lines() const;
+
+    const Team& team1() const;
+    const Team& team2() const;
 
     const vector<TagValue>& fields() const;
 };

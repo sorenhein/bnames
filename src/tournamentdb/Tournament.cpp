@@ -85,10 +85,8 @@ bool Tournament::parseHeader(
         errors.report(tl.lineNo, "Unknown GENDER", tl.text);
       else if (tl.tag == "COUNTRY")
       {
-        const string name(tl.value);
-        tournamentCountry = countries.code("display", name);
-        if (tournamentCountry.empty())
-          tournamentCountry = countries.code("aliases", name);
+        tournamentCountry = countries.codeInFields({"display", "aliases"},
+          string(tl.value));
         if (tournamentCountry.empty())
           errors.report(tl.lineNo, "Unknown country", tl.text);
       }
@@ -132,8 +130,8 @@ bool Tournament::parse(
   for (size_t c = 1; c + 1 < cuts.size(); c++)
   {
     Stage stage;
-    if (! stage.parse(lines, cuts[c] + 1, cuts[c+1], skips, numBBO,
-        errors))
+    if (! stage.parse(lines, cuts[c] + 1, cuts[c+1], countries, skips,
+        numBBO, errors))
       ok = false;
     stageList.push_back(move(stage));
   }

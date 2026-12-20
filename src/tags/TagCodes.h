@@ -73,6 +73,11 @@ class TagCodes
       const string& fieldName,
       const string& value) const;
 
+    // From the first of fieldNames where value is found.
+    string codeInFields(
+      const vector<string>& fieldNames,
+      const string& value) const;
+
     bool hasCode(const string& code) const;
 
     size_t size() const;

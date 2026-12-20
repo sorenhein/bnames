@@ -191,6 +191,20 @@ string TagCodes::code(
 }
 
 
+string TagCodes::codeInFields(
+  const vector<string>& names,
+  const string& value) const
+{
+  for (const auto& name: names)
+  {
+    const string c = TagCodes::code(name, value);
+    if (! c.empty())
+      return c;
+  }
+  return "";
+}
+
+
 bool TagCodes::hasCode(const string& code) const
 {
   return codeToFields.count(upperAscii(code)) > 0;

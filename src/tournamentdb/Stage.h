@@ -20,6 +20,7 @@ using namespace std;
 
 class BBOSkips;
 class FileErrors;
+class TagCodes;
 
 
 // One stage of a tournament: a header with its dates, then BBO files,
@@ -41,10 +42,12 @@ class Stage
 
     // Parses lines [begin, end) after a dash line.  Skipped BBO numbers
     // are left out.  numBBO counts every BBONO entry, skipped or not.
+    // Team countries are looked up in countries.
     bool parse(
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
+      const TagCodes& countries,
       BBOSkips& skips,
       size_t& numBBO,
       FileErrors& errors);

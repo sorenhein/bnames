@@ -43,6 +43,7 @@ bool Stage::parse(
   const vector<string_view>& lines,
   const size_t lbegin,
   const size_t lend,
+  const TagCodes& countries,
   BBOSkips& skips,
   size_t& numBBO,
   FileErrors& errors)
@@ -116,7 +117,7 @@ bool Stage::parse(
 
     BBOFile file;
     readTags(lines, pbegin, pend, pbegin + 1, BBO_RULES, errors, tagLines);
-    if (! file.parse(tagLines, errors))
+    if (! file.parse(tagLines, countries, errors))
       continue;
 
     if (any_of(bboFiles.begin(), bboFiles.end(),

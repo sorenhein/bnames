@@ -103,8 +103,9 @@ bool PlayerDB::countryCode(
   const TagLine& tl,
   string& code) const
 {
-  // Countries are written by display name and stored as their code.
-  code = countries->code("display", string(tl.value));
+  // Countries are written by display name (or alias) and stored as
+  // their code.
+  code = countries->codeInFields({"display", "aliases"}, string(tl.value));
   if (code.empty())
   {
     errors.report(tl.lineNo, "Unknown country", tl.text);

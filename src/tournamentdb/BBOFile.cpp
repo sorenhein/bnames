@@ -119,6 +119,7 @@ bool BBOFile::parseBoards(const string_view value)
 
 bool BBOFile::parse(
   const vector<TagLine>& tagLines,
+  const TagCodes& countries,
   FileErrors& errors)
 {
   const unsigned before = errors.count();
@@ -158,6 +159,9 @@ bool BBOFile::parse(
       if (! BBOFile::parseBoards(tl.value))
         errors.report(tl.lineNo, "Bad BOARDS", tl.text);
     }
+    else if (tl.tag.substr(0, 4) == "TEAM" && tl.tag.size() > 6 &&
+        (tl.tag[4] == '1' || tl.tag[4] == '2') && tl.tag[5] == '_')
+      teams[tl.tag[4] - '1'].add(tl.tag.substr(6), tl, countries, errors);
     else
       tagValues.emplace_back(tl.tag, tl.value);
   }
@@ -217,6 +221,18 @@ const vector<unsigned>& BBOFile::counts() const
 unsigned BBOFile::lines() const
 {
   return numLines;
+}
+
+
+const Team& BBOFile::team1() const
+{
+  return teams[0];
+}
+
+
+const Team& BBOFile::team2() const
+{
+  return teams[1];
 }
 
 
