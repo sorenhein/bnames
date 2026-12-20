@@ -5,6 +5,7 @@ data/bak/**/*.txt
 data/tournaments/**/names.txt
 scripts/**.txt
 parse_bbovg/URL/*.txt
+parse_bbovg/raw.txt
 
 **.obj
 **.exe
