@@ -24,6 +24,15 @@ static const unordered_map<string_view, vector<string>> COUNTRY_GROUPS =
 };
 
 
+const vector<pair<string_view, vector<string> Team::*>> Team::listTags =
+{
+  {"CAPTAIN", &Team::teamCaptains},
+  {"SPONSOR", &Team::teamSponsors},
+  {"CITY", &Team::teamCities},
+  {"REGION", &Team::teamRegions}
+};
+
+
 // Adds value to list unless it is already there.
 
 static void addOnce(
@@ -77,10 +86,13 @@ bool Team::add(
     return true;
   }
 
-  if (tag == "CITY" || tag == "REGION")
+  for (const auto& [listTag, list]: listTags)
   {
-    addOnce(tag == "CITY" ? teamCities : teamRegions, tl.value);
-    return true;
+    if (tag == listTag)
+    {
+      addOnce(this->*list, tl.value);
+      return true;
+    }
   }
 
   if (tag != "COUNTRY")
@@ -103,8 +115,11 @@ bool Team::add(
 
 bool Team::empty() const
 {
-  return countryCodes.empty() && teamCities.empty() &&
-    teamRegions.empty() && teamAge.empty() &&
+  for (const auto& [listTag, list]: listTags)
+    if (! (this->*list).empty())
+      return false;
+
+  return countryCodes.empty() && teamAge.empty() &&
     teamGender.empty() && tagValues.empty();
 }
 
@@ -112,6 +127,18 @@ bool Team::empty() const
 const vector<string>& Team::countries() const
 {
   return countryCodes;
+}
+
+
+const vector<string>& Team::captains() const
+{
+  return teamCaptains;
+}
+
+
+const vector<string>& Team::sponsors() const
+{
+  return teamSponsors;
 }
 
 
