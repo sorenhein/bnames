@@ -51,6 +51,24 @@ bool Team::add(
   const TagCodes& countries,
   FileErrors& errors)
 {
+  if (tag == "AGE" || tag == "GENDER")
+  {
+    const bool isAge = (tag == "AGE");
+    if (isAge ? ! teamAge.empty() : ! teamGender.empty())
+    {
+      errors.report(tl.lineNo, "Repeated team tag", tl.text);
+      return false;
+    }
+
+    if (isAge ? ! teamAge.set(tl.value) : ! teamGender.set(tl.value))
+    {
+      errors.report(tl.lineNo, isAge ? "Unknown AGE" : "Unknown GENDER",
+        tl.text);
+      return false;
+    }
+    return true;
+  }
+
   if (tag != "COUNTRY")
   {
     tagValues.emplace_back(tag, tl.value);
@@ -71,13 +89,26 @@ bool Team::add(
 
 bool Team::empty() const
 {
-  return countryCodes.empty() && tagValues.empty();
+  return countryCodes.empty() && teamAge.empty() &&
+    teamGender.empty() && tagValues.empty();
 }
 
 
 const vector<string>& Team::countries() const
 {
   return countryCodes;
+}
+
+
+const Age& Team::age() const
+{
+  return teamAge;
+}
+
+
+const Gender& Team::gender() const
+{
+  return teamGender;
 }
 
 

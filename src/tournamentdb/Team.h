@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "Age.h"
+#include "Gender.h"
 #include "../util/TagLines.h"
 
 using namespace std;
@@ -30,6 +32,9 @@ class Team
     // the order given.  A mixed team may have several.
     vector<string> countryCodes;
 
+    Age teamAge;                        // AGE, empty if none
+    Gender teamGender;                  // GENDER, empty if none
+
     // The other tags as written, e.g. {"CAPTAIN", "Smith"}.  A tag may
     // repeat.
     vector<TagValue> tagValues;
@@ -44,7 +49,8 @@ class Team
 
     // tag is without the TEAMn_ prefix.  COUNTRY is looked up in
     // countries by display name or alias.  COUNTRY Universal is
-    // skipped, and North America is U.S.A. and Canada.
+    // skipped, and North America is U.S.A. and Canada.  AGE and
+    // GENDER may each appear once.
     bool add(
       const string_view tag,
       const TagLine& tl,
@@ -54,5 +60,7 @@ class Team
     bool empty() const;
 
     const vector<string>& countries() const;
+    const Age& age() const;
+    const Gender& gender() const;
     const vector<TagValue>& fields() const;
 };
