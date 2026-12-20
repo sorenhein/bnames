@@ -12,6 +12,10 @@ stats/Timers.cpp                \
 playerdb/PlayerDB.cpp           \
                                 \
 tournamentdb/TournamentDB.cpp   \
+tournamentdb/Stage.cpp          \
+tournamentdb/Age.cpp            \
+tournamentdb/Gender.cpp         \
+tournamentdb/report.cpp         \
                                 \
 tags/TagCodes.cpp               \
                                 \
