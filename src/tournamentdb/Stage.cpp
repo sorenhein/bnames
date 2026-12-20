@@ -10,6 +10,7 @@
 
 #include "Stage.h"
 #include "BBOSkips.h"
+#include "YearDates.h"
 #include "../util/FileErrors.h"
 #include "../util/TagLines.h"
 #include "../util/utils.h"
@@ -59,38 +60,7 @@ bool Stage::parse(
     return false;
   }
 
-  // The stage header.
-  const auto [hbegin, hend] = paras[0];
-  vector<TagLine> tagLines;
-  readTags(lines, hbegin, hend, hbegin + 1, STAGE_RULES, errors, tagLines);
-
-  for (const auto& tl: tagLines)
-  {
-    if (tl.tag == "YEAR")
-    {
-      if (! stageYear.set(tl.value))
-        errors.report(tl.lineNo, "Bad year", tl.text);
-    }
-    else if (tl.tag == "DATE_START" || tl.tag == "DATE_END")
-    {
-      if (! (tl.tag == "DATE_START" ? range.setStart(tl.value) :
-          range.setEnd(tl.value)))
-        errors.report(tl.lineNo, "Bad date", tl.text);
-    }
-    else if (tl.tag == "STAGE")
-      stageName = tl.value;
-    else if (tl.tag == "MOVEMENT")
-    {
-      if (! stageMovement.set(tl.value))
-        errors.report(tl.lineNo, "Unknown MOVEMENT", tl.text);
-    }
-    else
-      tagValues.emplace_back(tl.tag, tl.value);
-  }
-
-  if (errors.count() == before && ! range.valid())
-    errors.report(hbegin + 1, "Stage DATE_END is before DATE_START",
-      lines[hbegin]);
+  Stage::parseHeader(lines, paras[0].first, paras[0].second, errors);
 
   // Sub-headers and BBO paragraphs.  A sub-header applies to the BBO
   // files after it until the next one of its kind.
@@ -103,50 +73,98 @@ bool Stage::parse(
     splitOnce(lines[pbegin], ' ', tag, value);
 
     if (SUBHEADER_TAGS.count(tag))
-    {
-      if (pend - pbegin != 1)
-        errors.report(pbegin + 1, "Sub-header is not one line",
-          lines[pbegin]);
-      else if (value.empty())
-        errors.report(pbegin + 1, "Empty sub-header", lines[pbegin]);
-      else
-        (tag == "INSTANCE" ? subs.instance :
-         tag == "GROUP" ? subs.group :
-         tag == "PLACE" ? subs.place :
-         tag == "SECTION" ? subs.section : subs.flight) = value;
-      continue;
-    }
-
-    if (tag != "BBONO")
-    {
+      Stage::parseSubHeader(lines, pbegin, pend, tag, value, subs, errors);
+    else if (tag != "BBONO")
       errors.report(pbegin + 1, "Expected BBONO", lines[pbegin]);
-      continue;
-    }
-
-    numBBO++;
-
-    // A skipped entry is not checked further.
-    if (skips.skip(string(value)))
-      continue;
-
-    BBOFile file;
-    readTags(lines, pbegin, pend, pbegin + 1, BBO_RULES, errors, tagLines);
-    if (! file.parse(tagLines, subs, lookups, errors))
-      continue;
-
-    if (any_of(bboFiles.begin(), bboFiles.end(),
-        [&file](const BBOFile& f) { return f.number() == file.number(); }))
+    else
     {
-      errors.report(pbegin + 1, "BBONO repeated in the same stage" +
-        (stageName.empty() ? string("") : " " + stageName),
-        lines[pbegin]);
-      continue;
-    }
+      numBBO++;
 
-    bboFiles.push_back(move(file));
+      // A skipped entry is not checked further.
+      if (! skips.skip(string(value)))
+        Stage::parseBBO(lines, pbegin, pend, subs, lookups, errors);
+    }
   }
 
   return errors.count() == before;
+}
+
+
+void Stage::parseHeader(
+  const vector<string_view>& lines,
+  const size_t begin,
+  const size_t end,
+  FileErrors& errors)
+{
+  const unsigned before = errors.count();
+
+  vector<TagLine> tagLines;
+  readTags(lines, begin, end, begin + 1, STAGE_RULES, errors, tagLines);
+
+  for (const auto& tl: tagLines)
+  {
+    if (readYearOrDate(tl, stageYear, range, errors))
+      continue;
+
+    if (tl.tag == "STAGE")
+      stageName = tl.value;
+    else if (tl.tag == "MOVEMENT")
+      setOrReport(stageMovement, tl, errors, "Unknown MOVEMENT");
+    else
+      tagValues.emplace_back(tl.tag, tl.value);
+  }
+
+  if (errors.count() == before && ! range.valid())
+    errors.report(begin + 1, "Stage DATE_END is before DATE_START",
+      lines[begin]);
+}
+
+
+void Stage::parseSubHeader(
+  const vector<string_view>& lines,
+  const size_t begin,
+  const size_t end,
+  const string_view tag,
+  const string_view value,
+  SubHeaders& subs,
+  FileErrors& errors)
+{
+  if (end - begin != 1)
+    errors.report(begin + 1, "Sub-header is not one line", lines[begin]);
+  else if (value.empty())
+    errors.report(begin + 1, "Empty sub-header", lines[begin]);
+  else
+    (tag == "INSTANCE" ? subs.instance :
+     tag == "GROUP" ? subs.group :
+     tag == "PLACE" ? subs.place :
+     tag == "SECTION" ? subs.section : subs.flight) = value;
+}
+
+
+void Stage::parseBBO(
+  const vector<string_view>& lines,
+  const size_t begin,
+  const size_t end,
+  const SubHeaders& subs,
+  const Lookups& lookups,
+  FileErrors& errors)
+{
+  vector<TagLine> tagLines;
+  readTags(lines, begin, end, begin + 1, BBO_RULES, errors, tagLines);
+
+  BBOFile file;
+  if (! file.parse(tagLines, subs, lookups, errors))
+    return;
+
+  if (any_of(bboFiles.begin(), bboFiles.end(),
+      [&file](const BBOFile& f) { return f.number() == file.number(); }))
+  {
+    errors.report(begin + 1, "BBONO repeated in the same stage" +
+      (stageName.empty() ? string("") : " " + stageName), lines[begin]);
+    return;
+  }
+
+  bboFiles.push_back(move(file));
 }
 
 

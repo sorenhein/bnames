@@ -12,10 +12,11 @@
 #include <string_view>
 #include <vector>
 #include <unordered_set>
+#include <utility>
+
+#include "FileErrors.h"
 
 using namespace std;
-
-class FileErrors;
 
 
 // A line "TAG value", e.g. "DATE_START 1995-10-08".
@@ -64,3 +65,22 @@ bool readTags(
   const TagRules& rules,
   FileErrors& errors,
   vector<TagLine>& tagLines);
+
+
+// Sets field from the value of a tag line with field.set(value, args...),
+// and reports msg (e.g. "Unknown FORM") if that fails.  False then.
+
+template <typename T, typename... Args>
+bool setOrReport(
+  T& field,
+  const TagLine& tl,
+  FileErrors& errors,
+  const string& msg,
+  Args&&... args)
+{
+  if (field.set(tl.value, forward<Args>(args)...))
+    return true;
+
+  errors.report(tl.lineNo, msg, tl.text);
+  return false;
+}

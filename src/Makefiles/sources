@@ -23,6 +23,7 @@ tournamentdb/BBOSkips.cpp       \
 tournamentdb/BBOFile.cpp        \
 tournamentdb/Team.cpp           \
 tournamentdb/Organization.cpp   \
+tournamentdb/YearDates.cpp      \
                                 \
 tags/TagCodes.cpp               \
                                 \

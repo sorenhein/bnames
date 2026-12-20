@@ -10,6 +10,7 @@
 
 #include "Tournament.h"
 #include "BBOSkips.h"
+#include "YearDates.h"
 #include "../tags/TagCodes.h"
 #include "../util/FileErrors.h"
 #include "../util/TagLines.h"
@@ -64,29 +65,15 @@ bool Tournament::parseHeader(
 
   for (const auto& tl: tagLines)
   {
+    if (readYearOrDate(tl, headerYear, range, errors))
+      continue;
+
     if (tl.tag == "TOURNAMENT_NAME")
       tournamentName = tl.value;
-    else if (tl.tag == "YEAR")
-    {
-      if (! headerYear.set(tl.value))
-        errors.report(tl.lineNo, "Bad year", tl.text);
-    }
-    else if (tl.tag == "DATE_START" || tl.tag == "DATE_END")
-    {
-      if (! (tl.tag == "DATE_START" ? range.setStart(tl.value) :
-          range.setEnd(tl.value)))
-        errors.report(tl.lineNo, "Bad date", tl.text);
-    }
     else if (tl.tag == "AGE")
-    {
-      if (! tournamentAge.set(tl.value))
-        errors.report(tl.lineNo, "Unknown AGE", tl.text);
-    }
+      setOrReport(tournamentAge, tl, errors, "Unknown AGE");
     else if (tl.tag == "GENDER")
-    {
-      if (! tournamentGender.set(tl.value))
-        errors.report(tl.lineNo, "Unknown GENDER", tl.text);
-    }
+      setOrReport(tournamentGender, tl, errors, "Unknown GENDER");
     else if (tl.tag == "COUNTRY")
     {
       tournamentCountry = lookups.countries.codeInFields(
@@ -97,30 +84,16 @@ bool Tournament::parseHeader(
     else if (tl.tag == "CITY")
       tournamentCity = tl.value;
     else if (tl.tag == "FORM")
-    {
-      if (! tournamentForm.set(tl.value))
-        errors.report(tl.lineNo, "Unknown FORM", tl.text);
-    }
+      setOrReport(tournamentForm, tl, errors, "Unknown FORM");
     else if (tl.tag == "SCORING")
-    {
-      if (! tournamentScoring.set(tl.value))
-        errors.report(tl.lineNo, "Unknown SCORING", tl.text);
-    }
+      setOrReport(tournamentScoring, tl, errors, "Unknown SCORING");
     else if (tl.tag == "ZONE")
-    {
-      if (! tournamentZone.set(tl.value))
-        errors.report(tl.lineNo, "Unknown ZONE", tl.text);
-    }
+      setOrReport(tournamentZone, tl, errors, "Unknown ZONE");
     else if (tl.tag == "ORIGIN")
-    {
-      if (! tournamentOrigin.set(tl.value))
-        errors.report(tl.lineNo, "Unknown ORIGIN", tl.text);
-    }
+      setOrReport(tournamentOrigin, tl, errors, "Unknown ORIGIN");
     else if (tl.tag == "ORGANIZATION")
-    {
-      if (! tournamentOrganization.set(tl.value, lookups.organizations))
-        errors.report(tl.lineNo, "Unknown ORGANIZATION", tl.text);
-    }
+      setOrReport(tournamentOrganization, tl, errors,
+        "Unknown ORGANIZATION", lookups.organizations);
     else
       tagValues.emplace_back(tl.tag, tl.value);
   }

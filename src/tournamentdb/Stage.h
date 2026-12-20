@@ -40,6 +40,33 @@ class Stage
     vector<BBOFile> bboFiles;           // BBO files, each number once,
                                         // in order, without skipped ones
 
+    // The first paragraph, with the stage's own tags.
+    void parseHeader(
+      const vector<string_view>& lines,
+      const size_t begin,
+      const size_t end,
+      FileErrors& errors);
+
+    // A one-line paragraph such as INSTANCE 1, which updates subs.
+    static void parseSubHeader(
+      const vector<string_view>& lines,
+      const size_t begin,
+      const size_t end,
+      const string_view tag,
+      const string_view value,
+      SubHeaders& subs,
+      FileErrors& errors);
+
+    // A BBONO paragraph that is not skipped.  Added to bboFiles unless
+    // it has errors or its number is already in the stage.
+    void parseBBO(
+      const vector<string_view>& lines,
+      const size_t begin,
+      const size_t end,
+      const SubHeaders& subs,
+      const Lookups& lookups,
+      FileErrors& errors);
+
   public:
 
     // Parses lines [begin, end) after a dash line.  Skipped BBO numbers
