@@ -9,43 +9,18 @@
 
 #include <iostream>
 #include <fstream>
-#include <charconv>
 
 #include "PlayerDB.h"
 
 #include "../control/Options.h"
 #include "../tags/TagCodes.h"
+#include "../util/utils.h"
 
 
-static void splitLine(
-  const string_view line,
-  string_view& key,
-  string_view& value)
-{
-  const size_t pos = line.find(' ');
-  if (pos == string_view::npos)
-  {
-    key = line;
-    value = string_view();
-  }
-  else
-  {
-    key = line.substr(0, pos);
-    value = line.substr(pos + 1);
-  }
-}
+// Years of birth, death and tournaments must be in this range.
 
-
-static bool parseUnsigned(
-  const string_view s,
-  unsigned& value)
-{
-  if (s.empty())
-    return false;
-
-  const auto [ptr, ec] = from_chars(s.data(), s.data() + s.size(), value);
-  return ec == errc() && ptr == s.data() + s.size();
-}
+static const unsigned YEAR_MIN = 1900;
+static const unsigned YEAR_MAX = 2030;
 
 
 // A line of the EBL file, for error messages.
@@ -233,15 +208,12 @@ bool PlayerDB::parseEBL(
 }
 
 
-bool PlayerDB::parseWBF(
+bool PlayerDB::splitWBF(
   const string_view value,
   const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  string& nbo,
+  string& memberNo) const
 {
-  if (! checkOnce(seen.wbf, ref))
-    return false;
-
   // Placeholder numbers such as EGY&500004 are dropped.
   if (value.find('&') != string_view::npos)
     return true;
@@ -276,15 +248,38 @@ bool PlayerDB::parseWBF(
     return false;
   }
 
-  player.nbo = countries->code("wbf", string(prefix));
-  if (player.nbo.empty())
+  // The WBF code is stored as our own country code.
+  nbo = countries->code("wbf", string(prefix));
+  if (nbo.empty())
   {
     reportError(ref, "Unknown WBF country code");
     return false;
   }
 
-  player.nboMemberNo = member;
+  // Leading zeros are dropped from all-digit member numbers
+  // (NED0123 -> 123), but not otherwise (USAK076578, IRL00M170).
+  // At least one digit is kept.
+  if (isDigits(member))
+  {
+    const size_t firstNonZero = member.find_first_not_of('0');
+    memberNo = (firstNonZero == string_view::npos ?
+      "0" : member.substr(firstNonZero));
+  }
+  else
+    memberNo = member;
   return true;
+}
+
+
+bool PlayerDB::parseWBF(
+  const string_view value,
+  const LineRef& ref,
+  Player& player,
+  PlayerSeen& seen) const
+{
+  if (! checkOnce(seen.wbf, ref))
+    return false;
+  return PlayerDB::splitWBF(value, ref, player.nbo, player.nboMemberNo);
 }
 
 
@@ -296,8 +291,8 @@ bool PlayerDB::parseWBFDeprecated(
 {
   if (! checkOnce(seen.wbfDeprecated, ref))
     return false;
-  player.wbfDeprecated = value;
-  return true;
+  return PlayerDB::splitWBF(value, ref,
+    player.nboDeprecated, player.nboMemberNoDeprecated);
 }
 
 
@@ -327,7 +322,7 @@ bool PlayerDB::parseBirth(
 {
   if (! checkOnce(seen.birth, ref))
     return false;
-  if (! parseUnsigned(value, player.birth))
+  if (! parseUnsignedInRange(value, YEAR_MIN, YEAR_MAX, player.birth))
   {
     reportError(ref, "Bad birth year");
     return false;
@@ -344,7 +339,7 @@ bool PlayerDB::parseDeath(
 {
   if (! checkOnce(seen.death, ref))
     return false;
-  if (! parseUnsigned(value, player.death))
+  if (! parseUnsignedInRange(value, YEAR_MIN, YEAR_MAX, player.death))
   {
     reportError(ref, "Bad death year");
     return false;
@@ -367,7 +362,8 @@ bool PlayerDB::parseTournament(
 
   unsigned year;
   if (p2 == string_view::npos ||
-      ! parseUnsigned(value.substr(p1 + 1, p2 - p1 - 1), year))
+      ! parseUnsignedInRange(value.substr(p1 + 1, p2 - p1 - 1),
+          YEAR_MIN, YEAR_MAX, year))
   {
     reportError(ref, "Bad tournament");
     return false;
@@ -393,7 +389,7 @@ bool PlayerDB::parsePlayer(
     const LineRef ref{firstLineNo + i, lines[i]};
 
     string_view key, value;
-    splitLine(ref.text, key, value);
+    splitOnce(ref.text, ' ', key, value);
 
     const auto it = tagParsers.find(key);
     if (it == tagParsers.end())
@@ -424,8 +420,8 @@ bool PlayerDB::applyPreferred(
   // EBL <old>
   // EBL_PREFERRED <new>
   string_view key0, value0, key1, value1;
-  splitLine(lines[0], key0, value0);
-  splitLine(lines[1], key1, value1);
+  splitOnce(lines[0], ' ', key0, value0);
+  splitOnce(lines[1], ' ', key1, value1);
 
   unsigned eblOld, eblNew;
   if (lines.size() != 2 ||
@@ -453,13 +449,13 @@ bool PlayerDB::processBlock(
   const size_t firstLineNo)
 {
   string_view key, value;
-  splitLine(lines[0], key, value);
+  splitOnce(lines[0], ' ', key, value);
 
   // Two-line blocks EBL / EBL_PREFERRED modify an existing player.
   if (key == "EBL" && lines.size() >= 2)
   {
     string_view key1, value1;
-    splitLine(lines[1], key1, value1);
+    splitOnce(lines[1], ' ', key1, value1);
 
     if (key1 == "EBL_PREFERRED")
       return PlayerDB::applyPreferred(lines, firstLineNo);

@@ -19,11 +19,14 @@ struct Options;
 class TagCodes;
 
 
+// All countries and NBOs are three-letter codes as in the first
+// column of countries.txt (e.g. NLD), not names or WBF codes.
+
 struct Player
 {
   unsigned ebl = 0;                   // EBL (mandatory, hash key)
   string name;                        // NAME (mandatory)
-  string country;                     // COUNTRY (mandatory), 3-letter code
+  string country;                     // COUNTRY (mandatory), code
   char gender = 0;                    // GENDER (mandatory): M, F or ?
 
   string namePreferred;               // NAME_PREFERRED
@@ -32,15 +35,20 @@ struct Player
 
   // From WBF, e.g. NED1234 -> NLD and "1234".  Both are empty if
   // there is no WBF line or it is a placeholder such as EGY&500004.
-  string nbo;                         // Our code for the WBF prefix
-  string nboMemberNo;                 // The rest, as written
-  string wbfDeprecated;               // WBF_DEPRECATED
+  string nbo;                         // Code for the WBF prefix
+  string nboMemberNo;                 // The rest, leading 0s dropped
+                                      // if all digits
 
-  unsigned birth = 0;                 // BIRTH_EXACT, 0 if absent
-  unsigned death = 0;                 // DEATH_EXACT, 0 if absent
+  // The same from WBF_DEPRECATED.
+  string nboDeprecated;
+  string nboMemberNoDeprecated;
 
-  unsigned activeFrom = 0;            // Earliest TOURNAMENT year, 0 if none
-  unsigned activeTo = 0;              // Latest TOURNAMENT year, 0 if none
+  // Years are in [1900, 2030], or 0 if absent.
+  unsigned birth = 0;                 // BIRTH_EXACT
+  unsigned death = 0;                 // DEATH_EXACT
+
+  unsigned activeFrom = 0;            // Earliest TOURNAMENT year
+  unsigned activeTo = 0;              // Latest TOURNAMENT year
 
   vector<unsigned> eblDeprecated;     // From EBL / EBL_PREFERRED blocks
 };
@@ -63,6 +71,12 @@ class PlayerDB
       const string_view value,
       const LineRef& ref,
       string& code) const;
+
+    bool splitWBF(
+      const string_view value,
+      const LineRef& ref,
+      string& nbo,
+      string& memberNo) const;
 
     // One parser per tag.  value is the text after the tag.
     using TagParser = bool (PlayerDB::*)(

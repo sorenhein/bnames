@@ -10,6 +10,7 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 using namespace std;
 
@@ -22,3 +23,27 @@ string trimmed(const string& s);
 string toUtf8(const filesystem::path& p);
 
 string unquote(const string& s);
+
+// Splits at the first sep: "NAME Rikard ANDERSSON" -> "NAME" and
+// "Rikard ANDERSSON".  Without a sep, all goes to head.
+void splitOnce(
+  const string_view s,
+  const char sep,
+  string_view& head,
+  string_view& tail);
+
+// True if s is non-empty and all ASCII digits.
+bool isDigits(const string_view s);
+
+// Parses all of s as an unsigned number.  False on any other character
+// or overflow.
+bool parseUnsigned(
+  const string_view s,
+  unsigned& value);
+
+// The same, and the number must also be in [lo, hi].
+bool parseUnsignedInRange(
+  const string_view s,
+  const unsigned lo,
+  const unsigned hi,
+  unsigned& value);

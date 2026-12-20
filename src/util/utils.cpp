@@ -6,6 +6,8 @@
    See LICENSE and README.
 */
 
+#include <charconv>
+
 #include "utils.h"
 
 namespace fs = std::filesystem;
@@ -59,3 +61,62 @@ string unquote(const string& s)
   return s;
 }
 
+
+
+void splitOnce(
+  const string_view s,
+  const char sep,
+  string_view& head,
+  string_view& tail)
+{
+  const size_t pos = s.find(sep);
+  if (pos == string_view::npos)
+  {
+    head = s;
+    tail = string_view();
+  }
+  else
+  {
+    head = s.substr(0, pos);
+    tail = s.substr(pos + 1);
+  }
+}
+
+
+bool isDigits(const string_view s)
+{
+  if (s.empty())
+    return false;
+
+  for (const char c: s)
+    if (c < '0' || c > '9')
+      return false;
+  return true;
+}
+
+
+bool parseUnsigned(
+  const string_view s,
+  unsigned& value)
+{
+  if (s.empty())
+    return false;
+
+  const auto [ptr, ec] = from_chars(s.data(), s.data() + s.size(), value);
+  return ec == errc() && ptr == s.data() + s.size();
+}
+
+
+bool parseUnsignedInRange(
+  const string_view s,
+  const unsigned lo,
+  const unsigned hi,
+  unsigned& value)
+{
+  unsigned v;
+  if (! parseUnsigned(s, v) || v < lo || v > hi)
+    return false;
+
+  value = v;
+  return true;
+}
