@@ -11,12 +11,14 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include <unordered_set>
 
 #include "TournamentYear.h"
 #include "../util/DateRange.h"
 
 using namespace std;
+
+class BBOSkips;
+class FileErrors;
 
 
 // A tag and its value as written, e.g. {"MOVEMENT", "Swiss"}.
@@ -39,16 +41,15 @@ class Stage
 
   public:
 
-    // Parses lines [begin, end) after a dash line.  BBO numbers in
-    // skips are left out and recorded in skipsSeen.  numBBO counts
-    // every BBONO entry, skipped or not.
+    // Parses lines [begin, end) after a dash line.  Skipped BBO numbers
+    // are left out.  numBBO counts every BBONO entry, skipped or not.
     bool parse(
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
-      const unordered_set<string>& skips,
-      unordered_set<string>& skipsSeen,
-      size_t& numBBO);
+      BBOSkips& skips,
+      size_t& numBBO,
+      FileErrors& errors);
 
     const string& name() const;
     const TournamentYear& year() const;

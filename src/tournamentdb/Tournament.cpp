@@ -9,28 +9,30 @@
 #include <algorithm>
 
 #include "Tournament.h"
-#include "report.h"
+#include "BBOSkips.h"
+#include "../util/FileErrors.h"
+#include "../util/TagLines.h"
 #include "../util/utils.h"
 
 
-static const unordered_set<string_view> HEADER_TAGS =
+static const TagRules HEADER_RULES =
 {
-  "MEET", "MEET_ORDINAL", "TOURNAMENT_NAME", "ORDINAL",
-  "ORIGIN", "ORGANIZATION", "ZONE", "COUNTRY", "REGION", "CITY",
-  "LOCALITY", "CLUB", "SPONSOR", "PERSON",
-  "FORM", "SCORING", "AGE", "GENDER",
-  "YEAR", "DATE_START", "DATE_END"
-};
-
-static const vector<string_view> HEADER_MANDATORY =
-{
-  "TOURNAMENT_NAME", "SCORING", "FORM", "AGE", "GENDER"
+  "tournament",
+  {
+    "MEET", "MEET_ORDINAL", "TOURNAMENT_NAME", "ORDINAL",
+    "ORIGIN", "ORGANIZATION", "ZONE", "COUNTRY", "REGION", "CITY",
+    "LOCALITY", "CLUB", "SPONSOR", "PERSON",
+    "FORM", "SCORING", "AGE", "GENDER",
+    "YEAR", "DATE_START", "DATE_END"
+  },
+  {"CLUB"},
+  {"TOURNAMENT_NAME", "SCORING", "FORM", "AGE", "GENDER"}
 };
 
 
 bool Tournament::isHeaderTag(const string_view tag)
 {
-  return HEADER_TAGS.count(tag) > 0;
+  return HEADER_RULES.known.count(tag) > 0;
 }
 
 
@@ -38,90 +40,54 @@ bool Tournament::parseHeader(
   const vector<string_view>& lines,
   const size_t begin,
   const size_t end,
-  TournamentYear& headerYear)
+  TournamentYear& headerYear,
+  FileErrors& errors)
 {
   vector<pair<size_t, size_t>> paras;
   splitParagraphs(lines, begin, end, paras);
 
   if (paras.size() != 1)
   {
-    reportError(begin + 1, "Tournament header is not one paragraph");
+    errors.report(begin + 1, "Tournament header is not one paragraph");
     return false;
   }
 
+  const unsigned before = errors.count();
   const auto [pbegin, pend] = paras[0];
   firstLineNo = pbegin + 1;
 
-  bool ok = true;
-  unordered_set<string_view> seen;
+  vector<TagLine> tagLines;
+  readTags(lines, pbegin, pend, firstLineNo, HEADER_RULES, errors,
+    tagLines);
 
-  for (size_t i = pbegin; i < pend; i++)
+  for (const auto& tl: tagLines)
   {
-    string_view tag, value;
-    splitOnce(lines[i], ' ', tag, value);
-
-    if (HEADER_TAGS.count(tag) == 0)
+    if (tl.tag == "TOURNAMENT_NAME")
+      tournamentName = tl.value;
+    else if (tl.tag == "YEAR")
     {
-      reportError(i + 1, "Unknown tournament tag", lines[i]);
-      ok = false;
-      continue;
-    }
-
-    if (tag != "CLUB" && ! seen.insert(tag).second)
-    {
-      reportError(i + 1, "Repeated tournament tag", lines[i]);
-      ok = false;
-      continue;
-    }
-
-    if (tag == "TOURNAMENT_NAME")
-      tournamentName = value;
-    else if (tag == "YEAR")
-    {
-      if (! headerYear.set(value))
-      {
-        reportError(i + 1, "Bad year", lines[i]);
-        ok = false;
-      }
+      if (! headerYear.set(tl.value))
+        errors.report(tl.lineNo, "Bad year", tl.text);
     }
     else
     {
-      if (tag == "DATE_START" || tag == "DATE_END")
+      if (tl.tag == "DATE_START" || tl.tag == "DATE_END")
       {
-        if (! (tag == "DATE_START" ? range.setStart(value) :
-            range.setEnd(value)))
-        {
-          reportError(i + 1, "Bad date", lines[i]);
-          ok = false;
-        }
+        if (! (tl.tag == "DATE_START" ? range.setStart(tl.value) :
+            range.setEnd(tl.value)))
+          errors.report(tl.lineNo, "Bad date", tl.text);
       }
-      else if (tag == "AGE" && ! tournamentAge.set(value))
-      {
-        reportError(i + 1, "Unknown AGE", lines[i]);
-        ok = false;
-      }
-      else if (tag == "GENDER" && ! tournamentGender.set(value))
-      {
-        reportError(i + 1, "Unknown GENDER", lines[i]);
-        ok = false;
-      }
-      else if (tag == "CITY")
-        tournamentCity = value;
-      tagValues.emplace_back(tag, value);
+      else if (tl.tag == "AGE" && ! tournamentAge.set(tl.value))
+        errors.report(tl.lineNo, "Unknown AGE", tl.text);
+      else if (tl.tag == "GENDER" && ! tournamentGender.set(tl.value))
+        errors.report(tl.lineNo, "Unknown GENDER", tl.text);
+      else if (tl.tag == "CITY")
+        tournamentCity = tl.value;
+      tagValues.emplace_back(tl.tag, tl.value);
     }
   }
 
-  for (const auto& tag: HEADER_MANDATORY)
-  {
-    if (seen.count(tag) == 0)
-    {
-      reportError(pbegin + 1, "Tournament lacks " + string(tag),
-        lines[pbegin]);
-      ok = false;
-    }
-  }
-
-  return ok;
+  return errors.count() == before;
 }
 
 
@@ -129,9 +95,9 @@ bool Tournament::parse(
   const vector<string_view>& lines,
   const size_t begin,
   const size_t end,
-  const unordered_set<string>& skips,
-  unordered_set<string>& skipsSeen,
-  size_t& numBBO)
+  BBOSkips& skips,
+  size_t& numBBO,
+  FileErrors& errors)
 {
   // Split at the dash lines: the header, then the stages.
   vector<size_t> cuts;
@@ -142,19 +108,20 @@ bool Tournament::parse(
   cuts.push_back(end);
 
   TournamentYear headerYear;
-  bool ok = Tournament::parseHeader(lines, cuts[0], cuts[1], headerYear);
+  bool ok = Tournament::parseHeader(lines, cuts[0], cuts[1], headerYear,
+    errors);
 
   if (cuts.size() == 2)
   {
-    reportError(begin + 1, "Tournament has no stages");
+    errors.report(begin + 1, "Tournament has no stages");
     return false;
   }
 
   for (size_t c = 1; c + 1 < cuts.size(); c++)
   {
     Stage stage;
-    if (! stage.parse(lines, cuts[c] + 1, cuts[c+1], skips, skipsSeen,
-        numBBO))
+    if (! stage.parse(lines, cuts[c] + 1, cuts[c+1], skips, numBBO,
+        errors))
       ok = false;
     stageList.push_back(move(stage));
   }
@@ -169,16 +136,18 @@ bool Tournament::parse(
   range.fillFrom(stagesRange);
   if (! range.valid())
   {
-    reportError(firstLineNo, "Tournament DATE_END is before DATE_START (" +
+    errors.report(firstLineNo, "Tournament DATE_END is before DATE_START (" +
       tournamentName + ")");
     return false;
   }
 
-  return Tournament::setYear(headerYear);
+  return Tournament::setYear(headerYear, errors);
 }
 
 
-bool Tournament::setYear(const TournamentYear& headerYear)
+bool Tournament::setYear(
+  const TournamentYear& headerYear,
+  FileErrors& errors)
 {
   if (! headerYear.empty())
   {
@@ -187,7 +156,7 @@ bool Tournament::setYear(const TournamentYear& headerYear)
     {
       if (! stage.year().empty() && stage.year() != headerYear)
       {
-        reportError(firstLineNo, "Stage year " + stage.year().str() +
+        errors.report(firstLineNo, "Stage year " + stage.year().str() +
           " differs from tournament year " + headerYear.str());
         return false;
       }
@@ -208,7 +177,7 @@ bool Tournament::setYear(const TournamentYear& headerYear)
 
     if (sy.hasLetter())
     {
-      reportError(firstLineNo, "Stage year " + sy.str() +
+      errors.report(firstLineNo, "Stage year " + sy.str() +
         " is not a plain year (" + tournamentName + ")");
       return false;
     }
@@ -227,7 +196,7 @@ bool Tournament::setYear(const TournamentYear& headerYear)
     ymax = range.end().year();
     if (ymax != ymin + 1)
     {
-      reportError(firstLineNo,
+      errors.report(firstLineNo,
         "No YEAR, and DATE_START " + range.start().str() +
         " and DATE_END " + range.end().str() +
         " are not in consecutive years (" + tournamentName + ")");
@@ -236,7 +205,7 @@ bool Tournament::setYear(const TournamentYear& headerYear)
   }
   else if (numStageYears < stageList.size())
   {
-    reportError(firstLineNo,
+    errors.report(firstLineNo,
       "No YEAR in the tournament, and only in some of its stages (" +
       tournamentName + ")");
     return false;
@@ -244,7 +213,7 @@ bool Tournament::setYear(const TournamentYear& headerYear)
 
   if (! tournamentYear.setSpan(ymin, ymax))
   {
-    reportError(firstLineNo, "Stage years " + to_string(ymin) +
+    errors.report(firstLineNo, "Stage years " + to_string(ymin) +
       " to " + to_string(ymax) + " are more than a season (" +
       tournamentName + ")");
     return false;

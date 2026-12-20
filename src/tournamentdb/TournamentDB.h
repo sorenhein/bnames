@@ -15,10 +15,12 @@
 #include <unordered_set>
 
 #include "Tournament.h"
+#include "BBOSkips.h"
 
 using namespace std;
 
 struct Options;
+class FileErrors;
 
 
 struct BBOEntry
@@ -42,15 +44,15 @@ class TournamentDB
 
     size_t numTournaments;
 
-    // BBO numbers to ignore, and those of them actually seen.
-    unordered_set<string> skips;
-    unordered_set<string> skipsSeen;
+    BBOSkips skips;
 
-    bool readSkips(const string& fname);
+    void assignLetters(
+      vector<Tournament>& list,
+      FileErrors& errors) const;
 
-    unsigned assignLetters(vector<Tournament>& list) const;
-
-    unsigned addBBOs(const Tournament& tournament);
+    void addBBOs(
+      const Tournament& tournament,
+      FileErrors& errors);
 
 
   public:

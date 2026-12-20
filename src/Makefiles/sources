@@ -17,10 +17,12 @@ tournamentdb/TournamentYear.cpp \
 tournamentdb/Stage.cpp          \
 tournamentdb/Age.cpp            \
 tournamentdb/Gender.cpp         \
-tournamentdb/report.cpp         \
+tournamentdb/BBOSkips.cpp       \
                                 \
 tags/TagCodes.cpp               \
                                 \
 util/Date.cpp                   \
 util/DateRange.cpp              \
+util/FileErrors.cpp             \
+util/TagLines.cpp               \
 util/utils.cpp

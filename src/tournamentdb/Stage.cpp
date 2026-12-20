@@ -9,13 +9,27 @@
 #include <algorithm>
 
 #include "Stage.h"
-#include "report.h"
+#include "BBOSkips.h"
+#include "../util/FileErrors.h"
+#include "../util/TagLines.h"
 #include "../util/utils.h"
 
 
-static const unordered_set<string_view> STAGE_TAGS =
+static const TagRules STAGE_RULES =
 {
-  "YEAR", "DATE_START", "DATE_END", "STAGE", "MOVEMENT", "WEEKEND"
+  "stage",
+  {"YEAR", "DATE_START", "DATE_END", "STAGE", "MOVEMENT", "WEEKEND"},
+  {},
+  {"DATE_START", "DATE_END"}
+};
+
+// Any tag may appear in a BBO entry, and the TEAM ones repeat.
+static const TagRules BBO_RULES =
+{
+  "BBO entry",
+  {},
+  {},
+  {"BBONO", "DATE_ADDED", "BOARDS"}
 };
 
 // One-line paragraphs between BBO paragraphs, such as INSTANCE 1.
@@ -24,89 +38,53 @@ static const unordered_set<string_view> SUBHEADER_TAGS =
   "INSTANCE", "GROUP", "PLACE", "SECTION", "FLIGHT"
 };
 
-static const vector<string_view> BBO_MANDATORY =
-{
-  "BBONO", "DATE_ADDED", "BOARDS"
-};
-
 
 bool Stage::parse(
   const vector<string_view>& lines,
   const size_t lbegin,
   const size_t lend,
-  const unordered_set<string>& skips,
-  unordered_set<string>& skipsSeen,
-  size_t& numBBO)
+  BBOSkips& skips,
+  size_t& numBBO,
+  FileErrors& errors)
 {
+  const unsigned before = errors.count();
+
   vector<pair<size_t, size_t>> paras;
   splitParagraphs(lines, lbegin, lend, paras);
 
   if (paras.empty())
   {
-    reportError(lbegin + 1, "Empty stage");
+    errors.report(lbegin + 1, "Empty stage");
     return false;
   }
 
-  bool ok = true;
-
   // The stage header.
   const auto [hbegin, hend] = paras[0];
-  unordered_set<string_view> seen;
+  vector<TagLine> tagLines;
+  readTags(lines, hbegin, hend, hbegin + 1, STAGE_RULES, errors, tagLines);
 
-  for (size_t i = hbegin; i < hend; i++)
+  for (const auto& tl: tagLines)
   {
-    string_view tag, value;
-    splitOnce(lines[i], ' ', tag, value);
-
-    if (STAGE_TAGS.count(tag) == 0)
+    if (tl.tag == "YEAR")
     {
-      reportError(i + 1, "Unknown stage tag", lines[i]);
-      ok = false;
-      continue;
+      if (! stageYear.set(tl.value))
+        errors.report(tl.lineNo, "Bad year", tl.text);
     }
-
-    if (! seen.insert(tag).second)
+    else if (tl.tag == "DATE_START" || tl.tag == "DATE_END")
     {
-      reportError(i + 1, "Repeated stage tag", lines[i]);
-      ok = false;
-      continue;
+      if (! (tl.tag == "DATE_START" ? range.setStart(tl.value) :
+          range.setEnd(tl.value)))
+        errors.report(tl.lineNo, "Bad date", tl.text);
     }
-
-    if (tag == "YEAR")
-    {
-      if (! stageYear.set(value))
-      {
-        reportError(i + 1, "Bad year", lines[i]);
-        ok = false;
-      }
-    }
-    else if (tag == "DATE_START" || tag == "DATE_END")
-    {
-      if (! (tag == "DATE_START" ? range.setStart(value) :
-          range.setEnd(value)))
-      {
-        reportError(i + 1, "Bad date", lines[i]);
-        ok = false;
-      }
-    }
-    else if (tag == "STAGE")
-      stageName = value;
+    else if (tl.tag == "STAGE")
+      stageName = tl.value;
     else
-      tagValues.emplace_back(tag, value);
+      tagValues.emplace_back(tl.tag, tl.value);
   }
 
-  if (ok && ! range.complete())
-  {
-    reportError(hbegin + 1, "Stage lacks DATE_START or DATE_END",
+  if (errors.count() == before && ! range.valid())
+    errors.report(hbegin + 1, "Stage DATE_END is before DATE_START",
       lines[hbegin]);
-    ok = false;
-  }
-  else if (ok && ! range.valid())
-  {
-    reportError(hbegin + 1, "Stage DATE_END is before DATE_START",
-      lines[hbegin]);
-    ok = false;
-  }
 
   // Sub-headers and BBO paragraphs.  Other BBO tags are not kept yet.
   for (size_t p = 1; p < paras.size(); p++)
@@ -119,18 +97,14 @@ bool Stage::parse(
     if (SUBHEADER_TAGS.count(tag))
     {
       if (pend - pbegin != 1)
-      {
-        reportError(pbegin + 1, "Sub-header is not one line",
+        errors.report(pbegin + 1, "Sub-header is not one line",
           lines[pbegin]);
-        ok = false;
-      }
       continue;
     }
 
     if (tag != "BBONO")
     {
-      reportError(pbegin + 1, "Expected BBONO", lines[pbegin]);
-      ok = false;
+      errors.report(pbegin + 1, "Expected BBONO", lines[pbegin]);
       continue;
     }
 
@@ -138,50 +112,29 @@ bool Stage::parse(
 
     if (! isDigits(value))
     {
-      reportError(pbegin + 1, "Bad BBO number", lines[pbegin]);
-      ok = false;
+      errors.report(pbegin + 1, "Bad BBO number", lines[pbegin]);
       continue;
     }
 
-    unordered_set<string_view> bseen;
-    for (size_t i = pbegin; i < pend; i++)
-    {
-      string_view btag, bvalue;
-      splitOnce(lines[i], ' ', btag, bvalue);
-      bseen.insert(btag);
-    }
-
-    for (const auto& btag: BBO_MANDATORY)
-    {
-      if (bseen.count(btag) == 0)
-      {
-        reportError(pbegin + 1, "BBO entry lacks " + string(btag),
-          lines[pbegin]);
-        ok = false;
-      }
-    }
+    readTags(lines, pbegin, pend, pbegin + 1, BBO_RULES, errors, tagLines);
 
     const string bbono(value);
-    if (skips.count(bbono))
-    {
-      skipsSeen.insert(bbono);
+    if (skips.skip(bbono))
       continue;
-    }
 
     if (std::find(bboNumbers.begin(), bboNumbers.end(), bbono) !=
         bboNumbers.end())
     {
-      reportError(pbegin + 1, "BBONO repeated in the same stage" +
+      errors.report(pbegin + 1, "BBONO repeated in the same stage" +
         (stageName.empty() ? string("") : " " + stageName),
         lines[pbegin]);
-      ok = false;
       continue;
     }
 
     bboNumbers.push_back(bbono);
   }
 
-  return ok;
+  return errors.count() == before;
 }
 
 

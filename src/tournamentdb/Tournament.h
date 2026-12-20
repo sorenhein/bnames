@@ -11,7 +11,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include <unordered_set>
 
 #include "Stage.h"
 #include "Age.h"
@@ -20,6 +19,9 @@
 #include "../util/DateRange.h"
 
 using namespace std;
+
+class BBOSkips;
+class FileErrors;
 
 
 // One tournament: a header paragraph, then stages after dash lines.
@@ -59,9 +61,12 @@ class Tournament
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
-      TournamentYear& headerYear);
+      TournamentYear& headerYear,
+      FileErrors& errors);
 
-    bool setYear(const TournamentYear& headerYear);
+    bool setYear(
+      const TournamentYear& headerYear,
+      FileErrors& errors);
 
 
   public:
@@ -75,9 +80,9 @@ class Tournament
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
-      const unordered_set<string>& skips,
-      unordered_set<string>& skipsSeen,
-      size_t& numBBO);
+      BBOSkips& skips,
+      size_t& numBBO,
+      FileErrors& errors);
 
     void setLetter(const char c);
 

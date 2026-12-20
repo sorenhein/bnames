@@ -39,9 +39,9 @@
 #include <map>
 
 #include "TournamentDB.h"
-#include "report.h"
 
 #include "../control/Options.h"
+#include "../util/FileErrors.h"
 #include "../util/utils.h"
 
 
@@ -56,8 +56,7 @@ void TournamentDB::reset()
   tournaments.clear();
   bbos.clear();
   numTournaments = 0;
-  skips.clear();
-  skipsSeen.clear();
+  skips.reset();
 }
 
 
@@ -93,15 +92,15 @@ const BBOEntry * TournamentDB::findBBO(const string& bbono) const
 }
 
 
-unsigned TournamentDB::assignLetters(vector<Tournament>& list) const
+void TournamentDB::assignLetters(
+  vector<Tournament>& list,
+  FileErrors& errors) const
 {
   // Tournaments with the same name and year get A, B, ... in the order
   // of Tournament::precedes, unless they clash.
   map<pair<string, TournamentYear>, vector<size_t>> groups;
   for (size_t i = 0; i < list.size(); i++)
     groups[{list[i].name(), list[i].year()}].push_back(i);
-
-  unsigned numErrors = 0;
 
   for (auto& [key, group]: groups)
   {
@@ -110,9 +109,8 @@ unsigned TournamentDB::assignLetters(vector<Tournament>& list) const
 
     if (group.size() > 26)
     {
-      reportError(list[group[0]].lineNo(), "More than 26 tournaments " +
+      errors.report(list[group[0]].lineNo(), "More than 26 tournaments " +
         list[group[0]].str());
-      numErrors++;
       continue;
     }
 
@@ -130,27 +128,24 @@ unsigned TournamentDB::assignLetters(vector<Tournament>& list) const
         const Tournament& prev = list[group[h]];
         if (t.clashes(prev))
         {
-          reportError(t.lineNo(), "Stages " + t.stagesDates().str() +
+          errors.report(t.lineNo(), "Stages " + t.stagesDates().str() +
             " overlap " + prev.stagesDates().str() + " at line " +
             to_string(prev.lineNo()) + " with the same AGE " +
             t.age().str() + ", GENDER " + t.gender().str() +
             " and CITY '" + t.city() + "' (" + t.str() + ")");
-          numErrors++;
         }
       }
 
       t.setLetter(static_cast<char>('A' + g));
     }
   }
-
-  return numErrors;
 }
 
 
-unsigned TournamentDB::addBBOs(const Tournament& tournament)
+void TournamentDB::addBBOs(
+  const Tournament& tournament,
+  FileErrors& errors)
 {
-  unsigned numErrors = 0;
-
   for (size_t s = 0; s < tournament.stages().size(); s++)
   {
     const Stage& stage = tournament.stages()[s];
@@ -162,53 +157,12 @@ unsigned TournamentDB::addBBOs(const Tournament& tournament)
       if (! inserted)
       {
         const Tournament * other = it->second.tournament;
-        reportError(tournament.lineNo(), "BBONO " + bbono +
+        errors.report(tournament.lineNo(), "BBONO " + bbono +
           " is also in " + other->str() +
           " (line " + to_string(other->lineNo()) + ")");
-        numErrors++;
       }
     }
   }
-
-  return numErrors;
-}
-
-
-bool TournamentDB::readSkips(const string& fname)
-{
-  string buffer;
-  if (! readFile(fname, buffer))
-  {
-    cerr << "Cannot read skips file " << fname << "\n";
-    return false;
-  }
-
-  vector<string_view> lines;
-  splitLines(buffer, lines);
-
-  vector<string_view> words;
-  bool ok = true;
-  for (size_t i = 0; i < lines.size(); i++)
-  {
-    splitWords(lines[i], words);
-    for (const auto& word: words)
-    {
-      if (! isDigits(word))
-      {
-        cerr << "Skips file, line " << i + 1 << ": Bad BBO number '" <<
-          word << "'\n";
-        ok = false;
-      }
-      else if (! skips.insert(string(word)).second)
-      {
-        cerr << "Skips file, line " << i + 1 << ": BBO number " <<
-          word << " repeated\n";
-        ok = false;
-      }
-    }
-  }
-
-  return ok;
 }
 
 
@@ -217,16 +171,16 @@ bool TournamentDB::readResults(const Options& options)
   if (! options.fileResults.setFlag)
     return false;
 
-  unsigned numErrors = 0;
-  if (options.fileSkips.setFlag && ! TournamentDB::readSkips(
-      options.fileSkips.name))
-    numErrors++;
+  FileErrors skipErrors("Skips file");
+  if (options.fileSkips.setFlag)
+    skips.read(options.fileSkips.name, skipErrors);
+
+  FileErrors errors("Tournament file");
 
   string buffer;
   if (! readFile(options.fileResults.name, buffer))
   {
-    cerr << "Cannot read tournament file " <<
-      options.fileResults.name << "\n";
+    errors.report("Cannot read " + options.fileResults.name);
     return false;
   }
 
@@ -260,12 +214,11 @@ bool TournamentDB::readResults(const Options& options)
       if (Tournament::isHeaderTag(tag))
       {
         Tournament tournament;
-        if (! tournament.parse(lines, begin, end, skips, skipsSeen,
-            numBBO))
-          numErrors++;
-        else if (tournament.hasBBOs())
+        // Left out if it has errors (they are reported) or if all its
+        // BBO numbers were skipped.
+        if (tournament.parse(lines, begin, end, skips, numBBO, errors) &&
+            tournament.hasBBOs())
           list.push_back(move(tournament));
-        // Otherwise all its BBO numbers were skipped, so it is left out.
       }
       else
       {
@@ -285,7 +238,7 @@ bool TournamentDB::readResults(const Options& options)
     begin = end + 1;
   }
 
-  numErrors += TournamentDB::assignLetters(list);
+  TournamentDB::assignLetters(list, errors);
 
   for (auto& tournament: list)
   {
@@ -294,39 +247,20 @@ bool TournamentDB::readResults(const Options& options)
     const auto [it, inserted] = byYear.emplace(year, move(tournament));
     if (! inserted)
     {
-      reportError(it->second.lineNo(), "Tournament " +
+      errors.report(it->second.lineNo(), "Tournament " +
         it->second.str() + " appears twice");
-      numErrors++;
       continue;
     }
 
     numTournaments++;
-    numErrors += TournamentDB::addBBOs(it->second);
+    TournamentDB::addBBOs(it->second, errors);
   }
 
   if (haveSummary && numMatches != numBBO)
-  {
-    cerr << "Tournament file: summary says " << numMatches <<
-      " matches, but there are " << numBBO << " BBONO entries\n";
-    numErrors++;
-  }
+    errors.report("Summary says " + to_string(numMatches) +
+      " matches, but there are " + to_string(numBBO) + " BBONO entries");
 
-  vector<string> unused;
-  for (const auto& bbono: skips)
-    if (skipsSeen.count(bbono) == 0)
-      unused.push_back(bbono);
+  skips.reportUnseen(skipErrors);
 
-  sort(unused.begin(), unused.end(), [](const string& a, const string& b)
-  {
-    return a.size() != b.size() ? a.size() < b.size() : a < b;
-  });
-
-  for (const auto& bbono: unused)
-  {
-    cerr << "Skips file: BBO number " << bbono <<
-      " is not in the tournament file\n";
-    numErrors++;
-  }
-
-  return numErrors == 0;
+  return errors.count() == 0 && skipErrors.count() == 0;
 }

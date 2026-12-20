@@ -13,59 +13,9 @@
 
 #include "../control/Options.h"
 #include "../tags/TagCodes.h"
+#include "../util/FileErrors.h"
+#include "../util/TagLines.h"
 #include "../util/utils.h"
-
-
-// A line of the EBL file, for error messages.
-
-struct LineRef
-{
-  size_t no;
-  string_view text;
-};
-
-
-// Which tags a player block has had so far.
-
-struct PlayerSeen
-{
-  bool name = false;
-  bool namePreferred = false;
-  bool country = false;
-  bool ebl = false;
-  bool wbf = false;
-  bool wbfDeprecated = false;
-  bool gender = false;
-  bool birth = false;
-  bool death = false;
-};
-
-
-static void reportError(
-  const LineRef& ref,
-  const string& msg)
-{
-  cerr << "EBL file, line " << ref.no << ": " << msg;
-  if (! ref.text.empty())
-    cerr << ": '" << ref.text << "'";
-  cerr << "\n";
-}
-
-
-// For tags that may only appear once in a player block.
-
-static bool checkOnce(
-  bool& seen,
-  const LineRef& ref)
-{
-  if (seen)
-  {
-    reportError(ref, "Repeated field");
-    return false;
-  }
-  seen = true;
-  return true;
-}
 
 
 const unordered_map<string_view, PlayerDB::TagParser> PlayerDB::tagParsers =
@@ -83,6 +33,25 @@ const unordered_map<string_view, PlayerDB::TagParser> PlayerDB::tagParsers =
   {"DEATH_EXACT", &PlayerDB::parseDeath},
   {"TOURNAMENT", &PlayerDB::parseTournament}
 };
+
+
+// The tags are those with a parser.
+
+template<class ParserMap>
+static const TagRules& playerRules(const ParserMap& parsers)
+{
+  static const TagRules rules = [&parsers]()
+  {
+    TagRules r;
+    r.what = "player";
+    for (const auto& [tag, parser]: parsers)
+      r.known.insert(tag);
+    r.repeatable = {"NAME_DEPRECATED", "COUNTRY_DEPRECATED", "TOURNAMENT"};
+    r.mandatory = {"NAME", "COUNTRY", "EBL", "GENDER"};
+    return r;
+  }();
+  return rules;
+}
 
 
 PlayerDB::PlayerDB()
@@ -104,53 +73,41 @@ size_t PlayerDB::size() const
 
 
 bool PlayerDB::parseName(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  if (! checkOnce(seen.name, ref))
-    return false;
-  player.name = value;
+  player.name = tl.value;
   return true;
 }
 
 
 bool PlayerDB::parseNamePreferred(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  if (! checkOnce(seen.namePreferred, ref))
-    return false;
-  player.namePreferred = value;
+  player.namePreferred = tl.value;
   return true;
 }
 
 
 bool PlayerDB::parseNameDeprecated(
-  const string_view value,
-  [[maybe_unused]] const LineRef& ref,
-  Player& player,
-  [[maybe_unused]] PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  // May repeat.
-  player.namesDeprecated.emplace_back(value);
+  player.namesDeprecated.emplace_back(tl.value);
   return true;
 }
 
 
 bool PlayerDB::countryCode(
-  const string_view value,
-  const LineRef& ref,
+  const TagLine& tl,
   string& code) const
 {
   // Countries are written by display name and stored as their code.
-  code = countries->code("display", string(value));
+  code = countries->code("display", string(tl.value));
   if (code.empty())
   {
-    reportError(ref, "Unknown country");
+    errors.report(tl.lineNo, "Unknown country", tl.text);
     return false;
   }
   return true;
@@ -158,26 +115,19 @@ bool PlayerDB::countryCode(
 
 
 bool PlayerDB::parseCountry(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  if (! checkOnce(seen.country, ref))
-    return false;
-  return PlayerDB::countryCode(value, ref, player.country);
+  return PlayerDB::countryCode(tl, player.country);
 }
 
 
 bool PlayerDB::parseCountryDeprecated(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  [[maybe_unused]] PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  // May repeat.
   string code;
-  if (! PlayerDB::countryCode(value, ref, code))
+  if (! PlayerDB::countryCode(tl, code))
     return false;
   player.countriesDeprecated.push_back(move(code));
   return true;
@@ -185,16 +135,12 @@ bool PlayerDB::parseCountryDeprecated(
 
 
 bool PlayerDB::parseEBL(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  if (! checkOnce(seen.ebl, ref))
-    return false;
-  if (! parseUnsigned(value, player.ebl))
+  if (! parseUnsigned(tl.value, player.ebl))
   {
-    reportError(ref, "Bad EBL number");
+    errors.report(tl.lineNo, "Bad EBL number", tl.text);
     return false;
   }
   return true;
@@ -202,11 +148,12 @@ bool PlayerDB::parseEBL(
 
 
 bool PlayerDB::splitWBF(
-  const string_view value,
-  const LineRef& ref,
+  const TagLine& tl,
   string& nbo,
   string& memberNo) const
 {
+  const string_view value = tl.value;
+
   // Placeholder numbers such as EGY&500004 are dropped.
   if (value.find('&') != string_view::npos)
     return true;
@@ -216,7 +163,7 @@ bool PlayerDB::splitWBF(
   // Examples: NED6630332, USAK076578, ITABRN123, CHI24882917-6.
   if (value.size() < 4)
   {
-    reportError(ref, "WBF number too short");
+    errors.report(tl.lineNo, "WBF number too short", tl.text);
     return false;
   }
 
@@ -230,14 +177,14 @@ bool PlayerDB::splitWBF(
       hasDigit = true;
     else if (! ((c >= 'A' && c <= 'Z') || c == '-'))
     {
-      reportError(ref, "Bad WBF member number");
+      errors.report(tl.lineNo, "Bad WBF member number", tl.text);
       return false;
     }
   }
 
   if (! hasDigit)
   {
-    reportError(ref, "WBF member number has no digits");
+    errors.report(tl.lineNo, "WBF member number has no digits", tl.text);
     return false;
   }
 
@@ -245,7 +192,7 @@ bool PlayerDB::splitWBF(
   nbo = countries->code("wbf", string(prefix));
   if (nbo.empty())
   {
-    reportError(ref, "Unknown WBF country code");
+    errors.report(tl.lineNo, "Unknown WBF country code", tl.text);
     return false;
   }
 
@@ -265,59 +212,43 @@ bool PlayerDB::splitWBF(
 
 
 bool PlayerDB::parseWBF(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  if (! checkOnce(seen.wbf, ref))
-    return false;
-  return PlayerDB::splitWBF(value, ref, player.nbo, player.nboMemberNo);
+  return PlayerDB::splitWBF(tl, player.nbo, player.nboMemberNo);
 }
 
 
 bool PlayerDB::parseWBFDeprecated(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  if (! checkOnce(seen.wbfDeprecated, ref))
-    return false;
-  return PlayerDB::splitWBF(value, ref,
+  return PlayerDB::splitWBF(tl,
     player.nboDeprecated, player.nboMemberNoDeprecated);
 }
 
 
 bool PlayerDB::parseGender(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  if (! checkOnce(seen.gender, ref))
-    return false;
-  if (value != "M" && value != "F" && value != "?")
+  if (tl.value != "M" && tl.value != "F" && tl.value != "?")
   {
-    reportError(ref, "Bad gender");
+    errors.report(tl.lineNo, "Bad gender", tl.text);
     return false;
   }
-  player.gender = value[0];
+  player.gender = tl.value[0];
   return true;
 }
 
 
 bool PlayerDB::parseBirth(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  if (! checkOnce(seen.birth, ref))
-    return false;
-  if (! parseYear(value, player.birth))
+  if (! parseYear(tl.value, player.birth))
   {
-    reportError(ref, "Bad birth year");
+    errors.report(tl.lineNo, "Bad birth year", tl.text);
     return false;
   }
   return true;
@@ -325,16 +256,12 @@ bool PlayerDB::parseBirth(
 
 
 bool PlayerDB::parseDeath(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
-  if (! checkOnce(seen.death, ref))
-    return false;
-  if (! parseYear(value, player.death))
+  if (! parseYear(tl.value, player.death))
   {
-    reportError(ref, "Bad death year");
+    errors.report(tl.lineNo, "Bad death year", tl.text);
     return false;
   }
   return true;
@@ -342,22 +269,20 @@ bool PlayerDB::parseDeath(
 
 
 bool PlayerDB::parseTournament(
-  const string_view value,
-  const LineRef& ref,
-  Player& player,
-  [[maybe_unused]] PlayerSeen& seen) const
+  const TagLine& tl,
+  Player& player) const
 {
   // Format: id|year|partner.  Only the year is kept, as the
   // range of active years.
-  const size_t p1 = value.find('|');
+  const size_t p1 = tl.value.find('|');
   const size_t p2 = (p1 == string_view::npos ?
-    string_view::npos : value.find('|', p1 + 1));
+    string_view::npos : tl.value.find('|', p1 + 1));
 
   unsigned year;
   if (p2 == string_view::npos ||
-      ! parseYear(value.substr(p1 + 1, p2 - p1 - 1), year))
+      ! parseYear(tl.value.substr(p1 + 1, p2 - p1 - 1), year))
   {
-    reportError(ref, "Bad tournament");
+    errors.report(tl.lineNo, "Bad tournament", tl.text);
     return false;
   }
 
@@ -374,34 +299,18 @@ bool PlayerDB::parsePlayer(
   const size_t firstLineNo,
   Player& player) const
 {
-  PlayerSeen seen;
+  vector<TagLine> tagLines;
+  bool ok = readTags(lines, 0, lines.size(), firstLineNo,
+    playerRules(tagParsers), errors, tagLines);
 
-  for (size_t i = 0; i < lines.size(); i++)
+  for (const auto& tl: tagLines)
   {
-    const LineRef ref{firstLineNo + i, lines[i]};
-
-    string_view key, value;
-    splitOnce(ref.text, ' ', key, value);
-
-    const auto it = tagParsers.find(key);
-    if (it == tagParsers.end())
-    {
-      reportError(ref, "Unknown field");
-      return false;
-    }
-
-    if (! (this->*(it->second))(value, ref, player, seen))
-      return false;
+    const auto it = tagParsers.find(tl.tag);
+    if (! (this->*(it->second))(tl, player))
+      ok = false;
   }
 
-  if (! seen.name || ! seen.country || ! seen.ebl || ! seen.gender)
-  {
-    reportError({firstLineNo, lines[0]},
-      "Player lacks NAME, COUNTRY, EBL or GENDER");
-    return false;
-  }
-
-  return true;
+  return ok;
 }
 
 
@@ -420,14 +329,15 @@ bool PlayerDB::applyPreferred(
       ! parseUnsigned(value0, eblOld) ||
       ! parseUnsigned(value1, eblNew))
   {
-    reportError({firstLineNo, lines[0]}, "Bad EBL_PREFERRED block");
+    errors.report(firstLineNo, "Bad EBL_PREFERRED block", lines[0]);
     return false;
   }
 
   auto it = players.find(eblNew);
   if (it == players.end())
   {
-    reportError({firstLineNo + 1, lines[1]}, "Preferred player not present");
+    errors.report(firstLineNo + 1, "Preferred player not present",
+      lines[1]);
     return false;
   }
 
@@ -461,7 +371,7 @@ bool PlayerDB::processBlock(
   const unsigned ebl = player.ebl;
   if (! players.emplace(ebl, move(player)).second)
   {
-    reportError({firstLineNo, lines[0]}, "Duplicate EBL number");
+    errors.report(firstLineNo, "Duplicate EBL number", lines[0]);
     return false;
   }
   return true;
@@ -475,59 +385,31 @@ bool PlayerDB::readEBL(
   if (! options.fileEBL.setFlag)
     return false;
 
-  countries = &countryCodes;
+  errors = FileErrors("EBL file");
 
-  // Read the whole file in one go.
   string buffer;
   if (! readFile(options.fileEBL.name, buffer))
   {
-    cerr << "Cannot read EBL file " << options.fileEBL.name << "\n";
-    countries = nullptr;
+    errors.report("Cannot read " + options.fileEBL.name);
     return false;
   }
 
-  const string_view text(buffer);
+  vector<string_view> lines;
+  splitLines(buffer, lines);
 
   // Blocks are separated by empty lines.
-  vector<string_view> lines;
-  size_t firstLineNo = 0;
-  size_t lineNo = 0;
-  size_t pos = 0;
-  unsigned numErrors = 0;
+  vector<pair<size_t, size_t>> paras;
+  splitParagraphs(lines, 0, lines.size(), paras);
 
-  auto flush = [&]()
+  countries = &countryCodes;
+
+  vector<string_view> block;
+  for (const auto& [begin, end]: paras)
   {
-    if (lines.empty())
-      return;
-    if (! PlayerDB::processBlock(lines, firstLineNo))
-      numErrors++;
-    lines.clear();
-  };
-
-  while (pos < text.size())
-  {
-    size_t end = text.find('\n', pos);
-    if (end == string_view::npos)
-      end = text.size();
-
-    string_view line = text.substr(pos, end - pos);
-    if (! line.empty() && line.back() == '\r')
-      line.remove_suffix(1);
-
-    lineNo++;
-    pos = end + 1;
-
-    if (line.empty())
-      flush();
-    else
-    {
-      if (lines.empty())
-        firstLineNo = lineNo;
-      lines.push_back(line);
-    }
+    block.assign(lines.begin() + begin, lines.begin() + end);
+    PlayerDB::processBlock(block, begin + 1);
   }
-  flush();
 
   countries = nullptr;
-  return numErrors == 0;
+  return errors.count() == 0;
 }

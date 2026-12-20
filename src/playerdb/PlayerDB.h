@@ -13,6 +13,8 @@
 #include <vector>
 #include <unordered_map>
 
+#include "../util/FileErrors.h"
+
 using namespace std;
 
 struct Options;
@@ -54,8 +56,7 @@ struct Player
 };
 
 
-struct PlayerSeen;
-struct LineRef;
+struct TagLine;
 
 
 class PlayerDB
@@ -67,61 +68,48 @@ class PlayerDB
     // Country table (code, dir, display), set while reading.
     const TagCodes * countries = nullptr;
 
+    // Reporting an error does not change the database.
+    mutable FileErrors errors{"EBL file"};
+
     bool countryCode(
-      const string_view value,
-      const LineRef& ref,
+      const TagLine& tl,
       string& code) const;
 
     bool splitWBF(
-      const string_view value,
-      const LineRef& ref,
+      const TagLine& tl,
       string& nbo,
       string& memberNo) const;
 
-    // One parser per tag.  value is the text after the tag.
+    // One parser per tag.  The tags with a parser are the known ones.
     using TagParser = bool (PlayerDB::*)(
-      const string_view value,
-      const LineRef& ref,
-      Player& player,
-      PlayerSeen& seen) const;
+      const TagLine& tl,
+      Player& player) const;
 
     static const unordered_map<string_view, TagParser> tagParsers;
 
-    bool parseName(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseName(const TagLine& tl, Player& player) const;
 
-    bool parseNamePreferred(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseNamePreferred(const TagLine& tl, Player& player) const;
 
-    bool parseNameDeprecated(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseNameDeprecated(const TagLine& tl, Player& player) const;
 
-    bool parseCountry(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseCountry(const TagLine& tl, Player& player) const;
 
-    bool parseCountryDeprecated(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseCountryDeprecated(const TagLine& tl, Player& player) const;
 
-    bool parseEBL(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseEBL(const TagLine& tl, Player& player) const;
 
-    bool parseWBF(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseWBF(const TagLine& tl, Player& player) const;
 
-    bool parseWBFDeprecated(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseWBFDeprecated(const TagLine& tl, Player& player) const;
 
-    bool parseGender(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseGender(const TagLine& tl, Player& player) const;
 
-    bool parseBirth(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseBirth(const TagLine& tl, Player& player) const;
 
-    bool parseDeath(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseDeath(const TagLine& tl, Player& player) const;
 
-    bool parseTournament(const string_view value, const LineRef& ref,
-      Player& player, PlayerSeen& seen) const;
+    bool parseTournament(const TagLine& tl, Player& player) const;
 
     bool parsePlayer(
       const vector<string_view>& lines,
