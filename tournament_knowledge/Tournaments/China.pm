@@ -3024,6 +3024,7 @@ my %TOURNAMENTS_CHINA =
   {
     %GLOBAL,
     ORIGIN => 'National',
+    FORM => 'Teams',
     SCORING => 'IMP',
     GENDER => 'Open',
     AGE => 'Open',

@@ -64,6 +64,8 @@ my %MEETS_FRIENDLY =
 
   'Exhibition Match' =>
   {
+    GENDER => 'Open',
+
     EDITIONS => 
     {
       '2004' =>
@@ -1934,6 +1936,9 @@ my %TOURNAMENTS_FRIENDLY =
         MEET => 'Friendly Match',
         MEET_TAG => '2016J',
         ZONE => 'South Pacific',
+        GENDER => 'Open',
+        AGE => 'Open',
+
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1969,6 +1974,9 @@ my %TOURNAMENTS_FRIENDLY =
         MEET => 'Friendly Match',
         MEET_TAG => '2018H',
         ZONE => 'South Pacific',
+        GENDER => 'Open',
+        AGE => 'Open',
+
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -2114,7 +2122,6 @@ my %TOURNAMENTS_FRIENDLY =
       '2007' =>
       {
         MEET => 'Exhibition Match',
-        GENDER => 'Open',
         AGE => 'Open',
 
         CHAPTERS =>
@@ -2279,6 +2286,9 @@ my %TOURNAMENTS_FRIENDLY =
       {
         MEET => 'Practice Match',
         MEET_TAG => '2016F',
+        GENDER => 'Open',
+        AGE => 'Open',
+
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -2294,6 +2304,9 @@ my %TOURNAMENTS_FRIENDLY =
       {
         MEET => 'Practice Match',
         MEET_TAG => '2018B',
+        GENDER => 'Open',
+        AGE => 'Open',
+
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -3272,6 +3285,9 @@ my %TOURNAMENTS_FRIENDLY =
         MEET => 'Practice Match',
         MEET_TAG => '2023A',
         CITY => 'Rieneck',
+        GENDER => 'Open',
+        AGE => 'Open',
+
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -3431,7 +3447,6 @@ my %TOURNAMENTS_FRIENDLY =
       '2004' =>
       {
         MEET => 'Exhibition Match',
-        GENDER => 'Open',
         AGE => 'Open',
 
         CHAPTERS =>
@@ -3546,6 +3561,9 @@ my %TOURNAMENTS_FRIENDLY =
       {
         MEET => 'Friendly Match',
         MEET_TAG => '2023A',
+        GENDER => 'Open',
+        AGE => 'Open',
+
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -3575,6 +3593,7 @@ my %TOURNAMENTS_FRIENDLY =
       {
         MEET => 'Exhibition Match',
         MEET_TAG => '2023A',
+        AGE => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -3590,6 +3609,7 @@ my %TOURNAMENTS_FRIENDLY =
       {
         MEET => 'Exhibition Match',
         MEET_TAG => '2023B',
+        AGE => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -3682,6 +3702,9 @@ my %TOURNAMENTS_FRIENDLY =
       {
         MEET => 'Practice Match',
         MEET_TAG => '2019B',
+        GENDER => 'Open',
+        AGE => 'Open',
+
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -5526,7 +5549,6 @@ my %TOURNAMENTS_FRIENDLY =
       '2005' =>
       {
         MEET => 'Exhibition Match',
-        GENDER => 'Open',
         AGE => 'Open',
 
         CHAPTERS =>

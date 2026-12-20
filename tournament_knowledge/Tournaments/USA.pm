@@ -1122,8 +1122,9 @@ my %MEETS_USA =
         DATE_START => '2013-12-29',
         DATE_END => '2014-01-02'
       },
-      '2015-16' =>
+      '2015' =>
       {
+        YEAR => 2015,
         DATE_START => '2015-12-27',
         DATE_END => '2015-12-31'
       },
@@ -3762,7 +3763,7 @@ my %TOURNAMENTS_USA =
           } 
         }
       },
-      '2015-16' =>
+      '2015' =>
       {
         MEET => 'United States Youth Bridge Championship',
         CHAPTERS =>
@@ -3921,7 +3922,7 @@ my %TOURNAMENTS_USA =
           } 
         }
       },
-      '2015-16' =>
+      '2015' =>
       {
         MEET => 'United States Youth Bridge Championship',
         CHAPTERS =>
@@ -6911,7 +6912,6 @@ my %TOURNAMENTS_USA =
       '2015' =>
       {
         MEET => 'United States Youth Bridge Championship',
-        MEET_TAG => '2015-16',
         CHAPTERS =>
         {
           'C0' => 
@@ -6989,7 +6989,6 @@ my %TOURNAMENTS_USA =
         {
           'C0' => 
           {
-            YEAR => 2019,
             STAGE => 'Semifinal',
             major => 'SEGMENT',
             DATE_START => '2019-12-29',
@@ -6997,7 +6996,6 @@ my %TOURNAMENTS_USA =
           },
           'C1' => 
           {
-            YEAR => 2019,
             STAGE => 'Final',
             major => 'SEGMENT',
             DATE_START => '2019-12-30',

@@ -1576,7 +1576,6 @@ my %TOURNAMENTS_SUPRA =
   {
     FORM => 'Teams',
     SCORING => 'IMP',
-    GENDER => 'Open',
 
     EDITIONS =>
     {
@@ -1584,6 +1583,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1600,6 +1600,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U25',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1615,6 +1616,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1631,6 +1633,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1646,6 +1649,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1662,6 +1666,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1678,6 +1683,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1694,6 +1700,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1709,6 +1716,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1725,6 +1733,7 @@ my %TOURNAMENTS_SUPRA =
         # https://bridgescanner.com/event/channel-trophy-2021
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1742,6 +1751,7 @@ my %TOURNAMENTS_SUPRA =
         MEET => 'Channel Trophy',
         MEET_TAG => '2022A',
         AGE => 'U25',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1759,6 +1769,7 @@ my %TOURNAMENTS_SUPRA =
         MEET => 'Channel Trophy',
         MEET_TAG => '2022B',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1775,6 +1786,7 @@ my %TOURNAMENTS_SUPRA =
         # https://bridgescanner.com/event/channel-trophy-2023
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1792,6 +1804,7 @@ my %TOURNAMENTS_SUPRA =
         # https://bridgescanner.com/event/channel-trophy-2024
         MEET => 'Channel Trophy',
         AGE => 'U26',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1817,6 +1830,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'Schools',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1833,6 +1847,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U20',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1848,6 +1863,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U20',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1864,6 +1880,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U20',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1880,6 +1897,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U21',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1896,6 +1914,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U21',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1912,6 +1931,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U21',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1927,6 +1947,7 @@ my %TOURNAMENTS_SUPRA =
       {
         MEET => 'Channel Trophy',
         AGE => 'U21',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1944,6 +1965,7 @@ my %TOURNAMENTS_SUPRA =
         MEET => 'Channel Trophy',
         MEET_TAG => '2022A',
         AGE => 'U20',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1961,6 +1983,7 @@ my %TOURNAMENTS_SUPRA =
         MEET => 'Channel Trophy',
         MEET_TAG => '2022B',
         AGE => 'U21',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1977,6 +2000,7 @@ my %TOURNAMENTS_SUPRA =
         # https://bridgescanner.com/event/channel-trophy-2023
         MEET => 'Channel Trophy',
         AGE => 'U21',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 
@@ -1994,6 +2018,7 @@ my %TOURNAMENTS_SUPRA =
         # https://bridgescanner.com/event/channel-trophy-2024
         MEET => 'Channel Trophy',
         AGE => 'U21',
+        GENDER => 'Open',
         CHAPTERS =>
         {
           'SINGLE' => 

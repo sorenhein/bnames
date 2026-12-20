@@ -395,10 +395,9 @@ my %TOURNAMENTS_FRANCE =
           } 
         }
       },
-      '2010A' =>
+      '2010' =>
       {
         MEET => 'Mondial de Deauville',
-        MEET_TAG => '2010',
         CHAPTERS =>
         {
           'C0' => 
@@ -411,31 +410,22 @@ my %TOURNAMENTS_FRANCE =
           'C1' => 
           {
             YEAR => 2010,
+            major => 'SESSION',
+            DATE_START => '2010-07-19',
+            DATE_END => '2010-07-19'
+          } ,
+          'C2' => 
+          {
+            YEAR => 2010,
             major => 'ROUND',
             DATE_START => '2010-07-20',
             DATE_END => '2010-07-24'
           } 
         }
       },
-      '2010B' =>
+      '2011' =>
       {
         MEET => 'Mondial de Deauville',
-        MEET_TAG => '2010',
-        CHAPTERS =>
-        {
-          'SINGLE' => 
-          {
-            YEAR => 2010,
-            major => 'SESSION',
-            DATE_START => '2010-07-19',
-            DATE_END => '2010-07-19'
-          } 
-        }
-      },
-      '2011A' =>
-      {
-        MEET => 'Mondial de Deauville',
-        MEET_TAG => '2011',
         CHAPTERS =>
         {
           'C0' => 
@@ -448,24 +438,16 @@ my %TOURNAMENTS_FRANCE =
           'C1' => 
           {
             YEAR => 2011,
-            major => 'ROUND',
-            DATE_START => '2011-07-30',
-            DATE_END => '2011-07-30'
-          } 
-        }
-      },
-      '2011B' =>
-      {
-        MEET => 'Mondial de Deauville',
-        MEET_TAG => '2011',
-        CHAPTERS =>
-        {
-          'SINGLE' => 
-          {
-            YEAR => 2011,
             major => 'SESSION',
             DATE_START => '2011-07-26',
             DATE_END => '2011-07-26'
+          },
+          'C2' => 
+          {
+            YEAR => 2011,
+            major => 'ROUND',
+            DATE_START => '2011-07-30',
+            DATE_END => '2011-07-30'
           } 
         }
       },

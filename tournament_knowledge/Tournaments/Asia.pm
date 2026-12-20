@@ -3486,7 +3486,7 @@ my %TOURNAMENTS_ASIA =
         # This might be at a different meet.
         MEET => 'South East Asian Championship',
         MEET_TAG => 2017,
-        ORIGIN => 'Transnational',
+
         CHAPTERS =>
         {
           'C0' =>

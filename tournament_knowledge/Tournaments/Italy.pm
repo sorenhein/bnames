@@ -1520,6 +1520,8 @@ my %TOURNAMENTS_ITALY =
       },
       '2022' =>
       {
+        YEAR => 2022,
+
         CHAPTERS => 
         {
           'C0' =>
@@ -2035,6 +2037,8 @@ my %TOURNAMENTS_ITALY =
       },
       '2024' =>
       {
+        YEAR => 2024,
+
         CHAPTERS => 
         {
           'C0' =>
@@ -3657,7 +3661,9 @@ my %TOURNAMENTS_ITALY =
         }
       },
       '2023A' =>
-      {
+      { 
+        YEAR => 2023,
+
         CHAPTERS => 
         {
           'C0' =>
@@ -3696,6 +3702,8 @@ my %TOURNAMENTS_ITALY =
       },
       '2024A' =>
       {
+        YEAR => 2024,
+
         CHAPTERS => 
         {
           'C0' =>
@@ -4458,6 +4466,8 @@ my %TOURNAMENTS_ITALY =
       },
       '2022A' =>
       {
+        YEAR => 2022, 
+
         CHAPTERS => 
         {
           'C0' =>
@@ -4471,6 +4481,8 @@ my %TOURNAMENTS_ITALY =
       },
       '2022B' =>
       {
+        YEAR => 2022, 
+
         CHAPTERS => 
         {
           'C0' =>

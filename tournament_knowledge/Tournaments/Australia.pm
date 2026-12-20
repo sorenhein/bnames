@@ -5895,8 +5895,8 @@ my %TOURNAMENTS_AUSTRALIA =
   {
     FORM => 'Pairs',
     SCORING => 'MP',
-    GENDER => 'Open',
-    AGE => 'Women',
+    GENDER => 'Women',
+    AGE => 'Open',
 
     EDITIONS =>
     {
