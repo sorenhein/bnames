@@ -17,11 +17,22 @@
 // Team COUNTRY values that are not one country.  Universal is skipped,
 // and North America stands for two countries.
 
-static const unordered_map<string_view, vector<string>> TEAM_REGIONS =
+static const unordered_map<string_view, vector<string>> COUNTRY_GROUPS =
 {
   {"Universal", {}},
   {"North America", {"U.S.A.", "Canada"}}
 };
+
+
+// Adds value to list unless it is already there.
+
+static void addOnce(
+  vector<string>& list,
+  const string_view value)
+{
+  if (find(list.begin(), list.end(), value) == list.end())
+    list.emplace_back(value);
+}
 
 
 bool Team::addCountry(
@@ -37,10 +48,7 @@ bool Team::addCountry(
     return false;
   }
 
-  // A country is only kept once.
-  if (find(countryCodes.begin(), countryCodes.end(), code) ==
-      countryCodes.end())
-    countryCodes.push_back(code);
+  addOnce(countryCodes, code);
   return true;
 }
 
@@ -69,14 +77,20 @@ bool Team::add(
     return true;
   }
 
+  if (tag == "CITY" || tag == "REGION")
+  {
+    addOnce(tag == "CITY" ? teamCities : teamRegions, tl.value);
+    return true;
+  }
+
   if (tag != "COUNTRY")
   {
     tagValues.emplace_back(tag, tl.value);
     return true;
   }
 
-  const auto it = TEAM_REGIONS.find(tl.value);
-  if (it == TEAM_REGIONS.end())
+  const auto it = COUNTRY_GROUPS.find(tl.value);
+  if (it == COUNTRY_GROUPS.end())
     return Team::addCountry(string(tl.value), tl, countries, errors);
 
   bool ok = true;
@@ -89,7 +103,8 @@ bool Team::add(
 
 bool Team::empty() const
 {
-  return countryCodes.empty() && teamAge.empty() &&
+  return countryCodes.empty() && teamCities.empty() &&
+    teamRegions.empty() && teamAge.empty() &&
     teamGender.empty() && tagValues.empty();
 }
 
@@ -97,6 +112,18 @@ bool Team::empty() const
 const vector<string>& Team::countries() const
 {
   return countryCodes;
+}
+
+
+const vector<string>& Team::cities() const
+{
+  return teamCities;
+}
+
+
+const vector<string>& Team::regions() const
+{
+  return teamRegions;
 }
 
 

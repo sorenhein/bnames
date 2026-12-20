@@ -32,6 +32,11 @@ class Team
     // the order given.  A mixed team may have several.
     vector<string> countryCodes;
 
+    // CITY and REGION as written, each once, in the order given.
+    // A team may have several.
+    vector<string> teamCities;
+    vector<string> teamRegions;
+
     Age teamAge;                        // AGE, empty if none
     Gender teamGender;                  // GENDER, empty if none
 
@@ -50,7 +55,7 @@ class Team
     // tag is without the TEAMn_ prefix.  COUNTRY is looked up in
     // countries by display name or alias.  COUNTRY Universal is
     // skipped, and North America is U.S.A. and Canada.  AGE and
-    // GENDER may each appear once.
+    // GENDER may each appear once.  CITY and REGION may repeat.
     bool add(
       const string_view tag,
       const TagLine& tl,
@@ -60,6 +65,8 @@ class Team
     bool empty() const;
 
     const vector<string>& countries() const;
+    const vector<string>& cities() const;
+    const vector<string>& regions() const;
     const Age& age() const;
     const Gender& gender() const;
     const vector<TagValue>& fields() const;
