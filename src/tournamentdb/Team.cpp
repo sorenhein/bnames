@@ -30,6 +30,8 @@ const vector<pair<string_view, vector<string> Team::*>> Team::listTags =
   {"SPONSOR", &Team::teamSponsors},
   {"CLUB", &Team::teamClubs},
   {"UNIVERSITY", &Team::teamUniversities},
+  {"ORGANIZATION", &Team::teamOrganizations},
+  {"LOCALITY", &Team::teamLocalities},
   {"CITY", &Team::teamCities},
   {"REGION", &Team::teamRegions}
 };
@@ -153,6 +155,18 @@ const vector<string>& Team::clubs() const
 const vector<string>& Team::universities() const
 {
   return teamUniversities;
+}
+
+
+const vector<string>& Team::organizations() const
+{
+  return teamOrganizations;
+}
+
+
+const vector<string>& Team::localities() const
+{
+  return teamLocalities;
 }
 
 
