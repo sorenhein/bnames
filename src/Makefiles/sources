@@ -9,6 +9,8 @@ files/CountryFiles.cpp          \
 stats/Timer.cpp                 \
 stats/Timers.cpp                \
                                 \
+playerdb/PlayerDB.cpp           \
+                                \
 tags/TagCodes.cpp               \
                                 \
 util/utils.cpp
