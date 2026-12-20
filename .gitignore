@@ -25,3 +25,5 @@ parse_bbovg/raw.txt
 **.o
 **.d
 src/names
+
+.vscode/
