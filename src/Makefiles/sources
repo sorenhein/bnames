@@ -12,6 +12,8 @@ stats/Timers.cpp                \
 playerdb/PlayerDB.cpp           \
                                 \
 tournamentdb/TournamentDB.cpp   \
+tournamentdb/Tournament.cpp     \
+tournamentdb/TournamentYear.cpp \
 tournamentdb/Stage.cpp          \
 tournamentdb/Age.cpp            \
 tournamentdb/Gender.cpp         \
@@ -20,4 +22,5 @@ tournamentdb/report.cpp         \
 tags/TagCodes.cpp               \
                                 \
 util/Date.cpp                   \
+util/DateRange.cpp              \
 util/utils.cpp

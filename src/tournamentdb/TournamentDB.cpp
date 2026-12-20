@@ -45,22 +45,6 @@
 #include "../util/utils.h"
 
 
-// Tags in each kind of paragraph.
-
-static const unordered_set<string_view> HEADER_TAGS =
-{
-  "MEET", "MEET_ORDINAL", "TOURNAMENT_NAME", "ORDINAL",
-  "ORIGIN", "ORGANIZATION", "ZONE", "COUNTRY", "REGION", "CITY",
-  "LOCALITY", "CLUB", "SPONSOR", "PERSON",
-  "FORM", "SCORING", "AGE", "GENDER",
-  "YEAR", "DATE_START", "DATE_END"
-};
-
-static const vector<string_view> HEADER_MANDATORY =
-{
-  "TOURNAMENT_NAME", "SCORING", "FORM", "AGE", "GENDER"
-};
-
 TournamentDB::TournamentDB()
 {
   TournamentDB::reset();
@@ -109,273 +93,13 @@ const BBOEntry * TournamentDB::findBBO(const string& bbono) const
 }
 
 
-bool TournamentDB::parseHeader(
-  const vector<string_view>& lines,
-  const size_t begin,
-  const size_t end,
-  Tournament& tournament,
-  string& headerYear) const
-{
-  vector<pair<size_t, size_t>> paras;
-  splitParagraphs(lines, begin, end, paras);
-
-  if (paras.size() != 1)
-  {
-    reportError(begin + 1, "Tournament header is not one paragraph");
-    return false;
-  }
-
-  const auto [pbegin, pend] = paras[0];
-  tournament.lineNo = pbegin + 1;
-
-  bool ok = true;
-  unordered_set<string_view> seen;
-
-  for (size_t i = pbegin; i < pend; i++)
-  {
-    string_view tag, value;
-    splitOnce(lines[i], ' ', tag, value);
-
-    if (HEADER_TAGS.count(tag) == 0)
-    {
-      reportError(i + 1, "Unknown tournament tag", lines[i]);
-      ok = false;
-      continue;
-    }
-
-    if (tag != "CLUB" && ! seen.insert(tag).second)
-    {
-      reportError(i + 1, "Repeated tournament tag", lines[i]);
-      ok = false;
-      continue;
-    }
-
-    if (tag == "TOURNAMENT_NAME")
-      tournament.name = value;
-    else if (tag == "YEAR")
-    {
-      if (! isTournamentYear(value))
-      {
-        reportError(i + 1, "Bad year", lines[i]);
-        ok = false;
-      }
-      headerYear = value;
-    }
-    else
-    {
-      if (tag == "DATE_START" || tag == "DATE_END")
-      {
-        if (! (tag == "DATE_START" ? tournament.dateStart :
-            tournament.dateEnd).set(value))
-        {
-          reportError(i + 1, "Bad date", lines[i]);
-          ok = false;
-        }
-      }
-      else if (tag == "AGE" && ! tournament.age.set(value))
-      {
-        reportError(i + 1, "Unknown AGE", lines[i]);
-        ok = false;
-      }
-      else if (tag == "GENDER" && ! tournament.gender.set(value))
-      {
-        reportError(i + 1, "Unknown GENDER", lines[i]);
-        ok = false;
-      }
-      else if (tag == "CITY")
-        tournament.city = value;
-      tournament.fields.emplace_back(tag, value);
-    }
-  }
-
-  for (const auto& tag: HEADER_MANDATORY)
-  {
-    if (seen.count(tag) == 0)
-    {
-      reportError(pbegin + 1, "Tournament lacks " + string(tag),
-        lines[pbegin]);
-      ok = false;
-    }
-  }
-
-  return ok;
-}
-
-
-bool TournamentDB::parseTournament(
-  const vector<string_view>& lines,
-  const size_t begin,
-  const size_t end,
-  Tournament& tournament,
-  size_t& numBBO) const
-{
-  // Split at the dash lines: the header, then the stages.
-  vector<size_t> cuts;
-  cuts.push_back(begin);
-  for (size_t i = begin; i < end; i++)
-    if (isSeparator(lines[i], '-'))
-      cuts.push_back(i);
-  cuts.push_back(end);
-
-  string headerYear;
-  bool ok = TournamentDB::parseHeader(lines, cuts[0], cuts[1],
-    tournament, headerYear);
-
-  if (cuts.size() == 2)
-  {
-    reportError(begin + 1, "Tournament has no stages");
-    return false;
-  }
-
-  for (size_t c = 1; c + 1 < cuts.size(); c++)
-  {
-    Stage stage;
-    if (! stage.parse(lines, cuts[c] + 1, cuts[c+1], skips, skipsSeen,
-        numBBO))
-      ok = false;
-    tournament.stages.push_back(move(stage));
-  }
-
-  if (! ok)
-    return false;
-
-  // The tournament starts with its first stage and ends with its last
-  // one unless the header says.
-  if (tournament.dateStart.empty())
-  {
-    for (const auto& stage: tournament.stages)
-      if (tournament.dateStart.empty() ||
-          stage.dateStart() < tournament.dateStart)
-        tournament.dateStart = stage.dateStart();
-  }
-
-  if (tournament.dateEnd.empty())
-  {
-    for (const auto& stage: tournament.stages)
-      if (stage.dateEnd() > tournament.dateEnd)
-        tournament.dateEnd = stage.dateEnd();
-  }
-
-  // The stages alone, ignoring the header.
-  for (const auto& stage: tournament.stages)
-  {
-    if (tournament.stagesStart.empty() ||
-        stage.dateStart() < tournament.stagesStart)
-      tournament.stagesStart = stage.dateStart();
-    if (stage.dateEnd() > tournament.stagesEnd)
-      tournament.stagesEnd = stage.dateEnd();
-  }
-
-  return TournamentDB::setYear(tournament, headerYear);
-}
-
-
-bool TournamentDB::setYear(
-  Tournament& tournament,
-  const string& headerYear) const
-{
-  if (! headerYear.empty())
-  {
-    // The stages, if they have a year, must agree.
-    for (const auto& stage: tournament.stages)
-    {
-      if (! stage.year().empty() && stage.year() != headerYear)
-      {
-        reportError(tournament.lineNo, "Stage year " + stage.year() +
-          " differs from tournament year " + headerYear);
-        return false;
-      }
-    }
-    tournament.year = headerYear;
-    return true;
-  }
-
-  // Otherwise the stages may give the year, and there may be two
-  // consecutive ones for a season.
-  size_t numStageYears = 0;
-  unsigned ymin = 0, ymax = 0;
-  for (const auto& stage: tournament.stages)
-  {
-    if (stage.year().empty())
-      continue;
-
-    unsigned y;
-    if (! parseUnsigned(stage.year(), y))
-    {
-      reportError(tournament.lineNo, "Stage year " + stage.year() +
-        " is not a plain year (" + tournament.name + ")");
-      return false;
-    }
-
-    numStageYears++;
-    if (ymin == 0 || y < ymin)
-      ymin = y;
-    if (y > ymax)
-      ymax = y;
-  }
-
-  if (numStageYears == 0)
-  {
-    // With no YEAR at all, the tournament must span New Year.
-    const unsigned ys = tournament.dateStart.year();
-    const unsigned ye = tournament.dateEnd.year();
-    if (ye != ys + 1)
-    {
-      reportError(tournament.lineNo,
-        "No YEAR, and DATE_START " + tournament.dateStart.str() +
-        " and DATE_END " + tournament.dateEnd.str() +
-        " are not in consecutive years (" + tournament.name + ")");
-      return false;
-    }
-    ymin = ys;
-    ymax = ye;
-  }
-  else if (numStageYears < tournament.stages.size())
-  {
-    reportError(tournament.lineNo,
-      "No YEAR in the tournament, and only in some of its stages (" +
-      tournament.name + ")");
-    return false;
-  }
-
-  if (ymax == ymin)
-    tournament.year = to_string(ymin);
-  else if (ymax == ymin + 1)
-  {
-    // 2012-13, but 1999-2000.
-    const string ys = to_string(ymax);
-    tournament.year = to_string(ymin) + "-" +
-      (ymin / 100 == ymax / 100 ? ys.substr(2) : ys);
-  }
-  else
-  {
-    reportError(tournament.lineNo, "Stage years " + to_string(ymin) +
-      " to " + to_string(ymax) + " are more than a season (" +
-      tournament.name + ")");
-    return false;
-  }
-
-  return true;
-}
-
-
-static bool overlap(
-  const Tournament& t1,
-  const Tournament& t2)
-{
-  // The tightest intervals covering the stages.
-  return t1.stagesStart <= t2.stagesEnd && t2.stagesStart <= t1.stagesEnd;
-}
-
-
 unsigned TournamentDB::assignLetters(vector<Tournament>& list) const
 {
   // Tournaments with the same name and year get A, B, ... in the order
-  // of DATE_START, then DATE_END, AGE, GENDER and CITY.  Tournaments
-  // with the same AGE, GENDER and CITY must not overlap in time.
-  map<pair<string, string>, vector<size_t>> groups;
+  // of Tournament::precedes, unless they clash.
+  map<pair<string, TournamentYear>, vector<size_t>> groups;
   for (size_t i = 0; i < list.size(); i++)
-    groups[{list[i].name, list[i].year}].push_back(i);
+    groups[{list[i].name(), list[i].year()}].push_back(i);
 
   unsigned numErrors = 0;
 
@@ -386,52 +110,36 @@ unsigned TournamentDB::assignLetters(vector<Tournament>& list) const
 
     if (group.size() > 26)
     {
-      reportError(list[group[0]].lineNo, "More than 26 tournaments " +
-        key.first + " in " + key.second);
+      reportError(list[group[0]].lineNo(), "More than 26 tournaments " +
+        list[group[0]].str());
       numErrors++;
       continue;
     }
 
     stable_sort(group.begin(), group.end(), [&list](size_t a, size_t b)
     {
-      const Tournament& ta = list[a];
-      const Tournament& tb = list[b];
-      if (ta.dateStart != tb.dateStart)
-        return ta.dateStart < tb.dateStart;
-      if (ta.dateEnd != tb.dateEnd)
-        return ta.dateEnd < tb.dateEnd;
-
-      if (ta.age != tb.age)
-        return ta.age < tb.age;
-      if (ta.gender != tb.gender)
-        return ta.gender < tb.gender;
-      return ta.city < tb.city;
+      return list[a].precedes(list[b]);
     });
 
     for (size_t g = 0; g < group.size(); g++)
     {
       Tournament& t = list[group[g]];
 
-      // Tournaments with the same AGE, GENDER and CITY must not overlap
-      // in time.
       for (size_t h = 0; h < g; h++)
       {
         const Tournament& prev = list[group[h]];
-        if (t.age == prev.age && t.gender == prev.gender &&
-            t.city == prev.city && overlap(t, prev))
+        if (t.clashes(prev))
         {
-          reportError(t.lineNo, "Stages " + t.stagesStart.str() + " to " +
-            t.stagesEnd.str() + " overlap " + prev.stagesStart.str() +
-            " to " + prev.stagesEnd.str() + " at line " + to_string(prev.lineNo) +
-            " with the same AGE " + t.age.str() + ", GENDER " +
-            t.gender.str() +
-            " and CITY '" + t.city + "'" +
-            " (" + t.name + " " + t.year + ")");
+          reportError(t.lineNo(), "Stages " + t.stagesDates().str() +
+            " overlap " + prev.stagesDates().str() + " at line " +
+            to_string(prev.lineNo()) + " with the same AGE " +
+            t.age().str() + ", GENDER " + t.gender().str() +
+            " and CITY '" + t.city() + "' (" + t.str() + ")");
           numErrors++;
         }
       }
 
-      t.year += static_cast<char>('A' + g);
+      t.setLetter(static_cast<char>('A' + g));
     }
   }
 
@@ -443,9 +151,9 @@ unsigned TournamentDB::addBBOs(const Tournament& tournament)
 {
   unsigned numErrors = 0;
 
-  for (size_t s = 0; s < tournament.stages.size(); s++)
+  for (size_t s = 0; s < tournament.stages().size(); s++)
   {
-    const Stage& stage = tournament.stages[s];
+    const Stage& stage = tournament.stages()[s];
     for (const auto& bbono: stage.bbonos())
     {
       const auto [it, inserted] =
@@ -454,9 +162,9 @@ unsigned TournamentDB::addBBOs(const Tournament& tournament)
       if (! inserted)
       {
         const Tournament * other = it->second.tournament;
-        reportError(tournament.lineNo, "BBONO " + bbono +
-          " is also in " + other->name + " " + other->year +
-          " (line " + to_string(other->lineNo) + ")");
+        reportError(tournament.lineNo(), "BBONO " + bbono +
+          " is also in " + other->str() +
+          " (line " + to_string(other->lineNo()) + ")");
         numErrors++;
       }
     }
@@ -549,14 +257,13 @@ bool TournamentDB::readResults(const Options& options)
       string_view tag, value;
       splitOnce(lines[first], ' ', tag, value);
 
-      if (HEADER_TAGS.count(tag))
+      if (Tournament::isHeaderTag(tag))
       {
         Tournament tournament;
-        if (! TournamentDB::parseTournament(lines, begin, end,
-            tournament, numBBO))
+        if (! tournament.parse(lines, begin, end, skips, skipsSeen,
+            numBBO))
           numErrors++;
-        else if (any_of(tournament.stages.begin(), tournament.stages.end(),
-            [](const Stage& stage) { return ! stage.bbonos().empty(); }))
+        else if (tournament.hasBBOs())
           list.push_back(move(tournament));
         // Otherwise all its BBO numbers were skipped, so it is left out.
       }
@@ -582,13 +289,13 @@ bool TournamentDB::readResults(const Options& options)
 
   for (auto& tournament: list)
   {
-    auto& byYear = tournaments[tournament.name];
-    const string year = tournament.year;
+    auto& byYear = tournaments[tournament.name()];
+    const string year = tournament.year().str();
     const auto [it, inserted] = byYear.emplace(year, move(tournament));
     if (! inserted)
     {
-      reportError(it->second.lineNo, "Tournament " + it->first +
-        " " + year + " appears twice");
+      reportError(it->second.lineNo(), "Tournament " +
+        it->second.str() + " appears twice");
       numErrors++;
       continue;
     }

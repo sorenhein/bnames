@@ -14,44 +14,11 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "Stage.h"
-#include "Age.h"
-#include "Gender.h"
-#include "../util/Date.h"
+#include "Tournament.h"
 
 using namespace std;
 
 struct Options;
-
-
-struct Tournament
-{
-  string name;                        // TOURNAMENT_NAME, first key
-
-  // Second key.  Usually YEAR, e.g. 2012.  A season over two years
-  // without a YEAR in the header is 2012-13 (or 1999-2000), and so is a
-  // tournament with no YEAR at all whose dates span New Year.  If several
-  // tournaments have the same name and year, they become 2012A, 2012B
-  // and so on in the order of DATE_START, DATE_END, AGE, GENDER, CITY.
-  string year;
-
-  Date dateStart;                     // Header DATE_START, else earliest
-                                      // stage DATE_START
-  Date dateEnd;                       // Header DATE_END, else latest
-                                      // stage DATE_END
-  Date stagesStart;                   // Tightest interval covering all
-  Date stagesEnd;                     // stages, for overlap checks
-  Age age;                            // AGE, e.g. Open, Seniors, U26
-  Gender gender;                      // GENDER, e.g. Open, Men, Women
-  string city;                        // CITY, empty if none
-  size_t lineNo = 0;                  // Where the tournament starts
-
-  // The other header tags as written, e.g. SCORING, FORM, AGE, GENDER
-  // (mandatory), MEET, COUNTRY, CITY.  A tag may repeat (CLUB).
-  vector<TagValue> fields;
-
-  vector<Stage> stages;
-};
 
 
 struct BBOEntry
@@ -77,27 +44,9 @@ class TournamentDB
 
     // BBO numbers to ignore, and those of them actually seen.
     unordered_set<string> skips;
-    mutable unordered_set<string> skipsSeen;
+    unordered_set<string> skipsSeen;
 
     bool readSkips(const string& fname);
-
-    bool parseHeader(
-      const vector<string_view>& lines,
-      const size_t begin,
-      const size_t end,
-      Tournament& tournament,
-      string& headerYear) const;
-
-    bool parseTournament(
-      const vector<string_view>& lines,
-      const size_t begin,
-      const size_t end,
-      Tournament& tournament,
-      size_t& numBBO) const;
-
-    bool setYear(
-      Tournament& tournament,
-      const string& headerYear) const;
 
     unsigned assignLetters(vector<Tournament>& list) const;
 

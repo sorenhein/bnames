@@ -74,16 +74,16 @@ bool Stage::parse(
 
     if (tag == "YEAR")
     {
-      if (! isTournamentYear(value))
+      if (! stageYear.set(value))
       {
         reportError(i + 1, "Bad year", lines[i]);
         ok = false;
       }
-      stageYear = value;
     }
     else if (tag == "DATE_START" || tag == "DATE_END")
     {
-      if (! (tag == "DATE_START" ? start : end).set(value))
+      if (! (tag == "DATE_START" ? range.setStart(value) :
+          range.setEnd(value)))
       {
         reportError(i + 1, "Bad date", lines[i]);
         ok = false;
@@ -95,9 +95,15 @@ bool Stage::parse(
       tagValues.emplace_back(tag, value);
   }
 
-  if (ok && (start.empty() || end.empty()))
+  if (ok && ! range.complete())
   {
     reportError(hbegin + 1, "Stage lacks DATE_START or DATE_END",
+      lines[hbegin]);
+    ok = false;
+  }
+  else if (ok && ! range.valid())
+  {
+    reportError(hbegin + 1, "Stage DATE_END is before DATE_START",
       lines[hbegin]);
     ok = false;
   }
@@ -185,21 +191,15 @@ const string& Stage::name() const
 }
 
 
-const string& Stage::year() const
+const TournamentYear& Stage::year() const
 {
   return stageYear;
 }
 
 
-const Date& Stage::dateStart() const
+const DateRange& Stage::dates() const
 {
-  return start;
-}
-
-
-const Date& Stage::dateEnd() const
-{
-  return end;
+  return range;
 }
 
 

@@ -13,7 +13,8 @@
 #include <vector>
 #include <unordered_set>
 
-#include "../util/Date.h"
+#include "TournamentYear.h"
+#include "../util/DateRange.h"
 
 using namespace std;
 
@@ -30,9 +31,9 @@ class Stage
   private:
 
     string stageName;                   // STAGE, empty if none
-    string stageYear;                   // YEAR, empty if none
-    Date start;                         // DATE_START (mandatory)
-    Date end;                           // DATE_END (mandatory)
+    TournamentYear stageYear;           // YEAR, empty if none
+    DateRange range;                    // DATE_START to DATE_END
+                                        // (both mandatory)
     vector<TagValue> tagValues;         // Other tags (MOVEMENT, WEEKEND)
     vector<string> bboNumbers;          // BBO numbers, each once, in order
 
@@ -50,9 +51,8 @@ class Stage
       size_t& numBBO);
 
     const string& name() const;
-    const string& year() const;
-    const Date& dateStart() const;
-    const Date& dateEnd() const;
+    const TournamentYear& year() const;
+    const DateRange& dates() const;
     const vector<TagValue>& fields() const;
     const vector<string>& bbonos() const;
 };

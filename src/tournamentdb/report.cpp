@@ -9,7 +9,6 @@
 #include <iostream>
 
 #include "report.h"
-#include "../util/utils.h"
 
 
 void reportError(
@@ -23,11 +22,3 @@ void reportError(
   cerr << "\n";
 }
 
-
-bool isTournamentYear(const string_view s)
-{
-  unsigned y;
-  if (s.size() == 5 && s[4] >= 'A' && s[4] <= 'Z')
-    return parseYear(s.substr(0, 4), y);
-  return s.size() == 4 && parseYear(s, y);
-}
