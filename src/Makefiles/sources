@@ -22,9 +22,11 @@ tournamentdb/Gender.cpp         \
 tournamentdb/BBOSkips.cpp       \
 tournamentdb/BBOFile.cpp        \
 tournamentdb/Team.cpp           \
+tournamentdb/Organization.cpp   \
                                 \
 tags/TagCodes.cpp               \
                                 \
+util/Counter.cpp                \
 util/Date.cpp                   \
 util/DateRange.cpp              \
 util/FileErrors.cpp             \

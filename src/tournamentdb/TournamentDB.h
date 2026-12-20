@@ -21,7 +21,6 @@ using namespace std;
 
 struct Options;
 class FileErrors;
-class TagCodes;
 
 
 // Where a BBO file was played.  The pointers are into the
@@ -81,8 +80,9 @@ class TournamentDB
 
     const BBOEntry * findBBO(const string& bbono) const;
 
-    // countries are as for PlayerDB::readEBL.
+    // Tournament and team countries and organizations are checked
+    // against lookups.
     bool readResults(
       const Options& options,
-      const TagCodes& countries);
+      const Lookups& lookups);
 };

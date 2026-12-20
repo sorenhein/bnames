@@ -169,7 +169,7 @@ void TournamentDB::addBBOs(
 
 bool TournamentDB::readResults(
   const Options& options,
-  const TagCodes& countries)
+  const Lookups& lookups)
 {
   if (! options.fileResults.setFlag)
     return false;
@@ -219,7 +219,7 @@ bool TournamentDB::readResults(
         Tournament tournament;
         // Left out if it has errors (they are reported) or if all its
         // BBO numbers were skipped.
-        if (tournament.parse(lines, begin, end, countries, skips, numBBO,
+        if (tournament.parse(lines, begin, end, lookups, skips, numBBO,
               errors) &&
             tournament.hasBBOs())
           list.push_back(move(tournament));

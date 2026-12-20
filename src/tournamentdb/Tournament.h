@@ -16,12 +16,14 @@
 #include "Age.h"
 #include "Gender.h"
 #include "TournamentYear.h"
+#include "Choices.h"
+#include "Organization.h"
+#include "Lookups.h"
 #include "../util/DateRange.h"
 
 using namespace std;
 
 class BBOSkips;
-class TagCodes;
 class FileErrors;
 
 
@@ -52,10 +54,15 @@ class Tournament
     string tournamentCountry;           // COUNTRY as a three-letter code
                                         // from countries.txt, or empty
     string tournamentCity;              // CITY, empty if none
+    Form tournamentForm;                // FORM (mandatory)
+    Scoring tournamentScoring;          // SCORING (mandatory)
+    Zone tournamentZone;                // ZONE, empty if none
+    Origin tournamentOrigin;            // ORIGIN, empty if none
+    Organization tournamentOrganization; // ORGANIZATION, empty if none
     size_t firstLineNo = 0;             // Where the tournament starts
 
-    // The other header tags as written, e.g. SCORING, FORM, AGE, GENDER
-    // (mandatory), MEET, COUNTRY, CITY.  A tag may repeat (CLUB).
+    // The other header tags as written, e.g. MEET, ORDINAL, REGION.
+    // A tag may repeat (CLUB).  Tags stored above are not repeated here.
     vector<TagValue> tagValues;
 
     vector<Stage> stageList;
@@ -64,7 +71,7 @@ class Tournament
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
-      const TagCodes& countries,
+      const Lookups& lookups,
       TournamentYear& headerYear,
       FileErrors& errors);
 
@@ -79,13 +86,14 @@ class Tournament
     static bool isHeaderTag(const string_view tag);
 
     // Parses lines [begin, end), up to but not including the line of
-    // '='.  COUNTRY is looked up in countries by display name or
-    // alias.  Skips and numBBO are as for Stage::parse.
+    // '='.  COUNTRY is looked up in the countries by display name or
+    // alias, and ORGANIZATION in the organizations.  Skips and numBBO
+    // are as for Stage::parse.
     bool parse(
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
-      const TagCodes& countries,
+      const Lookups& lookups,
       BBOSkips& skips,
       size_t& numBBO,
       FileErrors& errors);
@@ -100,6 +108,11 @@ class Tournament
     const Gender& gender() const;
     const string& country() const;
     const string& city() const;
+    const Form& form() const;
+    const Scoring& scoring() const;
+    const Zone& zone() const;
+    const Origin& origin() const;
+    const Organization& organization() const;
     size_t lineNo() const;
     const vector<TagValue>& fields() const;
     const vector<Stage>& stages() const;

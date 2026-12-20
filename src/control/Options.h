@@ -36,6 +36,8 @@ struct Options
 
   FileOption fileTLC;
 
+  FileOption fileOrganizations; // Tournament ORGANIZATION codes
+
   FileOption tournamentGrep;
 
   bool writeFlag; // -w, --write

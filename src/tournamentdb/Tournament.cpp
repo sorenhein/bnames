@@ -41,7 +41,7 @@ bool Tournament::parseHeader(
   const vector<string_view>& lines,
   const size_t begin,
   const size_t end,
-  const TagCodes& countries,
+  const Lookups& lookups,
   TournamentYear& headerYear,
   FileErrors& errors)
 {
@@ -71,29 +71,58 @@ bool Tournament::parseHeader(
       if (! headerYear.set(tl.value))
         errors.report(tl.lineNo, "Bad year", tl.text);
     }
-    else
+    else if (tl.tag == "DATE_START" || tl.tag == "DATE_END")
     {
-      if (tl.tag == "DATE_START" || tl.tag == "DATE_END")
-      {
-        if (! (tl.tag == "DATE_START" ? range.setStart(tl.value) :
-            range.setEnd(tl.value)))
-          errors.report(tl.lineNo, "Bad date", tl.text);
-      }
-      else if (tl.tag == "AGE" && ! tournamentAge.set(tl.value))
-        errors.report(tl.lineNo, "Unknown AGE", tl.text);
-      else if (tl.tag == "GENDER" && ! tournamentGender.set(tl.value))
-        errors.report(tl.lineNo, "Unknown GENDER", tl.text);
-      else if (tl.tag == "COUNTRY")
-      {
-        tournamentCountry = countries.codeInFields({"display", "aliases"},
-          string(tl.value));
-        if (tournamentCountry.empty())
-          errors.report(tl.lineNo, "Unknown country", tl.text);
-      }
-      else if (tl.tag == "CITY")
-        tournamentCity = tl.value;
-      tagValues.emplace_back(tl.tag, tl.value);
+      if (! (tl.tag == "DATE_START" ? range.setStart(tl.value) :
+          range.setEnd(tl.value)))
+        errors.report(tl.lineNo, "Bad date", tl.text);
     }
+    else if (tl.tag == "AGE")
+    {
+      if (! tournamentAge.set(tl.value))
+        errors.report(tl.lineNo, "Unknown AGE", tl.text);
+    }
+    else if (tl.tag == "GENDER")
+    {
+      if (! tournamentGender.set(tl.value))
+        errors.report(tl.lineNo, "Unknown GENDER", tl.text);
+    }
+    else if (tl.tag == "COUNTRY")
+    {
+      tournamentCountry = lookups.countries.codeInFields(
+        {"display", "aliases"}, string(tl.value));
+      if (tournamentCountry.empty())
+        errors.report(tl.lineNo, "Unknown country", tl.text);
+    }
+    else if (tl.tag == "CITY")
+      tournamentCity = tl.value;
+    else if (tl.tag == "FORM")
+    {
+      if (! tournamentForm.set(tl.value))
+        errors.report(tl.lineNo, "Unknown FORM", tl.text);
+    }
+    else if (tl.tag == "SCORING")
+    {
+      if (! tournamentScoring.set(tl.value))
+        errors.report(tl.lineNo, "Unknown SCORING", tl.text);
+    }
+    else if (tl.tag == "ZONE")
+    {
+      if (! tournamentZone.set(tl.value))
+        errors.report(tl.lineNo, "Unknown ZONE", tl.text);
+    }
+    else if (tl.tag == "ORIGIN")
+    {
+      if (! tournamentOrigin.set(tl.value))
+        errors.report(tl.lineNo, "Unknown ORIGIN", tl.text);
+    }
+    else if (tl.tag == "ORGANIZATION")
+    {
+      if (! tournamentOrganization.set(tl.value, lookups.organizations))
+        errors.report(tl.lineNo, "Unknown ORGANIZATION", tl.text);
+    }
+    else
+      tagValues.emplace_back(tl.tag, tl.value);
   }
 
   return errors.count() == before;
@@ -104,7 +133,7 @@ bool Tournament::parse(
   const vector<string_view>& lines,
   const size_t begin,
   const size_t end,
-  const TagCodes& countries,
+  const Lookups& lookups,
   BBOSkips& skips,
   size_t& numBBO,
   FileErrors& errors)
@@ -118,7 +147,7 @@ bool Tournament::parse(
   cuts.push_back(end);
 
   TournamentYear headerYear;
-  bool ok = Tournament::parseHeader(lines, cuts[0], cuts[1], countries,
+  bool ok = Tournament::parseHeader(lines, cuts[0], cuts[1], lookups,
     headerYear, errors);
 
   if (cuts.size() == 2)
@@ -130,7 +159,7 @@ bool Tournament::parse(
   for (size_t c = 1; c + 1 < cuts.size(); c++)
   {
     Stage stage;
-    if (! stage.parse(lines, cuts[c] + 1, cuts[c+1], countries, skips,
+    if (! stage.parse(lines, cuts[c] + 1, cuts[c+1], lookups, skips,
         numBBO, errors))
       ok = false;
     stageList.push_back(move(stage));
@@ -284,6 +313,36 @@ const string& Tournament::country() const
 const string& Tournament::city() const
 {
   return tournamentCity;
+}
+
+
+const Form& Tournament::form() const
+{
+  return tournamentForm;
+}
+
+
+const Scoring& Tournament::scoring() const
+{
+  return tournamentScoring;
+}
+
+
+const Zone& Tournament::zone() const
+{
+  return tournamentZone;
+}
+
+
+const Origin& Tournament::origin() const
+{
+  return tournamentOrigin;
+}
+
+
+const Organization& Tournament::organization() const
+{
+  return tournamentOrganization;
 }
 
 

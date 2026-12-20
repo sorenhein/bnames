@@ -14,13 +14,14 @@
 
 #include "BBOFile.h"
 #include "TournamentYear.h"
+#include "Choices.h"
+#include "Lookups.h"
 #include "../util/DateRange.h"
 
 using namespace std;
 
 class BBOSkips;
 class FileErrors;
-class TagCodes;
 
 
 // One stage of a tournament: a header with its dates, then BBO files,
@@ -34,7 +35,8 @@ class Stage
     TournamentYear stageYear;           // YEAR, empty if none
     DateRange range;                    // DATE_START to DATE_END
                                         // (both mandatory)
-    vector<TagValue> tagValues;         // Other tags (MOVEMENT, WEEKEND)
+    Movement stageMovement;             // MOVEMENT, empty if none
+    vector<TagValue> tagValues;         // Other tags (WEEKEND)
     vector<BBOFile> bboFiles;           // BBO files, each number once,
                                         // in order, without skipped ones
 
@@ -42,12 +44,12 @@ class Stage
 
     // Parses lines [begin, end) after a dash line.  Skipped BBO numbers
     // are left out.  numBBO counts every BBONO entry, skipped or not.
-    // Team countries are looked up in countries.
+    // Team countries are looked up in lookups.
     bool parse(
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
-      const TagCodes& countries,
+      const Lookups& lookups,
       BBOSkips& skips,
       size_t& numBBO,
       FileErrors& errors);
@@ -55,6 +57,7 @@ class Stage
     const string& name() const;
     const TournamentYear& year() const;
     const DateRange& dates() const;
+    const Movement& movement() const;
     const vector<TagValue>& fields() const;
     const vector<BBOFile>& files() const;
 };

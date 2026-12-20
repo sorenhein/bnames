@@ -74,11 +74,16 @@ int main(int argc, char * argv[])
   cout << "Read " << playerDB.size() << " EBL players in " <<
     timerEBL.str(3) << "\n";
 
+  // ORGANIZATION codes for the tournaments.
+  TagCodes organizations;
+  if (options.fileOrganizations.setFlag)
+    organizations.load(options.fileOrganizations.name, ",", {"name"});
+
   // Reads the tournaments, keyed by name and year, and their BBO files.
   TournamentDB tournamentDB;
   Timer timerResults;
   timerResults.start();
-  if (! tournamentDB.readResults(options, countries))
+  if (! tournamentDB.readResults(options, {countries, organizations}))
     cout << "Errors reading the tournament file\n";
   timerResults.stop();
   cout << "Read " << tournamentDB.size() << " tournaments with " <<

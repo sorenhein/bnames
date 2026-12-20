@@ -20,6 +20,10 @@ BBO_NAMES
 THREE_LETTER_CODES
 "resources/countries.txt"
 
+# Codes allowed for ORGANIZATION in FILE_RESULTS.
+FILE_ORGANIZATIONS
+"resources/organizations.txt"
+
 # Comma-separated.  Selects tournaments to look at.
 TOURNAMENT_GREP
 "Euro,2015"

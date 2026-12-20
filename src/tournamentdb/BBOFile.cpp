@@ -59,6 +59,21 @@ static bool stripKey(
 }
 
 
+const vector<pair<string_view, Counter BBOFile::*>> BBOFile::counterTags =
+{
+  {"ROUND", &BBOFile::roundNo},
+  {"SEGMENT", &BBOFile::segmentNo},
+  {"SESSION", &BBOFile::sessionNo},
+  {"MATCH", &BBOFile::matchNo},
+  {"HALF", &BBOFile::halfNo},
+  {"TABLE", &BBOFile::tableNo},
+  {"SET", &BBOFile::setNo},
+  {"SECTION", &BBOFile::sectionNo},
+  {"QUARTER", &BBOFile::quarterNo},
+  {"STANZA", &BBOFile::stanzaNo}
+};
+
+
 bool BBOFile::parseBoards(const string_view value)
 {
   // Parts separated by " | ".  The last is "333 lines".
@@ -119,16 +134,32 @@ bool BBOFile::parseBoards(const string_view value)
 
 bool BBOFile::parse(
   const vector<TagLine>& tagLines,
-  const TagCodes& countries,
+  const SubHeaders& subHeaders,
+  const Lookups& lookups,
   FileErrors& errors)
 {
   const unsigned before = errors.count();
+  subs = subHeaders;
 
   // Unlike the TEAM tags, these may only appear once.
   bool seenNumber = false, seenDate = false, seenBoards = false;
 
   for (const auto& tl: tagLines)
   {
+    Counter * counter = nullptr;
+    for (const auto& [tag, member]: counterTags)
+      if (tl.tag == tag)
+        counter = &(this->*member);
+
+    if (counter)
+    {
+      if (! counter->empty())
+        errors.report(tl.lineNo, "Repeated BBO entry tag", tl.text);
+      else if (! counter->set(tl.value))
+        errors.report(tl.lineNo, "Bad " + string(tl.tag), tl.text);
+      continue;
+    }
+
     bool * seen = (tl.tag == "BBONO" ? &seenNumber :
       tl.tag == "DATE_ADDED" ? &seenDate :
       tl.tag == "BOARDS" ? &seenBoards : nullptr);
@@ -161,7 +192,8 @@ bool BBOFile::parse(
     }
     else if (tl.tag.substr(0, 4) == "TEAM" && tl.tag.size() > 6 &&
         (tl.tag[4] == '1' || tl.tag[4] == '2') && tl.tag[5] == '_')
-      teams[tl.tag[4] - '1'].add(tl.tag.substr(6), tl, countries, errors);
+      teams[tl.tag[4] - '1'].add(tl.tag.substr(6), tl, lookups.countries,
+        errors);
     else
       tagValues.emplace_back(tl.tag, tl.value);
   }
@@ -221,6 +253,72 @@ const vector<unsigned>& BBOFile::counts() const
 unsigned BBOFile::lines() const
 {
   return numLines;
+}
+
+
+const Counter& BBOFile::round() const
+{
+  return roundNo;
+}
+
+
+const Counter& BBOFile::segment() const
+{
+  return segmentNo;
+}
+
+
+const Counter& BBOFile::session() const
+{
+  return sessionNo;
+}
+
+
+const Counter& BBOFile::match() const
+{
+  return matchNo;
+}
+
+
+const Counter& BBOFile::half() const
+{
+  return halfNo;
+}
+
+
+const Counter& BBOFile::table() const
+{
+  return tableNo;
+}
+
+
+const Counter& BBOFile::set() const
+{
+  return setNo;
+}
+
+
+const Counter& BBOFile::section() const
+{
+  return sectionNo;
+}
+
+
+const Counter& BBOFile::quarter() const
+{
+  return quarterNo;
+}
+
+
+const Counter& BBOFile::stanza() const
+{
+  return stanzaNo;
+}
+
+
+const SubHeaders& BBOFile::subHeaders() const
+{
+  return subs;
 }
 
 

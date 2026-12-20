@@ -43,7 +43,7 @@ bool Stage::parse(
   const vector<string_view>& lines,
   const size_t lbegin,
   const size_t lend,
-  const TagCodes& countries,
+  const Lookups& lookups,
   BBOSkips& skips,
   size_t& numBBO,
   FileErrors& errors)
@@ -79,6 +79,11 @@ bool Stage::parse(
     }
     else if (tl.tag == "STAGE")
       stageName = tl.value;
+    else if (tl.tag == "MOVEMENT")
+    {
+      if (! stageMovement.set(tl.value))
+        errors.report(tl.lineNo, "Unknown MOVEMENT", tl.text);
+    }
     else
       tagValues.emplace_back(tl.tag, tl.value);
   }
@@ -87,7 +92,9 @@ bool Stage::parse(
     errors.report(hbegin + 1, "Stage DATE_END is before DATE_START",
       lines[hbegin]);
 
-  // Sub-headers and BBO paragraphs.  Other BBO tags are not kept yet.
+  // Sub-headers and BBO paragraphs.  A sub-header applies to the BBO
+  // files after it until the next one of its kind.
+  SubHeaders subs;
   for (size_t p = 1; p < paras.size(); p++)
   {
     const auto [pbegin, pend] = paras[p];
@@ -100,6 +107,13 @@ bool Stage::parse(
       if (pend - pbegin != 1)
         errors.report(pbegin + 1, "Sub-header is not one line",
           lines[pbegin]);
+      else if (value.empty())
+        errors.report(pbegin + 1, "Empty sub-header", lines[pbegin]);
+      else
+        (tag == "INSTANCE" ? subs.instance :
+         tag == "GROUP" ? subs.group :
+         tag == "PLACE" ? subs.place :
+         tag == "SECTION" ? subs.section : subs.flight) = value;
       continue;
     }
 
@@ -117,7 +131,7 @@ bool Stage::parse(
 
     BBOFile file;
     readTags(lines, pbegin, pend, pbegin + 1, BBO_RULES, errors, tagLines);
-    if (! file.parse(tagLines, countries, errors))
+    if (! file.parse(tagLines, subs, lookups, errors))
       continue;
 
     if (any_of(bboFiles.begin(), bboFiles.end(),
@@ -151,6 +165,12 @@ const TournamentYear& Stage::year() const
 const DateRange& Stage::dates() const
 {
   return range;
+}
+
+
+const Movement& Stage::movement() const
+{
+  return stageMovement;
 }
 
 
