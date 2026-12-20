@@ -44,10 +44,11 @@ int main(int argc, char * argv[])
   timer.stop();
 
   // Three-letter country codes, with the directory under dirCountry
-  // (may be empty) and the display name as in the EBL file.
+  // (may be empty), the display name as in the EBL file and the
+  // prefix of WBF numbers (may be empty).
   TagCodes countries;
   if (options.fileTLC.setFlag)
-    countries.load(options.fileTLC.name, ",", {"dir", "display"});
+    countries.load(options.fileTLC.name, ",", {"dir", "display", "wbf"});
   cout << "Read " << countries.size() << " country codes\n";
 
   CountryTask ctask;

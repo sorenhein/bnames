@@ -243,8 +243,47 @@ bool PlayerDB::parseWBF(
     return false;
 
   // Placeholder numbers such as EGY&500004 are dropped.
-  if (value.find('&') == string_view::npos)
-    player.wbf = value;
+  if (value.find('&') != string_view::npos)
+    return true;
+
+  // A three-letter WBF code, then the member number: upper-case
+  // letters, digits and '-', with at least one digit.
+  // Examples: NED6630332, USAK076578, ITABRN123, CHI24882917-6.
+  if (value.size() < 4)
+  {
+    reportError(ref, "WBF number too short");
+    return false;
+  }
+
+  const string_view prefix = value.substr(0, 3);
+  const string_view member = value.substr(3);
+
+  bool hasDigit = false;
+  for (const char c: member)
+  {
+    if (c >= '0' && c <= '9')
+      hasDigit = true;
+    else if (! ((c >= 'A' && c <= 'Z') || c == '-'))
+    {
+      reportError(ref, "Bad WBF member number");
+      return false;
+    }
+  }
+
+  if (! hasDigit)
+  {
+    reportError(ref, "WBF member number has no digits");
+    return false;
+  }
+
+  player.nbo = countries->code("wbf", string(prefix));
+  if (player.nbo.empty())
+  {
+    reportError(ref, "Unknown WBF country code");
+    return false;
+  }
+
+  player.nboMemberNo = member;
   return true;
 }
 

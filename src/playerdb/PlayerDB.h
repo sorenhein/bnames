@@ -30,7 +30,10 @@ struct Player
   vector<string> namesDeprecated;     // NAME_DEPRECATED (may repeat)
   vector<string> countriesDeprecated; // COUNTRY_DEPRECATED codes (may repeat)
 
-  string wbf;                         // WBF, empty if absent or XXX&...
+  // From WBF, e.g. NED1234 -> NLD and "1234".  Both are empty if
+  // there is no WBF line or it is a placeholder such as EGY&500004.
+  string nbo;                         // Our code for the WBF prefix
+  string nboMemberNo;                 // The rest, as written
   string wbfDeprecated;               // WBF_DEPRECATED
 
   unsigned birth = 0;                 // BIRTH_EXACT, 0 if absent
