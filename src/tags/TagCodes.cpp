@@ -67,77 +67,73 @@ bool TagCodes::load(
   {
     lineNo++;
     line = trimmed(line);
-    if (line.empty() || line.front() == '#')
-      continue;
-
-    // The code, then the fields.  The last field takes the rest of
-    // the line, so it may itself contain the separator.
-    vector<string> parts;
-    size_t start = 0;
-    while (parts.size() < numFields)
-    {
-      const auto pos = line.find(sep, start);
-      if (pos == string::npos)
-        break;
-      parts.push_back(trimmed(line.substr(start, pos - start)));
-      start = pos + sep.size();
-    }
-    parts.push_back(trimmed(line.substr(start)));
-
-    if (parts.size() != numFields + 1)
-    {
-      cerr << fname << " line " << lineNo << ": expected " <<
-        numFields + 1 << " fields, got " << parts.size() << "\n";
-      continue;
-    }
-
-    const string code = upperAscii(parts[0]);
-    if (code.empty())
-    {
-      cerr << fname << " line " << lineNo << ": empty code\n";
-      continue;
-    }
-
-    vector<string> values(parts.begin() + 1, parts.end());
-
-    for (size_t f = 0; f < numFields; f++)
-    {
-      if (values[f].empty())
-        continue;
-
-      vector<string> alternatives;
-      if (isList[f])
-      {
-        size_t from = 0;
-        while (true)
-        {
-          const size_t bar = values[f].find('|', from);
-          alternatives.push_back(
-            trimmed(values[f].substr(from, bar - from)));
-          if (bar == string::npos)
-            break;
-          from = bar + 1;
-        }
-      }
-      else
-        alternatives.push_back(values[f]);
-
-      for (const auto& alt: alternatives)
-      {
-        if (alt.empty())
-          cerr << fname << " line " << lineNo << ": empty " <<
-            fieldNames[f] << " alternative\n";
-        else if (! fieldToCode[f].emplace(lowerAscii(alt), code).second)
-          cerr << fname << " line " << lineNo << ": duplicate " <<
-            fieldNames[f] << " '" << alt << "'\n";
-      }
-    }
-
-    if (! codeToFields.emplace(code, move(values)).second)
-      cerr << fname << " line " << lineNo << ": duplicate code " <<
-        code << "\n";
+    if (! line.empty() && line.front() != '#')
+      TagCodes::addLine(line, sep, isList,
+        fname + " line " + to_string(lineNo));
   }
   return true;
+}
+
+
+void TagCodes::addLine(
+  const string& line,
+  const string& sep,
+  const vector<bool>& isList,
+  const string& where)
+{
+  const size_t numFields = fieldNames.size();
+
+  // The last field takes the rest of the line, so it may itself
+  // contain the separator.
+  vector<string> parts;
+  splitTrimmed(line, sep, parts, numFields + 1);
+
+  if (parts.size() != numFields + 1)
+  {
+    cerr << where << ": expected " << numFields + 1 <<
+      " fields, got " << parts.size() << "\n";
+    return;
+  }
+
+  const string code = upperAscii(parts[0]);
+  if (code.empty())
+  {
+    cerr << where << ": empty code\n";
+    return;
+  }
+
+  vector<string> values(parts.begin() + 1, parts.end());
+
+  for (size_t f = 0; f < numFields; f++)
+    if (! values[f].empty())
+      TagCodes::addValue(f, values[f], isList[f], code, where);
+
+  if (! codeToFields.emplace(code, move(values)).second)
+    cerr << where << ": duplicate code " << code << "\n";
+}
+
+
+void TagCodes::addValue(
+  const size_t f,
+  const string& value,
+  const bool isList,
+  const string& code,
+  const string& where)
+{
+  vector<string> alternatives;
+  if (isList)
+    splitTrimmed(value, "|", alternatives);
+  else
+    alternatives.push_back(value);
+
+  for (const auto& alt: alternatives)
+  {
+    if (alt.empty())
+      cerr << where << ": empty " << fieldNames[f] << " alternative\n";
+    else if (! fieldToCode[f].emplace(lowerAscii(alt), code).second)
+      cerr << where << ": duplicate " << fieldNames[f] <<
+        " '" << alt << "'\n";
+  }
 }
 
 

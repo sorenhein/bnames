@@ -44,6 +44,23 @@ class TagCodes
     // Returns fieldNames.size() if not found.
     size_t fieldIndex(const string& fieldName) const;
 
+    // One non-comment line: the code, then the fields.  where starts
+    // each message, e.g. "countries.txt line 12".
+    void addLine(
+      const string& line,
+      const string& sep,
+      const vector<bool>& isList,
+      const string& where);
+
+    // One non-empty value of field f, split into alternatives if it is
+    // a list field.  Each alternative leads back to code.
+    void addValue(
+      const size_t f,
+      const string& value,
+      const bool isList,
+      const string& code,
+      const string& where);
+
 
   public:
 

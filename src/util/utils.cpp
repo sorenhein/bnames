@@ -168,6 +168,26 @@ bool parseYear(
 }
 
 
+void splitTrimmed(
+  const string& s,
+  const string& sep,
+  vector<string>& parts,
+  const size_t maxParts)
+{
+  parts.clear();
+  size_t start = 0;
+  while (parts.size() + 1 < maxParts)
+  {
+    const size_t pos = s.find(sep, start);
+    if (pos == string::npos)
+      break;
+    parts.push_back(trimmed(s.substr(start, pos - start)));
+    start = pos + sep.size();
+  }
+  parts.push_back(trimmed(s.substr(start)));
+}
+
+
 void splitWords(
   const string_view s,
   vector<string_view>& words)

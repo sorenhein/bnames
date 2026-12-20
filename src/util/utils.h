@@ -68,6 +68,15 @@ bool parseYear(
   const string_view s,
   unsigned& year);
 
+// Splits s at each sep into trimmed parts, keeping empty ones.  With
+// maxParts, the last part takes the rest and may itself contain sep:
+// "a, b, c,d" with "," and 3 gives "a", "b" and "c,d".
+void splitTrimmed(
+  const string& s,
+  const string& sep,
+  vector<string>& parts,
+  const size_t maxParts = string::npos);
+
 // Splits s at runs of spaces and tabs, dropping empty words.
 void splitWords(
   const string_view s,
