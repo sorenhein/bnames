@@ -32,9 +32,10 @@ class Team
     // the order given.  A mixed team may have several.
     vector<string> countryCodes;
 
-    // CAPTAIN, SPONSOR, CLUB, UNIVERSITY, ORGANIZATION, LOCALITY, CITY
-    // and REGION as written, each value once, in the order given.  A
-    // team may have several.
+    // CAPTAIN, SPONSOR, CLUB, UNIVERSITY, ORGANIZATION, LOCALITY, CITY,
+    // REGION, ZONE, ORIGIN, FUN, OTHER, FIRST, NATIONALITY and BOT as
+    // written, each value once, in the order given.  A team may have
+    // several.
     vector<string> teamCaptains;
     vector<string> teamSponsors;
     vector<string> teamClubs;
@@ -43,6 +44,13 @@ class Team
     vector<string> teamLocalities;
     vector<string> teamCities;
     vector<string> teamRegions;
+    vector<string> teamZones;
+    vector<string> teamOrigins;
+    vector<string> teamFunNames;        // FUN, a team name such as Titans
+    vector<string> teamOthers;          // OTHER
+    vector<string> teamFirstNames;      // FIRST, a player's first name
+    vector<string> teamNationalities;   // NATIONALITY, e.g. Dutch
+    vector<string> teamBots;            // BOT, a robot such as GIB
 
     // The tags kept in the lists above.
     static const vector<pair<string_view, vector<string> Team::*>>
@@ -84,6 +92,13 @@ class Team
     const vector<string>& localities() const;
     const vector<string>& cities() const;
     const vector<string>& regions() const;
+    const vector<string>& zones() const;
+    const vector<string>& origins() const;
+    const vector<string>& funNames() const;
+    const vector<string>& others() const;
+    const vector<string>& firstNames() const;
+    const vector<string>& nationalities() const;
+    const vector<string>& bots() const;
     const Age& age() const;
     const Gender& gender() const;
     const vector<TagValue>& fields() const;

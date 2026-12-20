@@ -33,7 +33,14 @@ const vector<pair<string_view, vector<string> Team::*>> Team::listTags =
   {"ORGANIZATION", &Team::teamOrganizations},
   {"LOCALITY", &Team::teamLocalities},
   {"CITY", &Team::teamCities},
-  {"REGION", &Team::teamRegions}
+  {"REGION", &Team::teamRegions},
+  {"ZONE", &Team::teamZones},
+  {"ORIGIN", &Team::teamOrigins},
+  {"FUN", &Team::teamFunNames},
+  {"OTHER", &Team::teamOthers},
+  {"FIRST", &Team::teamFirstNames},
+  {"NATIONALITY", &Team::teamNationalities},
+  {"BOT", &Team::teamBots}
 };
 
 
@@ -179,6 +186,48 @@ const vector<string>& Team::cities() const
 const vector<string>& Team::regions() const
 {
   return teamRegions;
+}
+
+
+const vector<string>& Team::zones() const
+{
+  return teamZones;
+}
+
+
+const vector<string>& Team::origins() const
+{
+  return teamOrigins;
+}
+
+
+const vector<string>& Team::funNames() const
+{
+  return teamFunNames;
+}
+
+
+const vector<string>& Team::others() const
+{
+  return teamOthers;
+}
+
+
+const vector<string>& Team::firstNames() const
+{
+  return teamFirstNames;
+}
+
+
+const vector<string>& Team::nationalities() const
+{
+  return teamNationalities;
+}
+
+
+const vector<string>& Team::bots() const
+{
+  return teamBots;
 }
 
 
