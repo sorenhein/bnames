@@ -11,6 +11,8 @@ stats/Timers.cpp                \
                                 \
 playerdb/PlayerDB.cpp           \
                                 \
+tournamentdb/TournamentDB.cpp   \
+                                \
 tags/TagCodes.cpp               \
                                 \
 util/utils.cpp

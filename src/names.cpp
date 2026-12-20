@@ -14,6 +14,7 @@
 #include "files/NameFiles.h"
 #include "files/CountryFiles.h"
 #include "playerdb/PlayerDB.h"
+#include "tournamentdb/TournamentDB.h"
 #include "tags/TagCodes.h"
 #include "stats/Timer.h"
 #include "util/utils.h"
@@ -69,6 +70,17 @@ int main(int argc, char * argv[])
   timerEBL.stop();
   cout << "Read " << playerDB.size() << " EBL players in " <<
     timerEBL.str(3) << "\n";
+
+  // Reads the tournaments, keyed by name and year, and their BBO files.
+  TournamentDB tournamentDB;
+  Timer timerResults;
+  timerResults.start();
+  if (! tournamentDB.readResults(options))
+    cout << "Errors reading the tournament file\n";
+  timerResults.stop();
+  cout << "Read " << tournamentDB.size() << " tournaments with " <<
+    tournamentDB.sizeBBO() << " BBO files in " << 
+    timerResults.str(3) << "\n";
 
   TagCodes clubs;
   CountryTask cfiles;

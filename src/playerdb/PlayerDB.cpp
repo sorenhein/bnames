@@ -8,19 +8,12 @@
 
 
 #include <iostream>
-#include <fstream>
 
 #include "PlayerDB.h"
 
 #include "../control/Options.h"
 #include "../tags/TagCodes.h"
 #include "../util/utils.h"
-
-
-// Years of birth, death and tournaments must be in this range.
-
-static const unsigned YEAR_MIN = 1900;
-static const unsigned YEAR_MAX = 2030;
 
 
 // A line of the EBL file, for error messages.
@@ -486,17 +479,13 @@ bool PlayerDB::readEBL(
   countries = &countryCodes;
 
   // Read the whole file in one go.
-  ifstream fin(options.fileEBL.name, ios::binary | ios::ate);
-  if (! fin)
+  string buffer;
+  if (! readFile(options.fileEBL.name, buffer))
   {
-    cerr << "Cannot open EBL file " << options.fileEBL.name << "\n";
+    cerr << "Cannot read EBL file " << options.fileEBL.name << "\n";
+    countries = nullptr;
     return false;
   }
-
-  string buffer(static_cast<size_t>(fin.tellg()), '\0');
-  fin.seekg(0);
-  fin.read(buffer.data(), static_cast<streamsize>(buffer.size()));
-  fin.close();
 
   const string_view text(buffer);
 

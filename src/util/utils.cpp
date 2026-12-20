@@ -7,6 +7,7 @@
 */
 
 #include <charconv>
+#include <fstream>
 
 #include "utils.h"
 
@@ -119,4 +120,41 @@ bool parseUnsignedInRange(
 
   value = v;
   return true;
+}
+
+
+bool readFile(
+  const string& fname,
+  string& buffer)
+{
+  ifstream fin(fname, ios::binary | ios::ate);
+  if (! fin)
+    return false;
+
+  buffer.assign(static_cast<size_t>(fin.tellg()), '\0');
+  fin.seekg(0);
+  fin.read(buffer.data(), static_cast<streamsize>(buffer.size()));
+  return static_cast<bool>(fin);
+}
+
+
+void splitLines(
+  const string_view text,
+  vector<string_view>& lines)
+{
+  lines.clear();
+  size_t pos = 0;
+  while (pos < text.size())
+  {
+    size_t end = text.find('\n', pos);
+    if (end == string_view::npos)
+      end = text.size();
+
+    string_view line = text.substr(pos, end - pos);
+    if (! line.empty() && line.back() == '\r')
+      line.remove_suffix(1);
+
+    lines.push_back(line);
+    pos = end + 1;
+  }
 }

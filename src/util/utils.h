@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace std;
 
@@ -23,6 +24,20 @@ string trimmed(const string& s);
 string toUtf8(const filesystem::path& p);
 
 string unquote(const string& s);
+
+// Plausible years for bridge data.
+const unsigned YEAR_MIN = 1900;
+const unsigned YEAR_MAX = 2030;
+
+// Reads a whole file into buffer.  False if it can't be read.
+bool readFile(
+  const string& fname,
+  string& buffer);
+
+// Splits text into lines, without the newline (and any \r before it).
+void splitLines(
+  const string_view text,
+  vector<string_view>& lines);
 
 // Splits at the first sep: "NAME Rikard ANDERSSON" -> "NAME" and
 // "Rikard ANDERSSON".  Without a sep, all goes to head.

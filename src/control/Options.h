@@ -28,7 +28,7 @@ struct Options
 
   FileOption fileEBL; // -e, --eblfile
 
-  FileOption dirResults;
+  FileOption fileResults; // Tournaments with their BBO numbers
 
   FileOption fileBBONames;
 
