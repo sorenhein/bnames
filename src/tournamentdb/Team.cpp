@@ -39,7 +39,6 @@ const vector<pair<string_view, vector<string> Team::*>> Team::listTags =
   {"FUN", &Team::teamFunNames},
   {"OTHER", &Team::teamOthers},
   {"FIRST", &Team::teamFirstNames},
-  {"NATIONALITY", &Team::teamNationalities},
   {"BOT", &Team::teamBots}
 };
 
@@ -56,15 +55,19 @@ static void addOnce(
 
 
 bool Team::addCountry(
+  const string& field,
   const string& name,
   const TagLine& tl,
   const TagCodes& countries,
   FileErrors& errors)
 {
-  const string code = countries.codeInFields({"display", "aliases"}, name);
+  const string code = (field == "nationality" ?
+    countries.code("nationality", name) :
+    countries.codeInFields({"display", "aliases"}, name));
   if (code.empty())
   {
-    errors.report(tl.lineNo, "Unknown country", tl.text);
+    errors.report(tl.lineNo, field == "nationality" ?
+      "Unknown nationality" : "Unknown country", tl.text);
     return false;
   }
 
@@ -106,6 +109,10 @@ bool Team::add(
     }
   }
 
+  if (tag == "NATIONALITY")
+    return Team::addCountry("nationality", string(tl.value), tl,
+      countries, errors);
+
   if (tag != "COUNTRY")
   {
     tagValues.emplace_back(tag, tl.value);
@@ -114,11 +121,12 @@ bool Team::add(
 
   const auto it = COUNTRY_GROUPS.find(tl.value);
   if (it == COUNTRY_GROUPS.end())
-    return Team::addCountry(string(tl.value), tl, countries, errors);
+    return Team::addCountry("country", string(tl.value), tl, countries,
+      errors);
 
   bool ok = true;
   for (const auto& name: it->second)
-    if (! Team::addCountry(name, tl, countries, errors))
+    if (! Team::addCountry("country", name, tl, countries, errors))
       ok = false;
   return ok;
 }
@@ -216,12 +224,6 @@ const vector<string>& Team::others() const
 const vector<string>& Team::firstNames() const
 {
   return teamFirstNames;
-}
-
-
-const vector<string>& Team::nationalities() const
-{
-  return teamNationalities;
 }
 
 

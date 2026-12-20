@@ -28,12 +28,12 @@ class Team
 {
   private:
 
-    // COUNTRY as three-letter codes from countries.txt, each once, in
-    // the order given.  A mixed team may have several.
+    // COUNTRY and NATIONALITY as three-letter codes from countries.txt,
+    // each once, in the order given.  A mixed team may have several.
     vector<string> countryCodes;
 
     // CAPTAIN, SPONSOR, CLUB, UNIVERSITY, ORGANIZATION, LOCALITY, CITY,
-    // REGION, ZONE, ORIGIN, FUN, OTHER, FIRST, NATIONALITY and BOT as
+    // REGION, ZONE, ORIGIN, FUN, OTHER, FIRST and BOT as
     // written, each value once, in the order given.  A team may have
     // several.
     vector<string> teamCaptains;
@@ -49,7 +49,6 @@ class Team
     vector<string> teamFunNames;        // FUN, a team name such as Titans
     vector<string> teamOthers;          // OTHER
     vector<string> teamFirstNames;      // FIRST, a player's first name
-    vector<string> teamNationalities;   // NATIONALITY, e.g. Dutch
     vector<string> teamBots;            // BOT, a robot such as GIB
 
     // The tags kept in the lists above.
@@ -64,6 +63,7 @@ class Team
     vector<TagValue> tagValues;
 
     bool addCountry(
+      const string& field,
       const string& name,
       const TagLine& tl,
       const TagCodes& countries,
@@ -72,7 +72,8 @@ class Team
   public:
 
     // tag is without the TEAMn_ prefix.  COUNTRY is looked up in
-    // countries by display name or alias.  COUNTRY Universal is
+    // countries by display name or alias, and NATIONALITY (Dutch) by
+    // nationality.  Both are stored as countries.  COUNTRY Universal is
     // skipped, and North America is U.S.A. and Canada.  AGE and
     // GENDER may each appear once.  The list tags above may repeat.
     bool add(
@@ -97,7 +98,6 @@ class Team
     const vector<string>& funNames() const;
     const vector<string>& others() const;
     const vector<string>& firstNames() const;
-    const vector<string>& nationalities() const;
     const vector<string>& bots() const;
     const Age& age() const;
     const Gender& gender() const;
