@@ -14,6 +14,7 @@
 #include "PlayerDB.h"
 
 #include "../control/Options.h"
+#include "../tags/TagCodes.h"
 
 
 static void splitLine(
@@ -172,6 +173,22 @@ bool PlayerDB::parseNameDeprecated(
 }
 
 
+bool PlayerDB::countryCode(
+  const string_view value,
+  const LineRef& ref,
+  string& code) const
+{
+  // Countries are written by display name and stored as their code.
+  code = countries->code("display", string(value));
+  if (code.empty())
+  {
+    reportError(ref, "Unknown country");
+    return false;
+  }
+  return true;
+}
+
+
 bool PlayerDB::parseCountry(
   const string_view value,
   const LineRef& ref,
@@ -180,19 +197,21 @@ bool PlayerDB::parseCountry(
 {
   if (! checkOnce(seen.country, ref))
     return false;
-  player.country = value;
-  return true;
+  return PlayerDB::countryCode(value, ref, player.country);
 }
 
 
 bool PlayerDB::parseCountryDeprecated(
   const string_view value,
-  [[maybe_unused]] const LineRef& ref,
+  const LineRef& ref,
   Player& player,
   [[maybe_unused]] PlayerSeen& seen) const
 {
   // May repeat.
-  player.countriesDeprecated.emplace_back(value);
+  string code;
+  if (! PlayerDB::countryCode(value, ref, code))
+    return false;
+  player.countriesDeprecated.push_back(move(code));
   return true;
 }
 
@@ -422,10 +441,14 @@ bool PlayerDB::processBlock(
 }
 
 
-bool PlayerDB::readEBL(const Options& options)
+bool PlayerDB::readEBL(
+  const Options& options,
+  const TagCodes& countryCodes)
 {
   if (! options.fileEBL.setFlag)
     return false;
+
+  countries = &countryCodes;
 
   // Read the whole file in one go.
   ifstream fin(options.fileEBL.name, ios::binary | ios::ate);
@@ -482,5 +505,6 @@ bool PlayerDB::readEBL(const Options& options)
   }
   flush();
 
+  countries = nullptr;
   return numErrors == 0;
 }

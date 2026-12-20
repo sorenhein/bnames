@@ -63,7 +63,7 @@ int main(int argc, char * argv[])
   PlayerDB playerDB;
   Timer timerEBL;
   timerEBL.start();
-  if (! playerDB.readEBL(options))
+  if (! playerDB.readEBL(options, countries))
     cout << "Errors reading the EBL file\n";
   timerEBL.stop();
   cout << "Read " << playerDB.size() << " EBL players in " <<

@@ -16,18 +16,19 @@
 using namespace std;
 
 struct Options;
+class TagCodes;
 
 
 struct Player
 {
   unsigned ebl = 0;                   // EBL (mandatory, hash key)
   string name;                        // NAME (mandatory)
-  string country;                     // COUNTRY (mandatory)
+  string country;                     // COUNTRY (mandatory), 3-letter code
   char gender = 0;                    // GENDER (mandatory): M, F or ?
 
   string namePreferred;               // NAME_PREFERRED
   vector<string> namesDeprecated;     // NAME_DEPRECATED (may repeat)
-  vector<string> countriesDeprecated; // COUNTRY_DEPRECATED (may repeat)
+  vector<string> countriesDeprecated; // COUNTRY_DEPRECATED codes (may repeat)
 
   string wbf;                         // WBF, empty if absent or XXX&...
   string wbfDeprecated;               // WBF_DEPRECATED
@@ -51,6 +52,14 @@ class PlayerDB
   private:
 
     unordered_map<unsigned, Player> players;
+
+    // Country table (code, dir, display), set while reading.
+    const TagCodes * countries = nullptr;
+
+    bool countryCode(
+      const string_view value,
+      const LineRef& ref,
+      string& code) const;
 
     // One parser per tag.  value is the text after the tag.
     using TagParser = bool (PlayerDB::*)(
@@ -119,5 +128,7 @@ class PlayerDB
 
     size_t size() const;
 
-    bool readEBL(const Options& options);
+    bool readEBL(
+      const Options& options,
+      const TagCodes& countryCodes);
 };
