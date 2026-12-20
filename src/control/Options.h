@@ -24,8 +24,13 @@ struct Options
   FileOption fileInput; // -i, --infile
   FileOption dirInput; // -I, --indir
 
-  FileOption fileEBL; // -e, --eblfile
   FileOption dirCountry; // -C, --countrydir
+
+  FileOption fileEBL; // -e, --eblfile
+
+  FileOption dirResults;
+
+  FileOption fileBBONames;
 
   FileOption fileTLC;
 

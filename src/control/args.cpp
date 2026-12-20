@@ -159,10 +159,14 @@ static bool readParameters(
   {
     {"DIR_INPUT",
       [&options](const string& v) { options.dirInput = {true, v}; }},
-    {"FILE_EBL",
-      [&options](const string& v) { options.fileEBL = {true, v}; }},
     {"DIR_COUNTRY",
       [&options](const string& v) { options.dirCountry = {true, v}; }},
+    {"FILE_EBL",
+      [&options](const string& v) { options.fileEBL = {true, v}; }},
+    {"DIR_RESULTS",
+      [&options](const string& v) { options.dirResults = {true, v}; }},
+    {"BBO_NAMES",
+      [&options](const string& v) { options.fileBBONames = {true, v}; }},
     {"THREE_LETTER_CODES",
       [&options](const string& v) { options.fileTLC = {true, v}; }},
     {"TOURNAMENT_GREP",
@@ -212,8 +216,10 @@ static void setDefaults(Options& options)
 {
   options.fileInput = {false, ""};
   options.dirInput = {false, ""};
-  options.fileEBL = {false, ""};
   options.dirCountry = {false, ""};
+  options.fileEBL = {false, ""};
+  options.dirResults = {false, ""};
+  options.fileBBONames = {false, ""};
   options.fileTLC = {false, ""};
   options.tournamentGrep = {false, ""};
 
