@@ -158,3 +158,66 @@ void splitLines(
     pos = end + 1;
   }
 }
+
+
+bool parseYear(
+  const string_view s,
+  unsigned& year)
+{
+  return parseUnsignedInRange(s, YEAR_MIN, YEAR_MAX, year);
+}
+
+
+void splitWords(
+  const string_view s,
+  vector<string_view>& words)
+{
+  words.clear();
+  size_t pos = 0;
+  while (pos < s.size())
+  {
+    if (s[pos] == ' ' || s[pos] == '\t')
+    {
+      pos++;
+      continue;
+    }
+
+    size_t next = pos;
+    while (next < s.size() && s[next] != ' ' && s[next] != '\t')
+      next++;
+
+    words.push_back(s.substr(pos, next - pos));
+    pos = next;
+  }
+}
+
+
+bool isSeparator(
+  const string_view line,
+  const char c)
+{
+  return line.size() >= 5 && line.find_first_not_of(c) == string_view::npos;
+}
+
+
+void splitParagraphs(
+  const vector<string_view>& lines,
+  const size_t begin,
+  const size_t end,
+  vector<pair<size_t, size_t>>& paras)
+{
+  paras.clear();
+  size_t i = begin;
+  while (i < end)
+  {
+    while (i < end && lines[i].empty())
+      i++;
+    if (i == end)
+      break;
+
+    const size_t start = i;
+    while (i < end && ! lines[i].empty())
+      i++;
+    paras.emplace_back(start, i);
+  }
+}

@@ -90,55 +90,13 @@ static void reportError(
 }
 
 
-static bool isSeparator(
-  const string_view line,
-  const char c)
-{
-  return line.size() >= 5 && line.find_first_not_of(c) == string_view::npos;
-}
-
-
 // 1995, or 2012F if a letter is already given.
 static bool isYear(const string_view s)
 {
   unsigned y;
   if (s.size() == 5 && s[4] >= 'A' && s[4] <= 'Z')
-    return parseUnsignedInRange(s.substr(0, 4), YEAR_MIN, YEAR_MAX, y);
-  return s.size() == 4 && parseUnsignedInRange(s, YEAR_MIN, YEAR_MAX, y);
-}
-
-
-// YYYY-MM-DD.
-static bool isDate(const string_view s)
-{
-  return s.size() == 10 && s[4] == '-' && s[7] == '-' &&
-    isDigits(s.substr(0, 4)) && isDigits(s.substr(5, 2)) &&
-    isDigits(s.substr(8, 2));
-}
-
-
-// Splits [begin, end) into paragraphs: runs of non-empty lines.
-
-static void paragraphs(
-  const vector<string_view>& lines,
-  const size_t begin,
-  const size_t end,
-  vector<pair<size_t, size_t>>& paras)
-{
-  paras.clear();
-  size_t i = begin;
-  while (i < end)
-  {
-    while (i < end && lines[i].empty())
-      i++;
-    if (i == end)
-      break;
-
-    const size_t start = i;
-    while (i < end && ! lines[i].empty())
-      i++;
-    paras.emplace_back(start, i);
-  }
+    return parseYear(s.substr(0, 4), y);
+  return s.size() == 4 && parseYear(s, y);
 }
 
 
@@ -153,6 +111,8 @@ void TournamentDB::reset()
   tournaments.clear();
   bbos.clear();
   numTournaments = 0;
+  skips.clear();
+  skipsSeen.clear();
 }
 
 
@@ -196,7 +156,7 @@ bool TournamentDB::parseHeader(
   string& headerYear) const
 {
   vector<pair<size_t, size_t>> paras;
-  paragraphs(lines, begin, end, paras);
+  splitParagraphs(lines, begin, end, paras);
 
   if (paras.size() != 1)
   {
@@ -242,15 +202,15 @@ bool TournamentDB::parseHeader(
     }
     else
     {
-      if ((tag == "DATE_START" || tag == "DATE_END") && ! isDate(value))
+      if (tag == "DATE_START" || tag == "DATE_END")
       {
-        reportError(i + 1, "Bad date", lines[i]);
-        ok = false;
+        if (! (tag == "DATE_START" ? tournament.dateStart :
+            tournament.dateEnd).set(value))
+        {
+          reportError(i + 1, "Bad date", lines[i]);
+          ok = false;
+        }
       }
-      if (tag == "DATE_START")
-        tournament.dateStart = value;
-      else if (tag == "DATE_END")
-        tournament.dateEnd = value;
       else if (tag == "AGE")
         tournament.age = value;
       else if (tag == "GENDER")
@@ -283,7 +243,7 @@ bool TournamentDB::parseStage(
   size_t& numBBO) const
 {
   vector<pair<size_t, size_t>> paras;
-  paragraphs(lines, begin, end, paras);
+  splitParagraphs(lines, begin, end, paras);
 
   if (paras.empty())
   {
@@ -327,12 +287,11 @@ bool TournamentDB::parseStage(
     }
     else if (tag == "DATE_START" || tag == "DATE_END")
     {
-      if (! isDate(value))
+      if (! (tag == "DATE_START" ? stage.dateStart : stage.dateEnd).set(value))
       {
         reportError(i + 1, "Bad date", lines[i]);
         ok = false;
       }
-      (tag == "DATE_START" ? stage.dateStart : stage.dateEnd) = value;
     }
     else if (tag == "STAGE")
       stage.stage = value;
@@ -400,11 +359,24 @@ bool TournamentDB::parseStage(
       }
     }
 
-    // The same BBO file may be listed once per segment.
     const string bbono(value);
-    if (std::find(stage.bbonos.begin(), stage.bbonos.end(), bbono) ==
+    if (skips.count(bbono))
+    {
+      skipsSeen.insert(bbono);
+      continue;
+    }
+
+    if (std::find(stage.bbonos.begin(), stage.bbonos.end(), bbono) !=
         stage.bbonos.end())
-      stage.bbonos.push_back(bbono);
+    {
+      reportError(pbegin + 1, "BBONO repeated in the same stage" +
+        (stage.stage.empty() ? string("") : " " + stage.stage),
+        lines[pbegin]);
+      ok = false;
+      continue;
+    }
+
+    stage.bbonos.push_back(bbono);
   }
 
   return ok;
@@ -526,15 +498,13 @@ bool TournamentDB::setYear(
   if (numStageYears == 0)
   {
     // With no YEAR at all, the tournament must span New Year.
-    unsigned ys, ye;
-    if (tournament.dateStart.size() < 4 || tournament.dateEnd.size() < 4 ||
-        ! parseUnsigned(tournament.dateStart.substr(0, 4), ys) ||
-        ! parseUnsigned(tournament.dateEnd.substr(0, 4), ye) ||
-        ye != ys + 1)
+    const unsigned ys = tournament.dateStart.year();
+    const unsigned ye = tournament.dateEnd.year();
+    if (ye != ys + 1)
     {
       reportError(tournament.lineNo,
-        "No YEAR, and DATE_START " + tournament.dateStart +
-        " and DATE_END " + tournament.dateEnd +
+        "No YEAR, and DATE_START " + tournament.dateStart.str() +
+        " and DATE_END " + tournament.dateEnd.str() +
         " are not in consecutive years (" + tournament.name + ")");
       return false;
     }
@@ -610,8 +580,7 @@ static bool overlap(
   const Tournament& t1,
   const Tournament& t2)
 {
-  // The tightest intervals covering the stages.  Dates are YYYY-MM-DD,
-  // so they compare as strings.
+  // The tightest intervals covering the stages.
   return t1.stagesStart <= t2.stagesEnd && t2.stagesStart <= t1.stagesEnd;
 }
 
@@ -670,9 +639,9 @@ unsigned TournamentDB::assignLetters(vector<Tournament>& list) const
         if (t.age == prev.age && t.gender == prev.gender &&
             t.city == prev.city && overlap(t, prev))
         {
-          reportError(t.lineNo, "Stages " + t.stagesStart + " to " +
-            t.stagesEnd + " overlap " + prev.stagesStart + " to " +
-            prev.stagesEnd + " at line " + to_string(prev.lineNo) +
+          reportError(t.lineNo, "Stages " + t.stagesStart.str() + " to " +
+            t.stagesEnd.str() + " overlap " + prev.stagesStart.str() +
+            " to " + prev.stagesEnd.str() + " at line " + to_string(prev.lineNo) +
             " with the same AGE " + t.age + ", GENDER " + t.gender +
             " and CITY '" + t.city + "'" +
             " (" + t.name + " " + t.year + ")");
@@ -715,10 +684,53 @@ unsigned TournamentDB::addBBOs(const Tournament& tournament)
 }
 
 
+bool TournamentDB::readSkips(const string& fname)
+{
+  string buffer;
+  if (! readFile(fname, buffer))
+  {
+    cerr << "Cannot read skips file " << fname << "\n";
+    return false;
+  }
+
+  vector<string_view> lines;
+  splitLines(buffer, lines);
+
+  vector<string_view> words;
+  bool ok = true;
+  for (size_t i = 0; i < lines.size(); i++)
+  {
+    splitWords(lines[i], words);
+    for (const auto& word: words)
+    {
+      if (! isDigits(word))
+      {
+        cerr << "Skips file, line " << i + 1 << ": Bad BBO number '" <<
+          word << "'\n";
+        ok = false;
+      }
+      else if (! skips.insert(string(word)).second)
+      {
+        cerr << "Skips file, line " << i + 1 << ": BBO number " <<
+          word << " repeated\n";
+        ok = false;
+      }
+    }
+  }
+
+  return ok;
+}
+
+
 bool TournamentDB::readResults(const Options& options)
 {
   if (! options.fileResults.setFlag)
     return false;
+
+  unsigned numErrors = 0;
+  if (options.fileSkips.setFlag && ! TournamentDB::readSkips(
+      options.fileSkips.name))
+    numErrors++;
 
   string buffer;
   if (! readFile(options.fileResults.name, buffer))
@@ -732,7 +744,6 @@ bool TournamentDB::readResults(const Options& options)
   splitLines(buffer, lines);
 
   vector<Tournament> list;
-  unsigned numErrors = 0;
   size_t numBBO = 0;
   unsigned numMatches = 0;
   bool haveSummary = false;
@@ -759,11 +770,13 @@ bool TournamentDB::readResults(const Options& options)
       if (HEADER_TAGS.count(tag))
       {
         Tournament tournament;
-        if (TournamentDB::parseTournament(lines, begin, end,
+        if (! TournamentDB::parseTournament(lines, begin, end,
             tournament, numBBO))
-          list.push_back(move(tournament));
-        else
           numErrors++;
+        else if (any_of(tournament.stages.begin(), tournament.stages.end(),
+            [](const Stage& stage) { return ! stage.bbonos.empty(); }))
+          list.push_back(move(tournament));
+        // Otherwise all its BBO numbers were skipped, so it is left out.
       }
       else
       {
@@ -806,6 +819,23 @@ bool TournamentDB::readResults(const Options& options)
   {
     cerr << "Tournament file: summary says " << numMatches <<
       " matches, but there are " << numBBO << " BBONO entries\n";
+    numErrors++;
+  }
+
+  vector<string> unused;
+  for (const auto& bbono: skips)
+    if (skipsSeen.count(bbono) == 0)
+      unused.push_back(bbono);
+
+  sort(unused.begin(), unused.end(), [](const string& a, const string& b)
+  {
+    return a.size() != b.size() ? a.size() < b.size() : a < b;
+  });
+
+  for (const auto& bbono: unused)
+  {
+    cerr << "Skips file: BBO number " << bbono <<
+      " is not in the tournament file\n";
     numErrors++;
   }
 

@@ -15,4 +15,5 @@ tournamentdb/TournamentDB.cpp   \
                                 \
 tags/TagCodes.cpp               \
                                 \
+util/Date.cpp                   \
 util/utils.cpp

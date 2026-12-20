@@ -30,6 +30,8 @@ struct Options
 
   FileOption fileResults; // Tournaments with their BBO numbers
 
+  FileOption fileSkips; // BBO numbers to ignore in fileResults
+
   FileOption fileBBONames;
 
   FileOption fileTLC;

@@ -10,6 +10,10 @@ FILE_EBL
 FILE_RESULTS
 "/home/shein/data/parse_tournaments/tournaments.txt"
 
+# BBO numbers in FILE_RESULTS to ignore, separated by white space.
+FILE_SKIPS
+"resources/skips.txt"
+
 BBO_NAMES
 "/home/shein/data/parse_tournaments"
 

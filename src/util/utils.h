@@ -62,3 +62,26 @@ bool parseUnsignedInRange(
   const unsigned lo,
   const unsigned hi,
   unsigned& value);
+
+// A year in [YEAR_MIN, YEAR_MAX].
+bool parseYear(
+  const string_view s,
+  unsigned& year);
+
+// Splits s at runs of spaces and tabs, dropping empty words.
+void splitWords(
+  const string_view s,
+  vector<string_view>& words);
+
+// True for a line of at least 5 copies of c, e.g. "=====".
+bool isSeparator(
+  const string_view line,
+  const char c);
+
+// Splits lines [begin, end) into paragraphs: runs of non-empty lines,
+// each as [first, last + 1).
+void splitParagraphs(
+  const vector<string_view>& lines,
+  const size_t begin,
+  const size_t end,
+  vector<pair<size_t, size_t>>& paras);

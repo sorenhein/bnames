@@ -315,7 +315,7 @@ bool PlayerDB::parseBirth(
 {
   if (! checkOnce(seen.birth, ref))
     return false;
-  if (! parseUnsignedInRange(value, YEAR_MIN, YEAR_MAX, player.birth))
+  if (! parseYear(value, player.birth))
   {
     reportError(ref, "Bad birth year");
     return false;
@@ -332,7 +332,7 @@ bool PlayerDB::parseDeath(
 {
   if (! checkOnce(seen.death, ref))
     return false;
-  if (! parseUnsignedInRange(value, YEAR_MIN, YEAR_MAX, player.death))
+  if (! parseYear(value, player.death))
   {
     reportError(ref, "Bad death year");
     return false;
@@ -355,8 +355,7 @@ bool PlayerDB::parseTournament(
 
   unsigned year;
   if (p2 == string_view::npos ||
-      ! parseUnsignedInRange(value.substr(p1 + 1, p2 - p1 - 1),
-          YEAR_MIN, YEAR_MAX, year))
+      ! parseYear(value.substr(p1 + 1, p2 - p1 - 1), year))
   {
     reportError(ref, "Bad tournament");
     return false;
