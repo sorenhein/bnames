@@ -17,11 +17,18 @@ using namespace std;
 
 bool TagCodes::load(
   const filesystem::path& file,
-  const string& sep)
+  const string& sep,
+  const vector<string>& names)
 {
   if (sep.empty())
   {
     cerr << "Separator must not be empty.\n";
+    return false;
+  }
+
+  if (names.empty())
+  {
+    cerr << "TagCodes needs at least one field name.\n";
     return false;
   }
 
@@ -32,8 +39,13 @@ bool TagCodes::load(
     return false;
   }
 
-  codeToNameMap.clear();
-  nameToCodeMap.clear();
+  fieldNames = names;
+  const size_t numFields = fieldNames.size();
+
+  codeToFields.clear();
+  fieldToCode.assign(numFields, {});
+
+  const string fname = toUtf8(file.filename());
 
   string line;
   unsigned lineNo = 0;
@@ -45,62 +57,111 @@ bool TagCodes::load(
     if (line.empty() || line.front() == '#')
       continue;
 
-    const auto pos = line.find(sep);
-    if (pos == string::npos)
+    // The code, then the fields.  The last field takes the rest of
+    // the line, so it may itself contain the separator.
+    vector<string> parts;
+    size_t start = 0;
+    while (parts.size() < numFields)
     {
-      cerr << "countries line " << lineNo << ": no separator\n";
+      const auto pos = line.find(sep, start);
+      if (pos == string::npos)
+        break;
+      parts.push_back(trimmed(line.substr(start, pos - start)));
+      start = pos + sep.size();
+    }
+    parts.push_back(trimmed(line.substr(start)));
+
+    if (parts.size() != numFields + 1)
+    {
+      cerr << fname << " line " << lineNo << ": expected " <<
+        numFields + 1 << " fields, got " << parts.size() << "\n";
       continue;
     }
 
-    const string code = upperAscii(trimmed(line.substr(0, pos)));
-    const string name = lowerAscii(trimmed(line.substr(pos + sep.size())));
-
-    if (code.empty() || name.empty())
+    const string code = upperAscii(parts[0]);
+    if (code.empty())
     {
-      cerr << "countries line " << lineNo << ": empty field\n";
+      cerr << fname << " line " << lineNo << ": empty code\n";
       continue;
     }
 
-    if (! codeToNameMap.emplace(code, name).second)
-      cerr << "countries line " << lineNo << ": duplicate code "
-           << code << "\n";
+    vector<string> values(parts.begin() + 1, parts.end());
 
-    if (! nameToCodeMap.emplace(name, code).second)
-      cerr << "countries line " << lineNo << ": duplicate name "
-           << name << "\n";
+    for (size_t f = 0; f < numFields; f++)
+    {
+      if (values[f].empty())
+        continue;
+
+      if (! fieldToCode[f].emplace(lowerAscii(values[f]), code).second)
+        cerr << fname << " line " << lineNo << ": duplicate " <<
+          fieldNames[f] << " '" << values[f] << "'\n";
+    }
+
+    if (! codeToFields.emplace(code, move(values)).second)
+      cerr << fname << " line " << lineNo << ": duplicate code " <<
+        code << "\n";
   }
   return true;
 }
 
 
-string TagCodes::codeToName(const string& code) const
+size_t TagCodes::fieldIndex(const string& fieldName) const
 {
-  const auto it = codeToNameMap.find(upperAscii(code));
-  return (it == codeToNameMap.end() ? "" : it->second);
+  for (size_t f = 0; f < fieldNames.size(); f++)
+    if (fieldNames[f] == fieldName)
+      return f;
+  return fieldNames.size();
 }
 
 
-string TagCodes::nameToCode(const string& name) const
+string TagCodes::lookup(
+  const string& code,
+  const size_t field) const
 {
-  const auto it = nameToCodeMap.find(lowerAscii(name));
-  return (it == nameToCodeMap.end() ? "" : it->second);
+  if (field >= fieldNames.size())
+    return "";
+
+  const auto it = codeToFields.find(upperAscii(code));
+  return (it == codeToFields.end() ? "" : it->second[field]);
+}
+
+
+string TagCodes::lookup(
+  const string& code,
+  const string& fieldName) const
+{
+  return TagCodes::lookup(code, TagCodes::fieldIndex(fieldName));
+}
+
+
+string TagCodes::code(
+  const size_t field,
+  const string& value) const
+{
+  if (field >= fieldNames.size())
+    return "";
+
+  const auto& m = fieldToCode[field];
+  const auto it = m.find(lowerAscii(value));
+  return (it == m.end() ? "" : it->second);
+}
+
+
+string TagCodes::code(
+  const string& fieldName,
+  const string& value) const
+{
+  return TagCodes::code(TagCodes::fieldIndex(fieldName), value);
 }
 
 
 bool TagCodes::hasCode(const string& code) const
 {
-  return codeToNameMap.count(upperAscii(code)) > 0;
-}
-
-
-bool TagCodes::hasName(const string& name) const
-{
-  return nameToCodeMap.count(lowerAscii(name)) > 0;
+  return codeToFields.count(upperAscii(code)) > 0;
 }
 
 
 size_t TagCodes::size() const
 {
-  return codeToNameMap.size();
+  return codeToFields.size();
 }
-

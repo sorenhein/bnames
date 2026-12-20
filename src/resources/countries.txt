@@ -1,94 +1,137 @@
-ALB,albania
-ARG,argentina
-ARM,armenia
-ABW,aruba
-AUS,australia
-AUT,austria
-BGD,bangladesh
-BRB,barbados
-BLR,belarus
-BEL,belgium
-BMU,bermuda
-BRA,brazil
-BGR,bulgaria
-CAN,canada
-CYM,cayman_islands
-CHL,chile
-CHN,china
-TPE,chinese_taipei
-COL,colombia
-CRI,costa_rica
-HRV,croatia
-CYP,cyprus
-CZE,czech_republic
-DNK,denmark
-EGY,egypt
-ENG,england
-EST,estonia
-FRO,faroe_islands
-FIN,finland
-FRA,france
-GEO,georgia
-DEU,germany
-GRC,greece
-GRD,grenada
-GLP,guadeloupe
-GUY,guyana
-HKG,hong_kong
-HUN,hungary
-ISL,iceland
-IND,india
-IDN,indonesia
-IRL,ireland
-ISR,israel
-ITA,italy
-JAM,jamaica
-JPN,japan
-JOR,jordan
-KEN,kenya
-KWT,kuwait
-LVA,latvia
-LBN,lebanon
-MYS,malaysia
-MLT,malta
-MTQ,martinique
-MUS,mauritius
-MEX,mexico
-MAR,morocco
-NLD,netherlands
-NZL,new_zealand
-NIR,northern_ireland
-NOR,norway
-PAK,pakistan
-PSE,palestine
-PAN,pan_arab
-PHL,philippines
-POL,poland
-PRT,portugal
-ROU,romania
-RUS,russia
-KNA,saint_kitts_and_nevis
-LCA,saint_lucia
-SCO,scotland
-SRB,serbia
-SGP,singapore
-SVK,slovakia
-SVN,slovenia
-ZAF,south_africa
-ESP,spain
-LKA,sri_lanka
-SWE,sweden
-CHE,switzerland
-SYR,syria
-THA,thailand
-TTO,trinidad_and_tobago
-TUN,tunisia
-TUR,turkey
-UKR,ukraine
-ARE,united_arab_emirates
-URY,uruguay
-USA,usa
-VEN,venezuela
-WAL,wales
-ZMB,zambia
-ZWE,zimbabwe
+# code,directory,display name
+# The directory is under DIR_COUNTRY and is empty if there is none.
+# The display name is as in the EBL file.
+ALB,albania,Albania
+ARG,argentina,Argentina
+ARM,armenia,Armenia
+ABW,aruba,Aruba
+AUS,australia,Australia
+AUT,austria,Austria
+BHS,,Bahamas
+BHR,,Bahrain
+BGD,bangladesh,Bangladesh
+BRB,barbados,Barbados
+BLR,belarus,Belarus
+BEL,belgium,Belgium
+BMU,bermuda,Bermuda
+BIH,,Bosnia & Herzegovina
+BWA,,Botswana
+BRA,brazil,Brazil
+BGR,bulgaria,Bulgaria
+CMR,,Cameroon
+CAN,canada,Canada
+CYM,cayman_islands,Cayman Islands
+CHL,chile,Chile
+CHN,china,China
+TPE,chinese_taipei,Chinese Taipei
+COL,colombia,Colombia
+COD,,Democratic Republic of Congo
+CRI,costa_rica,Costa Rica
+HRV,croatia,Croatia
+CUB,,Cuba
+CYP,cyprus,Cyprus
+CZE,czech_republic,Czech Republic
+DNK,denmark,Denmark
+ECU,,Ecuador
+EGY,egypt,Egypt
+ENG,england,England
+EST,estonia,Estonia
+FRO,faroe_islands,Faroe Islands
+FIN,finland,Finland
+FRA,france,France
+GUF,,French Guiana
+PYF,,French Polynesia
+GEO,georgia,Georgia
+DEU,germany,Germany
+GBR,,Great Britain
+GRC,greece,Greece
+GRD,grenada,Grenada
+GLP,guadeloupe,Guadeloupe
+GTM,,Guatemala
+GUY,guyana,Guyana
+HTI,,Haiti
+HKG,hong_kong,Hong Kong China
+HUN,hungary,Hungary
+ISL,iceland,Iceland
+IND,india,India
+IDN,indonesia,Indonesia
+IRN,,Iran
+IRL,ireland,Ireland
+ISR,israel,Israel
+ITA,italy,Italy
+CIV,,Ivory Coast
+JAM,jamaica,Jamaica
+JPN,japan,Japan
+JOR,jordan,Jordan
+KEN,kenya,Kenya
+KOR,,South Korea
+KWT,kuwait,Kuwait
+LVA,latvia,Latvia
+LBN,lebanon,Lebanon
+LIE,,Liechtenstein
+LTU,,Lithuania
+LUX,,Luxembourg
+MAC,,Macau China
+MDG,,Madagascar
+MYS,malaysia,Malaysia
+MLT,malta,Malta
+MTQ,martinique,Martinique
+MUS,mauritius,Mauritius
+MEX,mexico,Mexico
+MCO,,Monaco
+MNG,,Mongolia
+MNE,,Montenegro
+MAR,morocco,Morocco
+NLD,netherlands,Netherlands
+ANT,,Netherlands Antilles
+PNG,,Papua New Guinea
+NZL,new_zealand,New Zealand
+MKD,,North Macedonia
+NIR,northern_ireland,Northern Ireland
+NOR,norway,Norway
+PAK,pakistan,Pakistan
+PSE,palestine,Palestine
+ARB,pan_arab,Pan Arab
+PAN,,Panama
+PRY,,Paraguay
+PER,,Peru
+PHL,philippines,Philippines
+POL,poland,Poland
+PRT,portugal,Portugal
+QAT,,Qatar
+REU,,Reunion
+ROU,romania,Romania
+RUS,russia,Russia
+KNA,saint_kitts_and_nevis,Saint Kitts and Nevis
+LCA,saint_lucia,Saint Lucia
+SMR,,San Marino
+SAU,,Saudi Arabia
+SCO,scotland,Scotland
+SRB,serbia,Serbia
+SCG,,Serbia and Montenegro
+SGP,singapore,Singapore
+SVK,slovakia,Slovakia
+SVN,slovenia,Slovenia
+ZAF,south_africa,South Africa
+ESP,spain,Spain
+LKA,sri_lanka,Sri Lanka
+SUR,,Suriname
+SWE,sweden,Sweden
+CHE,switzerland,Switzerland
+SYR,syria,Syria
+TZA,,Tanzania
+THA,thailand,Thailand
+TTO,trinidad_and_tobago,Trinidad and Tobago
+TUN,tunisia,Tunisia
+TUR,turkey,Turkiye
+USA,usa,U.S.A.
+UKR,ukraine,Ukraine
+ARE,united_arab_emirates,United Arab Emirates
+URY,uruguay,Uruguay
+VIR,,US Virgin Islands
+UZB,,Uzbekistan
+VEN,venezuela,Venezuela
+WAL,wales,Wales
+YUG,,Yugoslavia
+ZMB,zambia,Zambia
+ZWE,zimbabwe,Zimbabwe
