@@ -87,15 +87,14 @@ class Tournament
 
     // Parses lines [begin, end), up to but not including the line of
     // '='.  COUNTRY is looked up in the countries by display name or
-    // alias, and ORGANIZATION in the organizations.  Skips and numBBO
-    // are as for Stage::parse.
+    // alias, and ORGANIZATION in the organizations.  Skips are as
+    // for Stage::parse.
     bool parse(
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
       const Lookups& lookups,
       BBOSkips& skips,
-      size_t& numBBO,
       FileErrors& errors);
 
     void setLetter(const char c);

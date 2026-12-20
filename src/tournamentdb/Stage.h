@@ -70,15 +70,13 @@ class Stage
   public:
 
     // Parses lines [begin, end) after a dash line.  Skipped BBO numbers
-    // are left out.  numBBO counts every BBONO entry, skipped or not.
-    // Team countries are looked up in lookups.
+    // are left out.  Team countries are looked up in lookups.
     bool parse(
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
       const Lookups& lookups,
       BBOSkips& skips,
-      size_t& numBBO,
       FileErrors& errors);
 
     const string& name() const;

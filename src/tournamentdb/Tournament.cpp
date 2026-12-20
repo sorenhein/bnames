@@ -108,7 +108,6 @@ bool Tournament::parse(
   const size_t end,
   const Lookups& lookups,
   BBOSkips& skips,
-  size_t& numBBO,
   FileErrors& errors)
 {
   // Split at the dash lines: the header, then the stages.
@@ -133,7 +132,7 @@ bool Tournament::parse(
   {
     Stage stage;
     if (! stage.parse(lines, cuts[c] + 1, cuts[c+1], lookups, skips,
-        numBBO, errors))
+        errors))
       ok = false;
     stageList.push_back(move(stage));
   }

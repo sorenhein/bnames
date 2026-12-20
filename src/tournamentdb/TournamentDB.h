@@ -50,6 +50,15 @@ class TournamentDB
 
     BBOSkips skips;
 
+    // Splits lines at the lines of '=' and parses each tournament.
+    // Tournaments with errors, or with only skipped BBO numbers, are
+    // left out.
+    void parseTournaments(
+      const vector<string_view>& lines,
+      const Lookups& lookups,
+      vector<Tournament>& list,
+      FileErrors& errors);
+
     void assignLetters(
       vector<Tournament>& list,
       FileErrors& errors) const;

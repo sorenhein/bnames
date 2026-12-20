@@ -191,56 +191,7 @@ bool TournamentDB::readResults(
   splitLines(buffer, lines);
 
   vector<Tournament> list;
-  size_t numBBO = 0;
-  unsigned numMatches = 0;
-  bool haveSummary = false;
-
-  // Tournaments end in a line of '='.
-  size_t begin = 0;
-  while (begin < lines.size())
-  {
-    size_t end = begin;
-    while (end < lines.size() && ! isSeparator(lines[end], '='))
-      end++;
-
-    // The first non-empty line says whether this is a tournament
-    // or the summary at the end.
-    size_t first = begin;
-    while (first < end && lines[first].empty())
-      first++;
-
-    if (first < end)
-    {
-      string_view tag, value;
-      splitOnce(lines[first], ' ', tag, value);
-
-      if (Tournament::isHeaderTag(tag))
-      {
-        Tournament tournament;
-        // Left out if it has errors (they are reported) or if all its
-        // BBO numbers were skipped.
-        if (tournament.parse(lines, begin, end, lookups, skips, numBBO,
-              errors) &&
-            tournament.hasBBOs())
-          list.push_back(move(tournament));
-      }
-      else
-      {
-        // The summary.  Only the total is checked.
-        const string_view key = "Number of matches";
-        for (size_t i = first; i < end; i++)
-        {
-          if (lines[i].substr(0, key.size()) == key &&
-              parseUnsigned(trimmed(string(lines[i].substr(key.size()))),
-                numMatches))
-            haveSummary = true;
-        }
-        break;
-      }
-    }
-
-    begin = end + 1;
-  }
+  TournamentDB::parseTournaments(lines, lookups, list, errors);
 
   TournamentDB::assignLetters(list, errors);
 
@@ -260,11 +211,49 @@ bool TournamentDB::readResults(
     TournamentDB::addBBOs(it->second, errors);
   }
 
-  if (haveSummary && numMatches != numBBO)
-    errors.report("Summary says " + to_string(numMatches) +
-      " matches, but there are " + to_string(numBBO) + " BBONO entries");
-
   skips.reportUnseen(skipErrors);
 
   return errors.count() == 0 && skipErrors.count() == 0;
+}
+
+
+void TournamentDB::parseTournaments(
+  const vector<string_view>& lines,
+  const Lookups& lookups,
+  vector<Tournament>& list,
+  FileErrors& errors)
+{
+  // Tournaments end in a line of '='.
+  size_t begin = 0;
+  while (begin < lines.size())
+  {
+    size_t end = begin;
+    while (end < lines.size() && ! isSeparator(lines[end], '='))
+      end++;
+
+    size_t first = begin;
+    while (first < end && lines[first].empty())
+      first++;
+
+    if (first < end)
+    {
+      string_view tag, value;
+      splitOnce(lines[first], ' ', tag, value);
+
+      if (! Tournament::isHeaderTag(tag))
+        errors.report(first + 1, "Expected a tournament header",
+          lines[first]);
+      else
+      {
+        Tournament tournament;
+        // Left out if it has errors (they are reported) or if all its
+        // BBO numbers were skipped.
+        if (tournament.parse(lines, begin, end, lookups, skips, errors) &&
+            tournament.hasBBOs())
+          list.push_back(move(tournament));
+      }
+    }
+
+    begin = end + 1;
+  }
 }

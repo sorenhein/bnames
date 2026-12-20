@@ -46,7 +46,6 @@ bool Stage::parse(
   const size_t lend,
   const Lookups& lookups,
   BBOSkips& skips,
-  size_t& numBBO,
   FileErrors& errors)
 {
   const unsigned before = errors.count();
@@ -76,14 +75,9 @@ bool Stage::parse(
       Stage::parseSubHeader(lines, pbegin, pend, tag, value, subs, errors);
     else if (tag != "BBONO")
       errors.report(pbegin + 1, "Expected BBONO", lines[pbegin]);
-    else
-    {
-      numBBO++;
-
+    else if (! skips.skip(string(value)))
       // A skipped entry is not checked further.
-      if (! skips.skip(string(value)))
-        Stage::parseBBO(lines, pbegin, pend, subs, lookups, errors);
-    }
+      Stage::parseBBO(lines, pbegin, pend, subs, lookups, errors);
   }
 
   return errors.count() == before;
