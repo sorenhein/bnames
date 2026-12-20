@@ -29,13 +29,13 @@ void Timer::reset()
 
 void Timer::start()
 {
-  begin = std::chrono::high_resolution_clock::now();
+  begin = std::chrono::steady_clock::now();
 }
 
 
 void Timer::stop()
 {
-  auto end = std::chrono::high_resolution_clock::now();
+  auto end = std::chrono::steady_clock::now();
   auto delta = std::chrono::duration_cast<std::chrono::microseconds>
     (end - begin);
 

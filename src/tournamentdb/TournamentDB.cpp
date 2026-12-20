@@ -149,10 +149,11 @@ void TournamentDB::addBBOs(
   for (size_t s = 0; s < tournament.stages().size(); s++)
   {
     const Stage& stage = tournament.stages()[s];
-    for (const auto& bbono: stage.bbonos())
+    for (const auto& file: stage.files())
     {
+      const string& bbono = file.number();
       const auto [it, inserted] =
-        bbos.emplace(bbono, BBOEntry{&tournament, s, stage.name()});
+        bbos.emplace(bbono, BBOEntry{&tournament, s, stage.name(), &file});
 
       if (! inserted)
       {
@@ -166,7 +167,9 @@ void TournamentDB::addBBOs(
 }
 
 
-bool TournamentDB::readResults(const Options& options)
+bool TournamentDB::readResults(
+  const Options& options,
+  const TagCodes& countries)
 {
   if (! options.fileResults.setFlag)
     return false;
@@ -216,7 +219,8 @@ bool TournamentDB::readResults(const Options& options)
         Tournament tournament;
         // Left out if it has errors (they are reported) or if all its
         // BBO numbers were skipped.
-        if (tournament.parse(lines, begin, end, skips, numBBO, errors) &&
+        if (tournament.parse(lines, begin, end, countries, skips, numBBO,
+              errors) &&
             tournament.hasBBOs())
           list.push_back(move(tournament));
       }

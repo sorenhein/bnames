@@ -20,6 +20,7 @@ tournamentdb/Stage.cpp          \
 tournamentdb/Age.cpp            \
 tournamentdb/Gender.cpp         \
 tournamentdb/BBOSkips.cpp       \
+tournamentdb/BBOFile.cpp        \
                                 \
 tags/TagCodes.cpp               \
                                 \

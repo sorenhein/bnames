@@ -18,7 +18,8 @@ using namespace std;
 bool TagCodes::load(
   const filesystem::path& file,
   const string& sep,
-  const vector<string>& names)
+  const vector<string>& names,
+  const vector<string>& listFields)
 {
   if (sep.empty())
   {
@@ -41,6 +42,18 @@ bool TagCodes::load(
 
   fieldNames = names;
   const size_t numFields = fieldNames.size();
+
+  vector<bool> isList(numFields, false);
+  for (const auto& lf: listFields)
+  {
+    const size_t f = TagCodes::fieldIndex(lf);
+    if (f == numFields)
+    {
+      cerr << "Unknown list field " << lf << "\n";
+      return false;
+    }
+    isList[f] = true;
+  }
 
   codeToFields.clear();
   fieldToCode.assign(numFields, {});
@@ -92,9 +105,32 @@ bool TagCodes::load(
       if (values[f].empty())
         continue;
 
-      if (! fieldToCode[f].emplace(lowerAscii(values[f]), code).second)
-        cerr << fname << " line " << lineNo << ": duplicate " <<
-          fieldNames[f] << " '" << values[f] << "'\n";
+      vector<string> alternatives;
+      if (isList[f])
+      {
+        size_t from = 0;
+        while (true)
+        {
+          const size_t bar = values[f].find('|', from);
+          alternatives.push_back(
+            trimmed(values[f].substr(from, bar - from)));
+          if (bar == string::npos)
+            break;
+          from = bar + 1;
+        }
+      }
+      else
+        alternatives.push_back(values[f]);
+
+      for (const auto& alt: alternatives)
+      {
+        if (alt.empty())
+          cerr << fname << " line " << lineNo << ": empty " <<
+            fieldNames[f] << " alternative\n";
+        else if (! fieldToCode[f].emplace(lowerAscii(alt), code).second)
+          cerr << fname << " line " << lineNo << ": duplicate " <<
+            fieldNames[f] << " '" << alt << "'\n";
+      }
     }
 
     if (! codeToFields.emplace(code, move(values)).second)

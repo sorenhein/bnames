@@ -21,13 +21,18 @@ using namespace std;
 
 struct Options;
 class FileErrors;
+class TagCodes;
 
+
+// Where a BBO file was played.  The pointers are into the
+// tournaments, which do not change once read.
 
 struct BBOEntry
 {
   const Tournament * tournament = nullptr;
-  size_t stageNo = 0;                 // Index into tournament->stages
+  size_t stageNo = 0;                 // Index into tournament->stages()
   string stage;                       // STAGE, empty if none
+  const BBOFile * file = nullptr;     // DATE_ADDED, BOARDS etc.
 };
 
 
@@ -76,5 +81,8 @@ class TournamentDB
 
     const BBOEntry * findBBO(const string& bbono) const;
 
-    bool readResults(const Options& options);
+    // countries are as for PlayerDB::readEBL.
+    bool readResults(
+      const Options& options,
+      const TagCodes& countries);
 };

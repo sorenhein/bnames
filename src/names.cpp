@@ -46,10 +46,12 @@ int main(int argc, char * argv[])
 
   // Three-letter country codes, with the directory under dirCountry
   // (may be empty), the display name as in the EBL file and the
-  // prefix of WBF numbers (may be empty).
+  // prefix of WBF numbers (may be empty), and other names separated
+  // by '|' (may be empty).
   TagCodes countries;
   if (options.fileTLC.setFlag)
-    countries.load(options.fileTLC.name, ",", {"dir", "display", "wbf"});
+    countries.load(options.fileTLC.name, ",",
+      {"dir", "display", "wbf", "aliases"}, {"aliases"});
   cout << "Read " << countries.size() << " country codes\n";
 
   CountryTask ctask;
@@ -75,7 +77,7 @@ int main(int argc, char * argv[])
   TournamentDB tournamentDB;
   Timer timerResults;
   timerResults.start();
-  if (! tournamentDB.readResults(options))
+  if (! tournamentDB.readResults(options, countries))
     cout << "Errors reading the tournament file\n";
   timerResults.stop();
   cout << "Read " << tournamentDB.size() << " tournaments with " <<

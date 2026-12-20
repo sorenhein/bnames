@@ -1,138 +1,141 @@
-# code,directory,display name,WBF code
+# code,directory,display name,WBF code,aliases
 # The directory is under DIR_COUNTRY and is empty if there is none.
 # The display name is as in the EBL file.
 # The WBF code is the prefix of WBF numbers, empty if unknown.
-ALB,albania,Albania,ALB
-ARG,argentina,Argentina,ARG
-ARM,armenia,Armenia,ARM
-ABW,aruba,Aruba,ARU
-AUS,australia,Australia,AUS
-AUT,austria,Austria,AUT
-BHS,,Bahamas,BHS
-BHR,,Bahrain,BHR
-BGD,bangladesh,Bangladesh,BAN
-BRB,barbados,Barbados,BAR
-BLR,belarus,Belarus,BLR
-BEL,belgium,Belgium,BEL
-BMU,bermuda,Bermuda,BER
-BIH,,Bosnia & Herzegovina,BIH
-BWA,,Botswana,BOT
-BRA,brazil,Brazil,BRA
-BGR,bulgaria,Bulgaria,BUL
-CMR,,Cameroon,CMR
-CAN,canada,Canada,CAN
-CYM,cayman_islands,Cayman Islands,
-CHL,chile,Chile,CHI
-CHN,china,China,CHN
-TPE,chinese_taipei,Chinese Taipei,TPE
-COL,colombia,Colombia,COL
-COD,,Democratic Republic of Congo,CGO
-CRI,costa_rica,Costa Rica,CRC
-HRV,croatia,Croatia,CRO
-CUB,,Cuba,CUB
-CYP,cyprus,Cyprus,CYP
-CZE,czech_republic,Czech Republic,CZE
-DNK,denmark,Denmark,DEN
-ECU,,Ecuador,ECU
-EGY,egypt,Egypt,EGY
-ENG,england,England,ENG
-EST,estonia,Estonia,EST
-FRO,faroe_islands,Faroe Islands,FRO
-FIN,finland,Finland,FIN
-FRA,france,France,FRA
-GUF,,French Guiana,GUF
-PYF,,French Polynesia,PYF
-GEO,georgia,Georgia,GEO
-DEU,germany,Germany,GER
-GBR,,Great Britain,GBR
-GRC,greece,Greece,GRE
-GRD,grenada,Grenada,
-GLP,guadeloupe,Guadeloupe,GLP
-GTM,,Guatemala,GUA
-GUY,guyana,Guyana,GUY
-HTI,,Haiti,HAI
-HKG,hong_kong,Hong Kong China,HKG
-HUN,hungary,Hungary,HUN
-ISL,iceland,Iceland,ISL
-IND,india,India,IND
-IDN,indonesia,Indonesia,INA
-IRN,,Iran,IRI
-IRL,ireland,Ireland,IRL
-ISR,israel,Israel,ISR
-ITA,italy,Italy,ITA
-CIV,,Ivory Coast,CIV
-JAM,jamaica,Jamaica,JAM
-JPN,japan,Japan,JPN
-JOR,jordan,Jordan,JOR
-KEN,kenya,Kenya,KEN
-KOR,,South Korea,KOR
-KWT,kuwait,Kuwait,KUW
-LVA,latvia,Latvia,LAT
-LBN,lebanon,Lebanon,LIB
-LIE,,Liechtenstein,LIE
-LTU,,Lithuania,LTU
-LUX,,Luxembourg,LUX
-MAC,,Macau China,MAC
-MDG,,Madagascar,MAD
-MYS,malaysia,Malaysia,MAS
-MLT,malta,Malta,MLT
-MTQ,martinique,Martinique,MTQ
-MUS,mauritius,Mauritius,MRI
-MEX,mexico,Mexico,MEX
-MCO,,Monaco,MON
-MNG,,Mongolia,MGL
-MNE,,Montenegro,MNE
-MAR,morocco,Morocco,MAR
-NLD,netherlands,Netherlands,NED
-ANT,,Netherlands Antilles,AHO
-PNG,,Papua New Guinea,PNG
-NZL,new_zealand,New Zealand,NZL
-MKD,,North Macedonia,MKD
-NIR,northern_ireland,Northern Ireland,
-NOR,norway,Norway,NOR
-PAK,pakistan,Pakistan,PAK
-PSE,palestine,Palestine,PLE
-ARB,pan_arab,Pan Arab,
-PAN,,Panama,PAN
-PRY,,Paraguay,PAR
-PER,,Peru,PER
-PHL,philippines,Philippines,PHI
-POL,poland,Poland,POL
-PRT,portugal,Portugal,POR
-QAT,,Qatar,QAT
-REU,,Reunion,REU
-ROU,romania,Romania,ROM
-RUS,russia,Russia,RUS
-KNA,saint_kitts_and_nevis,Saint Kitts and Nevis,
-LCA,saint_lucia,Saint Lucia,
-SMR,,San Marino,SMR
-SAU,,Saudi Arabia,KSA
-SCO,scotland,Scotland,SCO
-SRB,serbia,Serbia,SER
-SCG,,Serbia and Montenegro,SCG
-SGP,singapore,Singapore,SIN
-SVK,slovakia,Slovakia,SVK
-SVN,slovenia,Slovenia,SLO
-ZAF,south_africa,South Africa,RSA
-ESP,spain,Spain,ESP
-LKA,sri_lanka,Sri Lanka,SRI
-SUR,,Suriname,SUR
-SWE,sweden,Sweden,SWE
-CHE,switzerland,Switzerland,SUI
-SYR,syria,Syria,SYR
-TZA,,Tanzania,TAN
-THA,thailand,Thailand,THA
-TTO,trinidad_and_tobago,Trinidad and Tobago,TRI
-TUN,tunisia,Tunisia,TUN
-TUR,turkey,Turkiye,TUR
-USA,usa,U.S.A.,USA
-UKR,ukraine,Ukraine,UKR
-ARE,united_arab_emirates,United Arab Emirates,UAE
-URY,uruguay,Uruguay,URU
-VIR,,US Virgin Islands,VUS
-UZB,,Uzbekistan,UZB
-VEN,venezuela,Venezuela,VEN
-WAL,wales,Wales,WAL
-YUG,,Yugoslavia,YUG
-ZMB,zambia,Zambia,
-ZWE,zimbabwe,Zimbabwe,ZIM
+# Aliases are other names for the country, separated by '|'.
+ALB,albania,Albania,ALB,
+ARG,argentina,Argentina,ARG,
+ARM,armenia,Armenia,ARM,
+ABW,aruba,Aruba,ARU,
+AUS,australia,Australia,AUS,
+AUT,austria,Austria,AUT,
+BHS,,Bahamas,BHS,
+BHR,,Bahrain,BHR,
+BGD,bangladesh,Bangladesh,BAN,
+BRB,barbados,Barbados,BAR,
+BLR,belarus,Belarus,BLR,
+BEL,belgium,Belgium,BEL,
+BMU,bermuda,Bermuda,BER,
+BOL,,Bolivia,BOL,
+BIH,,Bosnia & Herzegovina,BIH,
+BWA,,Botswana,BOT,
+BRA,brazil,Brazil,BRA,
+BGR,bulgaria,Bulgaria,BUL,
+CMR,,Cameroon,CMR,
+CAN,canada,Canada,CAN,
+CYM,cayman_islands,Cayman Islands,,
+CHL,chile,Chile,CHI,
+CHN,china,China,CHN,
+TPE,chinese_taipei,Chinese Taipei,TPE,Taiwan
+COL,colombia,Colombia,COL,
+COD,,Democratic Republic of Congo,CGO,
+CRI,costa_rica,Costa Rica,CRC,
+HRV,croatia,Croatia,CRO,
+CUB,,Cuba,CUB,
+CYP,cyprus,Cyprus,CYP,
+CZE,czech_republic,Czech Republic,CZE,
+DNK,denmark,Denmark,DEN,
+ECU,,Ecuador,ECU,
+EGY,egypt,Egypt,EGY,
+ENG,england,England,ENG,
+EST,estonia,Estonia,EST,
+FRO,faroe_islands,Faroe Islands,FRO,
+FIN,finland,Finland,FIN,
+FRA,france,France,FRA,
+GUF,,French Guiana,GUF,
+PYF,,French Polynesia,PYF,
+GEO,georgia,Georgia,GEO,
+DEU,germany,Germany,GER,
+GBR,,Great Britain,GBR,
+GRC,greece,Greece,GRE,
+GRD,grenada,Grenada,,
+GLP,guadeloupe,Guadeloupe,GLP,
+GTM,,Guatemala,GUA,
+GUY,guyana,Guyana,GUY,
+HTI,,Haiti,HAI,
+HKG,hong_kong,Hong Kong China,HKG,Hong Kong
+HUN,hungary,Hungary,HUN,
+ISL,iceland,Iceland,ISL,
+IND,india,India,IND,
+IDN,indonesia,Indonesia,INA,
+IRN,,Iran,IRI,
+IRL,ireland,Ireland,IRL,
+ISR,israel,Israel,ISR,
+ITA,italy,Italy,ITA,
+CIV,,Ivory Coast,CIV,
+JAM,jamaica,Jamaica,JAM,
+JPN,japan,Japan,JPN,
+JOR,jordan,Jordan,JOR,
+KEN,kenya,Kenya,KEN,
+KOR,,South Korea,KOR,
+KWT,kuwait,Kuwait,KUW,
+LVA,latvia,Latvia,LAT,
+LBN,lebanon,Lebanon,LIB,
+LIE,,Liechtenstein,LIE,
+LTU,,Lithuania,LTU,
+LUX,,Luxembourg,LUX,
+MAC,,Macau China,MAC,Macau
+MDG,,Madagascar,MAD,
+MYS,malaysia,Malaysia,MAS,
+MLT,malta,Malta,MLT,
+MTQ,martinique,Martinique,MTQ,
+MUS,mauritius,Mauritius,MRI,
+MEX,mexico,Mexico,MEX,
+MCO,,Monaco,MON,
+MNG,,Mongolia,MGL,
+MNE,,Montenegro,MNE,
+MAR,morocco,Morocco,MAR,
+NLD,netherlands,Netherlands,NED,
+ANT,,Netherlands Antilles,AHO,
+PNG,,Papua New Guinea,PNG,
+NZL,new_zealand,New Zealand,NZL,
+MKD,,North Macedonia,MKD,
+NIR,northern_ireland,Northern Ireland,,
+NOR,norway,Norway,NOR,
+PAK,pakistan,Pakistan,PAK,
+PSE,palestine,Palestine,PLE,
+ARB,pan_arab,Pan Arab,,
+PAN,,Panama,PAN,
+PRY,,Paraguay,PAR,
+PER,,Peru,PER,
+PHL,philippines,Philippines,PHI,
+POL,poland,Poland,POL,
+PRT,portugal,Portugal,POR,
+QAT,,Qatar,QAT,
+REU,,Reunion,REU,Réunion
+ROU,romania,Romania,ROM,
+RUS,russia,Russia,RUS,
+KNA,saint_kitts_and_nevis,Saint Kitts and Nevis,,
+LCA,saint_lucia,Saint Lucia,,
+SMR,,San Marino,SMR,
+SAU,,Saudi Arabia,KSA,
+SCO,scotland,Scotland,SCO,
+SRB,serbia,Serbia,SER,
+SCG,,Serbia and Montenegro,SCG,
+SGP,singapore,Singapore,SIN,
+SVK,slovakia,Slovakia,SVK,
+SVN,slovenia,Slovenia,SLO,
+ZAF,south_africa,South Africa,RSA,
+ESP,spain,Spain,ESP,
+LKA,sri_lanka,Sri Lanka,SRI,
+SUR,,Suriname,SUR,
+SWE,sweden,Sweden,SWE,
+CHE,switzerland,Switzerland,SUI,
+SYR,syria,Syria,SYR,
+TZA,,Tanzania,TAN,
+THA,thailand,Thailand,THA,
+TTO,trinidad_and_tobago,Trinidad and Tobago,TRI,
+TUN,tunisia,Tunisia,TUN,
+TUR,turkey,Turkiye,TUR,Turkey
+USA,usa,U.S.A.,USA,USA
+UGA,,Uganda,UGA,
+UKR,ukraine,Ukraine,UKR,
+ARE,united_arab_emirates,United Arab Emirates,UAE,UAE
+URY,uruguay,Uruguay,URU,
+VIR,,US Virgin Islands,VUS,
+UZB,,Uzbekistan,UZB,
+VEN,venezuela,Venezuela,VEN,
+WAL,wales,Wales,WAL,
+YUG,,Yugoslavia,YUG,
+ZMB,zambia,Zambia,,
+ZWE,zimbabwe,Zimbabwe,ZIM,

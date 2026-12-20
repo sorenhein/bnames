@@ -21,6 +21,7 @@
 using namespace std;
 
 class BBOSkips;
+class TagCodes;
 class FileErrors;
 
 
@@ -48,6 +49,8 @@ class Tournament
 
     Age tournamentAge;                  // AGE (mandatory)
     Gender tournamentGender;            // GENDER (mandatory)
+    string tournamentCountry;           // COUNTRY as a three-letter code
+                                        // from countries.txt, or empty
     string tournamentCity;              // CITY, empty if none
     size_t firstLineNo = 0;             // Where the tournament starts
 
@@ -61,6 +64,7 @@ class Tournament
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
+      const TagCodes& countries,
       TournamentYear& headerYear,
       FileErrors& errors);
 
@@ -75,11 +79,13 @@ class Tournament
     static bool isHeaderTag(const string_view tag);
 
     // Parses lines [begin, end), up to but not including the line of
-    // '='.  Skips and numBBO are as for Stage::parse.
+    // '='.  COUNTRY is looked up in countries by display name or
+    // alias.  Skips and numBBO are as for Stage::parse.
     bool parse(
       const vector<string_view>& lines,
       const size_t begin,
       const size_t end,
+      const TagCodes& countries,
       BBOSkips& skips,
       size_t& numBBO,
       FileErrors& errors);
@@ -92,6 +98,7 @@ class Tournament
     const DateRange& stagesDates() const;
     const Age& age() const;
     const Gender& gender() const;
+    const string& country() const;
     const string& city() const;
     size_t lineNo() const;
     const vector<TagValue>& fields() const;

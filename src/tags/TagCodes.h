@@ -22,6 +22,9 @@ using namespace std;
 // be addressed by name or by number (0 is the first field after the
 // code).  A field may be empty, e.g. a country without a directory.
 //
+// A list field holds alternatives separated by '|', e.g. aliases
+// "USA|United States".  Each alternative leads back to the code.
+//
 // Lookups from a code to a field return the value as written.
 // Lookups from a field value back to the code ignore case (ASCII),
 // as do lookups of the code itself.
@@ -45,10 +48,12 @@ class TagCodes
   public:
 
     // Returns false if the file can't be opened or names are bad.
+    // listFields names the list fields, if any.
     bool load(
       const filesystem::path& file,
       const string& separator,
-      const vector<string>& fieldNames);
+      const vector<string>& fieldNames,
+      const vector<string>& listFields = {});
 
     // Both return "" if not found.
     string lookup(

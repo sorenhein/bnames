@@ -10,6 +10,7 @@
 
 #include "Tournament.h"
 #include "BBOSkips.h"
+#include "../tags/TagCodes.h"
 #include "../util/FileErrors.h"
 #include "../util/TagLines.h"
 #include "../util/utils.h"
@@ -40,6 +41,7 @@ bool Tournament::parseHeader(
   const vector<string_view>& lines,
   const size_t begin,
   const size_t end,
+  const TagCodes& countries,
   TournamentYear& headerYear,
   FileErrors& errors)
 {
@@ -81,6 +83,15 @@ bool Tournament::parseHeader(
         errors.report(tl.lineNo, "Unknown AGE", tl.text);
       else if (tl.tag == "GENDER" && ! tournamentGender.set(tl.value))
         errors.report(tl.lineNo, "Unknown GENDER", tl.text);
+      else if (tl.tag == "COUNTRY")
+      {
+        const string name(tl.value);
+        tournamentCountry = countries.code("display", name);
+        if (tournamentCountry.empty())
+          tournamentCountry = countries.code("aliases", name);
+        if (tournamentCountry.empty())
+          errors.report(tl.lineNo, "Unknown country", tl.text);
+      }
       else if (tl.tag == "CITY")
         tournamentCity = tl.value;
       tagValues.emplace_back(tl.tag, tl.value);
@@ -95,6 +106,7 @@ bool Tournament::parse(
   const vector<string_view>& lines,
   const size_t begin,
   const size_t end,
+  const TagCodes& countries,
   BBOSkips& skips,
   size_t& numBBO,
   FileErrors& errors)
@@ -108,8 +120,8 @@ bool Tournament::parse(
   cuts.push_back(end);
 
   TournamentYear headerYear;
-  bool ok = Tournament::parseHeader(lines, cuts[0], cuts[1], headerYear,
-    errors);
+  bool ok = Tournament::parseHeader(lines, cuts[0], cuts[1], countries,
+    headerYear, errors);
 
   if (cuts.size() == 2)
   {
@@ -265,6 +277,12 @@ const Gender& Tournament::gender() const
 }
 
 
+const string& Tournament::country() const
+{
+  return tournamentCountry;
+}
+
+
 const string& Tournament::city() const
 {
   return tournamentCity;
@@ -292,7 +310,7 @@ const vector<Stage>& Tournament::stages() const
 bool Tournament::hasBBOs() const
 {
   return any_of(stageList.begin(), stageList.end(),
-    [](const Stage& stage) { return ! stage.bbonos().empty(); });
+    [](const Stage& stage) { return ! stage.files().empty(); });
 }
 
 

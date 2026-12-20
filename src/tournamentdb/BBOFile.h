@@ -1,0 +1,83 @@
+/*
+   Part of Bnames.
+
+   Copyright (C) 2026 by Soren Hein.
+
+   See LICENSE and README.
+*/
+
+#pragma once
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "../util/Date.h"
+#include "../util/TagLines.h"
+
+using namespace std;
+
+class FileErrors;
+
+
+// One BBO file of a stage: a paragraph such as
+//
+//   BBONO 7886
+//   DATE_ADDED 1995-10-08
+//   BOARDS 1 16 | 333 lines
+//   SEGMENT 1 of 10
+//   TEAM1_COUNTRY Canada
+//
+// BOARDS comes in three forms:
+//
+//   1 16 | 333 lines
+//   1 10 NS | 71 lines                      (or EW)
+//   header 1 10 | actual 2 10 | counts 9 0 0 | 87 lines
+
+class BBOFile
+{
+  public:
+
+    enum class Side : unsigned
+    {
+      BOTH, NS, EW
+    };
+
+  private:
+
+    string bbono;                       // BBONO, all digits
+    Date added;                         // DATE_ADDED
+
+    unsigned headerFirst = 0;           // Boards as announced
+    unsigned headerLast = 0;
+    unsigned actualFirst = 0;           // Boards as found, the same as
+    unsigned actualLast = 0;            // header unless "actual" is given
+    Side boardSide = Side::BOTH;
+    vector<unsigned> boardCounts;       // The "counts" numbers, if given
+    unsigned numLines = 0;              // From "| 333 lines"
+
+    vector<TagValue> tagValues;         // The other tags (SEGMENT, TEAM1_...)
+
+    bool parseBoards(const string_view value);
+
+  public:
+
+    // From the tag lines of the paragraph, which has the mandatory
+    // BBONO, DATE_ADDED and BOARDS.
+    bool parse(
+      const vector<TagLine>& tagLines,
+      FileErrors& errors);
+
+    const string& number() const;
+    const Date& dateAdded() const;
+
+    unsigned firstBoard() const;        // Actual boards
+    unsigned lastBoard() const;
+    unsigned headerFirstBoard() const;  // Announced boards
+    unsigned headerLastBoard() const;
+    Side side() const;
+    const vector<unsigned>& counts() const;
+    unsigned lines() const;
+
+    const vector<TagValue>& fields() const;
+};

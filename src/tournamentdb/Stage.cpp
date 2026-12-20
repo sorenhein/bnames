@@ -110,20 +110,17 @@ bool Stage::parse(
 
     numBBO++;
 
-    if (! isDigits(value))
-    {
-      errors.report(pbegin + 1, "Bad BBO number", lines[pbegin]);
+    // A skipped entry is not checked further.
+    if (skips.skip(string(value)))
       continue;
-    }
 
+    BBOFile file;
     readTags(lines, pbegin, pend, pbegin + 1, BBO_RULES, errors, tagLines);
-
-    const string bbono(value);
-    if (skips.skip(bbono))
+    if (! file.parse(tagLines, errors))
       continue;
 
-    if (std::find(bboNumbers.begin(), bboNumbers.end(), bbono) !=
-        bboNumbers.end())
+    if (any_of(bboFiles.begin(), bboFiles.end(),
+        [&file](const BBOFile& f) { return f.number() == file.number(); }))
     {
       errors.report(pbegin + 1, "BBONO repeated in the same stage" +
         (stageName.empty() ? string("") : " " + stageName),
@@ -131,7 +128,7 @@ bool Stage::parse(
       continue;
     }
 
-    bboNumbers.push_back(bbono);
+    bboFiles.push_back(move(file));
   }
 
   return errors.count() == before;
@@ -162,7 +159,7 @@ const vector<TagValue>& Stage::fields() const
 }
 
 
-const vector<string>& Stage::bbonos() const
+const vector<BBOFile>& Stage::files() const
 {
-  return bboNumbers;
+  return bboFiles;
 }

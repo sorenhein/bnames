@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include "BBOFile.h"
 #include "TournamentYear.h"
 #include "../util/DateRange.h"
 
@@ -19,10 +20,6 @@ using namespace std;
 
 class BBOSkips;
 class FileErrors;
-
-
-// A tag and its value as written, e.g. {"MOVEMENT", "Swiss"}.
-using TagValue = pair<string, string>;
 
 
 // One stage of a tournament: a header with its dates, then BBO files,
@@ -37,7 +34,8 @@ class Stage
     DateRange range;                    // DATE_START to DATE_END
                                         // (both mandatory)
     vector<TagValue> tagValues;         // Other tags (MOVEMENT, WEEKEND)
-    vector<string> bboNumbers;          // BBO numbers, each once, in order
+    vector<BBOFile> bboFiles;           // BBO files, each number once,
+                                        // in order, without skipped ones
 
   public:
 
@@ -55,5 +53,5 @@ class Stage
     const TournamentYear& year() const;
     const DateRange& dates() const;
     const vector<TagValue>& fields() const;
-    const vector<string>& bbonos() const;
+    const vector<BBOFile>& files() const;
 };

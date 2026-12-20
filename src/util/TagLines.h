@@ -29,6 +29,10 @@ struct TagLine
 };
 
 
+// A tag and its value as kept, e.g. {"MOVEMENT", "Swiss"}.
+using TagValue = pair<string, string>;
+
+
 // What a block of tag lines may contain.
 
 struct TagRules
