@@ -10,6 +10,8 @@ stats/Timer.cpp                 \
 stats/Timers.cpp                \
                                 \
 playerdb/PlayerDB.cpp           \
+playerdb/WBFNumber.cpp          \
+playerdb/PlayerGender.cpp       \
                                 \
 tournamentdb/TournamentDB.cpp   \
 tournamentdb/Tournament.cpp     \

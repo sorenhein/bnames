@@ -13,6 +13,8 @@
 #include <vector>
 #include <unordered_map>
 
+#include "WBFNumber.h"
+#include "PlayerGender.h"
 #include "../util/FileErrors.h"
 
 using namespace std;
@@ -29,21 +31,14 @@ struct Player
   unsigned ebl = 0;                   // EBL (mandatory, hash key)
   string name;                        // NAME (mandatory)
   string country;                     // COUNTRY (mandatory), code
-  char gender = 0;                    // GENDER (mandatory): M, F or ?
+  PlayerGender gender;                // GENDER (mandatory): M, F or ?
 
   string namePreferred;               // NAME_PREFERRED
   vector<string> namesDeprecated;     // NAME_DEPRECATED (may repeat)
   vector<string> countriesDeprecated; // COUNTRY_DEPRECATED codes (may repeat)
 
-  // From WBF, e.g. NED1234 -> NLD and "1234".  Both are empty if
-  // there is no WBF line or it is a placeholder such as EGY&500004.
-  string nbo;                         // Code for the WBF prefix
-  string nboMemberNo;                 // The rest, leading 0s dropped
-                                      // if all digits
-
-  // The same from WBF_DEPRECATED.
-  string nboDeprecated;
-  string nboMemberNoDeprecated;
+  WBFNumber wbf;                      // WBF, e.g. NED1234 -> NLD, "1234"
+  WBFNumber wbfDeprecated;            // WBF_DEPRECATED
 
   // Years are in [1900, 2030], or 0 if absent.
   unsigned birth = 0;                 // BIRTH_EXACT
@@ -75,10 +70,9 @@ class PlayerDB
       const TagLine& tl,
       string& code) const;
 
-    bool splitWBF(
+    bool setWBF(
       const TagLine& tl,
-      string& nbo,
-      string& memberNo) const;
+      WBFNumber& wbf) const;
 
     // One parser per tag.  The tags with a parser are the known ones.
     using TagParser = bool (PlayerDB::*)(
