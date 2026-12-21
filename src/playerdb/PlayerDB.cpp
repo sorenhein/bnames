@@ -72,12 +72,25 @@ size_t PlayerDB::size() const
 }
 
 
+bool PlayerDB::setName(
+  const TagLine& tl,
+  PlayerName& name) const
+{
+  string error;
+  if (! name.parse(tl.value, error))
+  {
+    errors.report(tl.lineNo, error, tl.text);
+    return false;
+  }
+  return true;
+}
+
+
 bool PlayerDB::parseName(
   const TagLine& tl,
   Player& player) const
 {
-  player.name = tl.value;
-  return true;
+  return PlayerDB::setName(tl, player.name);
 }
 
 
@@ -85,8 +98,7 @@ bool PlayerDB::parseNamePreferred(
   const TagLine& tl,
   Player& player) const
 {
-  player.namePreferred = tl.value;
-  return true;
+  return PlayerDB::setName(tl, player.namePreferred);
 }
 
 
@@ -94,7 +106,10 @@ bool PlayerDB::parseNameDeprecated(
   const TagLine& tl,
   Player& player) const
 {
-  player.namesDeprecated.emplace_back(tl.value);
+  PlayerName name;
+  if (! PlayerDB::setName(tl, name))
+    return false;
+  player.namesDeprecated.push_back(move(name));
   return true;
 }
 

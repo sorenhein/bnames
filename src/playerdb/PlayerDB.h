@@ -13,6 +13,7 @@
 #include <vector>
 #include <unordered_map>
 
+#include "PlayerName.h"
 #include "WBFNumber.h"
 #include "PlayerGender.h"
 #include "../util/FileErrors.h"
@@ -29,12 +30,12 @@ class TagCodes;
 struct Player
 {
   unsigned ebl = 0;                   // EBL (mandatory, hash key)
-  string name;                        // NAME (mandatory)
+  PlayerName name;                    // NAME (mandatory)
   string country;                     // COUNTRY (mandatory), code
   PlayerGender gender;                // GENDER (mandatory): M, F or ?
 
-  string namePreferred;               // NAME_PREFERRED
-  vector<string> namesDeprecated;     // NAME_DEPRECATED (may repeat)
+  PlayerName namePreferred;           // NAME_PREFERRED
+  vector<PlayerName> namesDeprecated; // NAME_DEPRECATED (may repeat)
   vector<string> countriesDeprecated; // COUNTRY_DEPRECATED codes (may repeat)
 
   WBFNumber wbf;                      // WBF, e.g. NED1234 -> NLD, "1234"
@@ -69,6 +70,10 @@ class PlayerDB
     bool countryCode(
       const TagLine& tl,
       string& code) const;
+
+    bool setName(
+      const TagLine& tl,
+      PlayerName& name) const;
 
     bool setWBF(
       const TagLine& tl,

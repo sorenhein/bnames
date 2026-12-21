@@ -10,6 +10,7 @@ stats/Timer.cpp                 \
 stats/Timers.cpp                \
                                 \
 playerdb/PlayerDB.cpp           \
+playerdb/PlayerName.cpp         \
 playerdb/WBFNumber.cpp          \
 playerdb/PlayerGender.cpp       \
                                 \
@@ -33,5 +34,6 @@ util/Counter.cpp                \
 util/Date.cpp                   \
 util/DateRange.cpp              \
 util/FileErrors.cpp             \
+util/Fold.cpp                   \
 util/TagLines.cpp               \
 util/utils.cpp
