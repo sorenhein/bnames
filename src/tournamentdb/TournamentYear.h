@@ -30,7 +30,8 @@ class TournamentYear
 
   public:
 
-    // YEAR as written: 2012, or 2012F with a letter already given.
+    // YEAR as written: 2012, 2012F with a letter already given, or a
+    // season as str() writes it, 2012-13 or 1999-2000.
     // On failure the year is unchanged.
     bool set(const string_view s);
 

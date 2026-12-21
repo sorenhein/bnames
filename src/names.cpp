@@ -15,6 +15,7 @@
 #include "files/CountryFiles.h"
 #include "playerdb/PlayerDB.h"
 #include "tournamentdb/TournamentDB.h"
+#include "results/ResultsDB.h"
 #include "tags/TagCodes.h"
 #include "stats/Timer.h"
 #include "util/utils.h"
@@ -89,6 +90,18 @@ int main(int argc, char * argv[])
   cout << "Read " << tournamentDB.size() << " tournaments with " <<
     tournamentDB.sizeBBO() << " BBO files in " << 
     timerResults.str(3) << "\n";
+
+  // Scraped results, from FILE_ALL_NAMES unless DIR_RESULTS has changed.
+  ResultsDB resultsDB;
+  Timer timerNames;
+  timerNames.start();
+  if (! resultsDB.read(options, countries))
+    cout << "Errors reading the scraped results\n";
+  timerNames.stop();
+  cout << "Read " << resultsDB.size() << " result nodes with " <<
+    resultsDB.sizeNames() << " names from " <<
+    (resultsDB.readFromTree() ? "the result directories" :
+      "the all-names file") << " in " << timerNames.str(3) << "\n";
 
   TagCodes clubs;
   CountryTask cfiles;

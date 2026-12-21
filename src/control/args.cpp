@@ -173,6 +173,10 @@ static bool readParameters(
       [&options](const string& v) { options.fileTLC = {true, v}; }},
     {"FILE_ORGANIZATIONS",
       [&options](const string& v) { options.fileOrganizations = {true, v}; }},
+    {"DIR_RESULTS",
+      [&options](const string& v) { options.dirResults = {true, v}; }},
+    {"FILE_ALL_NAMES",
+      [&options](const string& v) { options.fileAllNames = {true, v}; }},
     {"TOURNAMENT_GREP",
       [&options](const string& v) { options.tournamentGrep = {true, v}; }},
   };
@@ -227,6 +231,8 @@ static void setDefaults(Options& options)
   options.fileBBONames = {false, ""};
   options.fileTLC = {false, ""};
   options.fileOrganizations = {false, ""};
+  options.dirResults = {false, ""};
+  options.fileAllNames = {false, ""};
   options.tournamentGrep = {false, ""};
 
   options.writeFlag = false;

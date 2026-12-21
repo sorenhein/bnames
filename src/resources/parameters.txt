@@ -24,6 +24,17 @@ THREE_LETTER_CODES
 FILE_ORGANIZATIONS
 "resources/organizations.txt"
 
+# Scraped tournament results from several countries as well as
+# EBL/WBF, as origin/tournament/year/stage/names.txt.
+DIR_RESULTS
+"/home/shein/data/tournament_results"
+
+# All the names.txt files under DIR_RESULTS in one file.  Made by the
+# program, and read instead of DIR_RESULTS unless something there is
+# newer.
+FILE_ALL_NAMES
+"/home/shein/data/tournament_results/all_names.txt"
+
 # Comma-separated.  Selects tournaments to look at.
 TOURNAMENT_GREP
 "Euro,2015"

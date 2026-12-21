@@ -13,6 +13,19 @@
 bool TournamentYear::set(const string_view s)
 {
   unsigned y;
+
+  // A season, exactly as str() writes it.
+  if (s.size() > 5 && s[4] == '-')
+  {
+    TournamentYear season;
+    if (! parseYear(s.substr(0, 4), y) || ! season.setSpan(y, y + 1) ||
+        season.str() != s)
+      return false;
+
+    *this = season;
+    return true;
+  }
+
   if (s.size() == 4 && parseYear(s, y))
     letter = 0;
   else if (s.size() == 5 && s[4] >= 'A' && s[4] <= 'Z' &&

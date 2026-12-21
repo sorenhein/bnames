@@ -38,6 +38,10 @@ struct Options
 
   FileOption fileOrganizations; // Tournament ORGANIZATION codes
 
+  FileOption dirResults; // Scraped results: origin/tournament/year/stage
+
+  FileOption fileAllNames; // All names.txt under dirResults in one file
+
   FileOption tournamentGrep;
 
   bool writeFlag; // -w, --write
