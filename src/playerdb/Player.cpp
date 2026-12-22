@@ -217,11 +217,24 @@ bool Player::read(
     Player::rules(), errors, tagLines);
 
   const Context ctx{countries, errors};
+  const TagLine * nameLine = nullptr;
   for (const auto& tl: tagLines)
   {
     const auto it = tagParsers.find(tl.tag);
     if (! (this->*(it->second))(tl, ctx))
       ok = false;
+    if (tl.tag == "NAME")
+      nameLine = &tl;
+  }
+
+  // Some titles are only used in certain countries.
+  if (nameLine && ! playerCountry.empty() &&
+      ! playerName.getTitle().validFor(playerCountry))
+  {
+    errors.report(nameLine->lineNo, "Title " + playerName.getTitle().str() +
+      " not used in " + countries.lookup(playerCountry, "display"),
+      nameLine->text);
+    ok = false;
   }
 
   return ok;

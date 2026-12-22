@@ -15,16 +15,6 @@
 
 namespace
 {
-  const unordered_set<string_view> TITLES =
-  {
-    "Dr.", "Baron", "Count", "Lady", "Capt"
-  };
-
-  const unordered_set<string_view> SUFFIXES =
-  {
-    "Jr.", "Sr.", "II", "III", "IV"
-  };
-
   // Single letters that are given names, not initials: U Peng LAI,
   // and the Faroese a (of) in Roi A Rogvu JOENSEN.
   const unordered_set<string_view> LETTER_NAMES =
@@ -296,22 +286,20 @@ bool PlayerName::parse(
     }
   }
 
-  // Suffix after the surname, title before the given names.
-  if (words.size() >= 2 && SUFFIXES.count(words.back()))
+  // Dynast after the surname, title before the given names.
+  PlayerDynast dynast;
+  if (words.size() >= 2 && dynast.set(words.back()))
   {
     string err;
     if (wordShape(words[words.size() - 2], err) == Shape::CAPITALS)
     {
-      pn.suffix = string(words.back());
+      pn.dynast = dynast;
       words.pop_back();
     }
   }
 
-  if (words.size() >= 2 && TITLES.count(words.front()))
-  {
-    pn.title = string(words.front());
+  if (words.size() >= 2 && pn.title.set(words.front()))
     words.erase(words.begin());
-  }
 
   vector<Shape> shapes(words.size());
   for (size_t i = 0; i < words.size(); i++)
@@ -424,15 +412,15 @@ const vector<NamePart>& PlayerName::getAlternatives() const
 }
 
 
-const string& PlayerName::getTitle() const
+const PlayerTitle& PlayerName::getTitle() const
 {
   return title;
 }
 
 
-const string& PlayerName::getSuffix() const
+const PlayerDynast& PlayerName::getDynast() const
 {
-  return suffix;
+  return dynast;
 }
 
 

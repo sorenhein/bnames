@@ -29,12 +29,6 @@ namespace
     DIFFERENT
   };
 
-  const unordered_set<string_view> SUFFIX_KEYS =
-  {
-    "jr", "sr", "ii", "iii", "iv"
-  };
-
-
   // Particles that may come last in the other name, to go before the
   // surname: AVOSSA Mario D' for Mario D'AVOSSA.
   const unordered_set<string_view> PARTICLE_KEYS =
@@ -488,7 +482,7 @@ namespace
         // Nor over a suffix (GREENBERG JR Ari David).
         auto stop = [&](const Word& w)
         {
-          return ! w.caps || isGiven(w) || SUFFIX_KEYS.count(w.key);
+          return ! w.caps || isGiven(w) || PlayerDynast::isKey(w.key);
         };
         while (begin > 0 && ! stop(words[begin-1]))
           begin--;
@@ -708,7 +702,7 @@ namespace
           if (i >= begin && i < end)
             continue;
           // Jr., JR, Sr. and III on either side are fine.
-          if (SUFFIX_KEYS.count(words[i].key))
+          if (PlayerDynast::isKey(words[i].key))
             continue;
           rest.push_back(words[i]);
         }

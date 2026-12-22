@@ -12,14 +12,17 @@
 #include <string_view>
 #include <vector>
 
+#include "PlayerTitle.h"
+#include "PlayerDynast.h"
+
 using namespace std;
 
 
 // A player name as written in the EBL file, split into its parts:
 //
-//   [title] given-names SURNAME [suffix] [(n)]
+//   [title] given-names SURNAME [dynast] [(n)]
 //
-// - The title is one of Dr., Baron, Count, Lady, Capt.
+// - The title is one of Dr., Capt, Baron, Count, Lady (PlayerTitle).
 // - Given names are capitalized (Jean-Paul, I-Hung, Jan-e-Alam) or
 //   initials with a dot (J.), or the single letter U.  "-" alone
 //   means they are unknown.
@@ -28,7 +31,7 @@ using namespace std;
 //   particles (VAN DEN BERGH, DE LA VEGA), single-letter ones
 //   between surname words (ALMEIDA E SA), Mc and Mac (McCONNELL) and
 //   apostrophes (D'AMICO, VAN 'T OEVER).
-// - The suffix is one of Jr., Sr., II, III, IV.
+// - The dynast is one of Jr., Sr., II, III, IV (PlayerDynast).
 // - (n) tells apart players of the same name.
 //
 // The order of the parts is kept.  Each has a key for comparing: lower
@@ -58,8 +61,8 @@ class PlayerName
 
     vector<NamePart> parts;             // Given names, then the surname
     vector<NamePart> alternatives;      // From brackets
-    string title;                       // Not used for matching
-    string suffix;
+    PlayerTitle title;                  // Not used for matching
+    PlayerDynast dynast;
     unsigned homonym = 0;               // n in (n), or 0
 
 
@@ -77,9 +80,9 @@ class PlayerName
 
     const vector<NamePart>& getAlternatives() const;
 
-    const string& getTitle() const;
+    const PlayerTitle& getTitle() const;
 
-    const string& getSuffix() const;
+    const PlayerDynast& getDynast() const;
 
     unsigned getHomonym() const;
 

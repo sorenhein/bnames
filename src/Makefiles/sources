@@ -14,6 +14,8 @@ playerdb/PlayerDB.cpp           \
 playerdb/PlayerName.cpp         \
 playerdb/WBFNumber.cpp          \
 playerdb/PlayerGender.cpp       \
+playerdb/PlayerTitle.cpp        \
+playerdb/PlayerDynast.cpp       \
                                 \
 tournamentdb/TournamentDB.cpp   \
 tournamentdb/Tournament.cpp     \
