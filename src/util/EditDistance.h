@@ -21,3 +21,7 @@ unsigned editDistance(
   const string_view a,
   const string_view b,
   const unsigned maxDistance);
+
+// The edits allowed for a name word of len letters: none up to 3,
+// where one letter makes a different name (LI, LU), 1 up to 6, then 2.
+unsigned allowedEdits(const size_t len);

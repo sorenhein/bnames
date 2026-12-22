@@ -76,19 +76,6 @@ namespace
   }
 
 
-  // More edits are allowed in longer words, none in very short ones,
-  // where one letter makes a different name (LI, LU).
-  unsigned allowedEdits(const size_t len)
-  {
-    if (len <= 3)
-      return 0;
-    else if (len <= 6)
-      return 1;
-    else
-      return 2;
-  }
-
-
   // One typo in a word of at least this many letters is slight.
   const size_t SLIGHT_LENGTH = 5;
 
@@ -637,6 +624,8 @@ namespace
 
         const bool noRest = (find(match.notes.begin(), match.notes.end(),
           "no given names") != match.notes.end());
+        match.missing = static_cast<unsigned>(missing.size());
+        match.partialSurname = (form->note == "only part of the surname");
 
         if (! extra.empty() && ! missing.empty())
         {
@@ -716,6 +705,15 @@ namespace
           note("surname not found");
           return match;
         }
+
+        bool anyCaps = false, anyLower = false, surnameCaps = false;
+        for (size_t i = 0; i < words.size(); i++)
+        {
+          (words[i].caps ? anyCaps : anyLower) = true;
+          if (i >= begin && i < end && words[i].caps)
+            surnameCaps = true;
+        }
+        match.caseMismatch = anyCaps && anyLower && ! surnameCaps;
 
         const size_t formAt = (close ? 1 : 0);
         if (close)

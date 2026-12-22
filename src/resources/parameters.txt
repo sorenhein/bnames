@@ -51,6 +51,11 @@ FILE_NEW_PLAYERS
 FILE_NEW_TEAMS
 "/home/shein/data/tournament_results/new_teams.txt"
 
+# The result names with an EBL number, searched for without it, as a
+# test of the search.  Written by the program on each run.
+FILE_NAME_SEARCH
+"/home/shein/data/tournament_results/name_search.txt"
+
 # Comma-separated.  Selects tournaments to look at.
 TOURNAMENT_GREP
 "Euro,2015"

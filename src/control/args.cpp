@@ -183,6 +183,8 @@ static bool readParameters(
       [&options](const string& v) { options.fileNewPlayers = {true, v}; }},
     {"FILE_NEW_TEAMS",
       [&options](const string& v) { options.fileNewTeams = {true, v}; }},
+    {"FILE_NAME_SEARCH",
+      [&options](const string& v) { options.fileNameSearch = {true, v}; }},
     {"TOURNAMENT_GREP",
       [&options](const string& v) { options.tournamentGrep = {true, v}; }},
   };
@@ -242,6 +244,7 @@ static void setDefaults(Options& options)
   options.fileNameCheck = {false, ""};
   options.fileNewPlayers = {false, ""};
   options.fileNewTeams = {false, ""};
+  options.fileNameSearch = {false, ""};
   options.tournamentGrep = {false, ""};
 
   options.writeFlag = false;

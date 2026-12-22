@@ -19,6 +19,7 @@
 #include "match/NameCheck.h"
 #include "match/NewPlayers.h"
 #include "match/PlayerIndex.h"
+#include "match/SearchCheck.h"
 #include "tags/TagCodes.h"
 #include "stats/Timer.h"
 #include "util/utils.h"
@@ -127,6 +128,18 @@ int main(int argc, char * argv[])
   timerIndex.stop();
   cout << "Indexed " << playerIndex.size() << " players in " <<
     timerIndex.str(3) << ":\n" << playerIndex.summary();
+
+  // The result names with EBL numbers, searched without them.
+  SearchCheck searchCheck;
+  Timer timerSearch;
+  timerSearch.start();
+  searchCheck.run(resultsDB, playerDB, playerIndex, countries);
+  timerSearch.stop();
+  cout << "Searched the result names without their EBL numbers in " <<
+    timerSearch.str(3) << ":\n" << searchCheck.summary();
+  if (options.fileNameSearch.setFlag &&
+      ! searchCheck.write(options.fileNameSearch.name, playerIndex))
+    cout << "Cannot write " << options.fileNameSearch.name << "\n";
 
   // The EBL numbers that are not in the EBL file, as blocks for it.
   NewPlayers newPlayers;

@@ -74,10 +74,6 @@ class NewPlayers
 
     static string reorderName(const string& name);
 
-    static string countryOfTeam(
-      const string& team,
-      const TagCodes& countries);
-
 
   public:
 

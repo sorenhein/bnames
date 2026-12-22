@@ -58,3 +58,14 @@ unsigned editDistance(
 
   return min(prev[m], maxDistance + 1);
 }
+
+
+unsigned allowedEdits(const size_t len)
+{
+  if (len <= 3)
+    return 0;
+  else if (len <= 6)
+    return 1;
+  else
+    return 2;
+}

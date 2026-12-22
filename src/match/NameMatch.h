@@ -48,6 +48,17 @@ struct NameMatch
   // J.  Fine, but not as good as the full name.
   unsigned initials = 0;
 
+  // EBL given names that nothing matched (John for John Henry), and
+  // whether only part of the surname did.  Fine, but not as good.
+  unsigned missing = 0;
+  bool partialSurname = false;
+
+  // The other name has words in capitals and words not, but the
+  // surname was found only on words not in capitals.  Results write the
+  // surname in capitals, so MARIE Benjamin is a weaker fit for
+  // Marie BENJAMIN (surname on "Benjamin") than for Benjamin MARIE.
+  bool caseMismatch = false;
+
   string gradeStr() const;
 
   string notesStr() const;            // Joined with "; "

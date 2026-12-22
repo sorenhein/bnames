@@ -48,6 +48,8 @@ struct Options
 
   FileOption fileNewTeams; // The teams of those, with all their players
 
+  FileOption fileNameSearch; // Result names searched without EBL numbers
+
   FileOption tournamentGrep;
 
   bool writeFlag; // -w, --write
