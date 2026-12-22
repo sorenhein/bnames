@@ -7,11 +7,12 @@
 */
 
 #include <algorithm>
-#include <regex>
 #include <unordered_map>
 #include <unordered_set>
 
+#include "GivenAlias.h"
 #include "NameMatch.h"
+#include "NameWord.h"
 #include "../playerdb/PlayerName.h"
 #include "../util/EditDistance.h"
 #include "../util/Fold.h"
@@ -38,64 +39,6 @@ namespace
     "op", "te", "ten", "ter", "van", "von", "zu"
   };
 
-  // Spellings of Muhammad: Mohamed, Mohammed, Muhammad...
-  const regex MUHAMMAD("^m[ou]h+[aeo]m+[aeo]d$");
-
-
-  // Given names that are the same name, as keys.  A match within a
-  // group is exact, with no distance.
-  const vector<vector<string>> GIVEN_ALIASES =
-  {
-    {"elisabeth", "elizabeth"},
-    {"alexander", "alexandre", "aleksandar", "alexandar"},
-    {"nikolai", "nikolay"},
-    {"agata", "agatha"},
-    {"sergei", "sergey"},
-    {"paolo", "paulo"},
-    {"nicolas", "nicholas"},
-    {"isabella", "isabelle"},
-    {"pavel", "pawel"},
-    {"christian", "cristian"},
-    {"sasha", "sascha"},
-    {"stephen", "steven"},
-    {"niklas", "nicklas"},
-    {"eric", "erick"},
-    {"ann", "anne"},
-    {"rumen", "roumen"},
-    {"rosen", "rossen"},
-    {"hussein", "hussain"},
-    {"edoardo", "eduardo"}
-  };
-
-
-  // The same given name, or two names of one alias group.
-  bool sameGiven(
-    const string& a,
-    const string& b)
-  {
-    if (a == b)
-      return true;
-
-    if (regex_match(a, MUHAMMAD) && regex_match(b, MUHAMMAD))
-      return true;
-
-    static const unordered_map<string, size_t> group = []()
-    {
-      unordered_map<string, size_t> m;
-      for (size_t i = 0; i < GIVEN_ALIASES.size(); i++)
-        for (const auto& key: GIVEN_ALIASES[i])
-          m[key] = i;
-      return m;
-    }();
-
-    const auto ia = group.find(a);
-    const auto ib = group.find(b);
-    return ia != group.end() && ib != group.end() &&
-      ia->second == ib->second;
-  }
-
-
-
   // Common abbreviations of given names: Md for Muhammad, Ma. for
   // Maria.
   bool isKnownAbbreviation(
@@ -103,7 +46,7 @@ namespace
     const string& key)
   {
     if (abbr == "md" || abbr == "mohd" || abbr == "muhd")
-      return regex_match(key, MUHAMMAD);
+      return isMuhammad(key);
     if (abbr == "ma")
       return key == "maria";
     return false;
@@ -221,55 +164,7 @@ namespace
   }
 
 
-  // A word of the other name.
-  struct Word
-  {
-    string text;                // As written
-    string key;                 // Folded
-    vector<string> pieces;      // Keys of its hyphen pieces, if several
-    bool caps = false;          // All letters in capitals
-    bool abbrev = false;        // Ends with a dot, e.g. Md.
-  };
-
-
-  void makeWord(
-    const string_view token,
-    Word& w)
-  {
-    w.text = string(token);
-    foldKey(token, w.key);
-
-    if (token.find('-') != string_view::npos)
-    {
-      vector<string> parts;
-      splitTrimmed(w.text, "-", parts);
-      for (const auto& p: parts)
-      {
-        string key;
-        foldKey(p, key);
-        if (! key.empty())
-          w.pieces.push_back(key);
-      }
-      if (w.pieces.size() < 2)
-        w.pieces.clear();
-    }
-
-    u32string cps;
-    decodeText(token, cps);
-    unsigned upper = 0, lower = 0;
-    for (const char32_t cp: cps)
-    {
-      CharInfo info;
-      if (! charInfo(cp, info))
-        continue;
-      if (info.kind == CharKind::UPPER)
-        upper++;
-      else if (info.kind == CharKind::LOWER)
-        lower++;
-    }
-    w.caps = (upper >= 2 && lower == 0);
-    w.abbrev = (token.back() == '.' && w.key.size() >= 2);
-  }
+  using Word = NameWord;
 
 
   // A surname as it might be written: all of it, without particles,
@@ -778,15 +673,7 @@ namespace
         const string_view other):
         ebl(eblName)
       {
-        vector<string_view> tokens;
-        splitWords(other, tokens);
-        for (const auto& token: tokens)
-        {
-          Word w;
-          makeWord(token, w);
-          if (! w.key.empty())
-            words.push_back(move(w));
-        }
+        splitNameWords(other, words);
 
         // A particle last, after the given names, goes before the
         // surname at the start: AVOSSA Mario D', GROOT Niels de.

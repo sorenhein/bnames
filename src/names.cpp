@@ -18,6 +18,7 @@
 #include "results/ResultsDB.h"
 #include "match/NameCheck.h"
 #include "match/NewPlayers.h"
+#include "match/PlayerIndex.h"
 #include "tags/TagCodes.h"
 #include "stats/Timer.h"
 #include "util/utils.h"
@@ -116,6 +117,16 @@ int main(int argc, char * argv[])
   if (options.fileNameCheck.setFlag &&
       ! nameCheck.write(options.fileNameCheck.name))
     cout << "Cannot write " << options.fileNameCheck.name << "\n";
+
+  // The players indexed by name parts and country, for finding result
+  // names without their EBL numbers.
+  PlayerIndex playerIndex;
+  Timer timerIndex;
+  timerIndex.start();
+  playerIndex.build(playerDB);
+  timerIndex.stop();
+  cout << "Indexed " << playerIndex.size() << " players in " <<
+    timerIndex.str(3) << ":\n" << playerIndex.summary();
 
   // The EBL numbers that are not in the EBL file, as blocks for it.
   NewPlayers newPlayers;

@@ -31,9 +31,12 @@ tournamentdb/YearDates.cpp      \
                                 \
 results/ResultsDB.cpp           \
                                 \
+match/GivenAlias.cpp            \
+match/NameWord.cpp              \
 match/NameMatch.cpp             \
 match/NameCheck.cpp             \
 match/NewPlayers.cpp            \
+match/PlayerIndex.cpp           \
                                 \
 tags/TagCodes.cpp               \
                                 \
