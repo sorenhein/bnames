@@ -35,6 +35,22 @@ DIR_RESULTS
 FILE_ALL_NAMES
 "/home/shein/data/tournament_results/all_names.txt"
 
+# The names in DIR_RESULTS that come with an EBL number, checked
+# against the EBL file.  Written by the program on each run.
+FILE_NAME_CHECK
+"/home/shein/data/tournament_results/name_check.txt"
+
+# The EBL numbers in DIR_RESULTS that are not in the EBL file, as
+# blocks for it with a guessed name order, country and gender.
+# Written by the program on each run.
+FILE_NEW_PLAYERS
+"/home/shein/data/tournament_results/new_players.txt"
+
+# The teams of those players whose team is not a country, with all
+# the players of each team, to help find the country.
+FILE_NEW_TEAMS
+"/home/shein/data/tournament_results/new_teams.txt"
+
 # Comma-separated.  Selects tournaments to look at.
 TOURNAMENT_GREP
 "Euro,2015"

@@ -16,6 +16,8 @@
 #include "playerdb/PlayerDB.h"
 #include "tournamentdb/TournamentDB.h"
 #include "results/ResultsDB.h"
+#include "match/NameCheck.h"
+#include "match/NewPlayers.h"
 #include "tags/TagCodes.h"
 #include "stats/Timer.h"
 #include "util/utils.h"
@@ -102,6 +104,29 @@ int main(int argc, char * argv[])
     resultsDB.sizeNames() << " names from " <<
     (resultsDB.readFromTree() ? "the result directories" :
       "the all-names file") << " in " << timerNames.str(3) << "\n";
+
+  // The result names with EBL numbers, checked against the EBL file.
+  NameCheck nameCheck;
+  Timer timerCheck;
+  timerCheck.start();
+  nameCheck.run(resultsDB, playerDB);
+  timerCheck.stop();
+  cout << "Checked the result names against their EBL numbers in " <<
+    timerCheck.str(3) << ":\n" << nameCheck.summary();
+  if (options.fileNameCheck.setFlag &&
+      ! nameCheck.write(options.fileNameCheck.name))
+    cout << "Cannot write " << options.fileNameCheck.name << "\n";
+
+  // The EBL numbers that are not in the EBL file, as blocks for it.
+  NewPlayers newPlayers;
+  newPlayers.run(resultsDB, playerDB, countries);
+  cout << newPlayers.summary();
+  if (options.fileNewPlayers.setFlag &&
+      ! newPlayers.writePlayers(options.fileNewPlayers.name))
+    cout << "Cannot write " << options.fileNewPlayers.name << "\n";
+  if (options.fileNewTeams.setFlag &&
+      ! newPlayers.writeTeams(options.fileNewTeams.name))
+    cout << "Cannot write " << options.fileNewTeams.name << "\n";
 
   TagCodes clubs;
   CountryTask cfiles;

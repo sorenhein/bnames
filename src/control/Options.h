@@ -42,6 +42,12 @@ struct Options
 
   FileOption fileAllNames; // All names.txt under dirResults in one file
 
+  FileOption fileNameCheck; // Report of result names vs EBL numbers
+
+  FileOption fileNewPlayers; // Unknown EBL numbers as ebl.txt blocks
+
+  FileOption fileNewTeams; // The teams of those, with all their players
+
   FileOption tournamentGrep;
 
   bool writeFlag; // -w, --write

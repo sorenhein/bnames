@@ -63,12 +63,19 @@ PlayerDB::PlayerDB()
 void PlayerDB::reset()
 {
   players.clear();
+  preferred.clear();
 }
 
 
 size_t PlayerDB::size() const
 {
   return players.size();
+}
+
+
+const unordered_map<unsigned, Player>& PlayerDB::list() const
+{
+  return players;
 }
 
 
@@ -83,6 +90,28 @@ bool PlayerDB::setName(
     return false;
   }
   return true;
+}
+
+
+const Player * PlayerDB::find(
+  const unsigned ebl,
+  bool& old) const
+{
+  old = false;
+  auto it = players.find(ebl);
+  if (it != players.end())
+    return &it->second;
+
+  const auto pit = preferred.find(ebl);
+  if (pit == preferred.end())
+    return nullptr;
+
+  it = players.find(pit->second);
+  if (it == players.end())
+    return nullptr;
+
+  old = true;
+  return &it->second;
 }
 
 
@@ -306,6 +335,7 @@ bool PlayerDB::applyPreferred(
   }
 
   it->second.eblDeprecated.push_back(eblOld);
+  preferred[eblOld] = eblNew;
   return true;
 }
 

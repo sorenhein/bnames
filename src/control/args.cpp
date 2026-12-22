@@ -177,6 +177,12 @@ static bool readParameters(
       [&options](const string& v) { options.dirResults = {true, v}; }},
     {"FILE_ALL_NAMES",
       [&options](const string& v) { options.fileAllNames = {true, v}; }},
+    {"FILE_NAME_CHECK",
+      [&options](const string& v) { options.fileNameCheck = {true, v}; }},
+    {"FILE_NEW_PLAYERS",
+      [&options](const string& v) { options.fileNewPlayers = {true, v}; }},
+    {"FILE_NEW_TEAMS",
+      [&options](const string& v) { options.fileNewTeams = {true, v}; }},
     {"TOURNAMENT_GREP",
       [&options](const string& v) { options.tournamentGrep = {true, v}; }},
   };
@@ -233,6 +239,9 @@ static void setDefaults(Options& options)
   options.fileOrganizations = {false, ""};
   options.dirResults = {false, ""};
   options.fileAllNames = {false, ""};
+  options.fileNameCheck = {false, ""};
+  options.fileNewPlayers = {false, ""};
+  options.fileNewTeams = {false, ""};
   options.tournamentGrep = {false, ""};
 
   options.writeFlag = false;

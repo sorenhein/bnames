@@ -61,6 +61,9 @@ class PlayerDB
 
     unordered_map<unsigned, Player> players;
 
+    // Old EBL numbers to the ones that replaced them (EBL_PREFERRED).
+    unordered_map<unsigned, unsigned> preferred;
+
     // Country table (code, dir, display), set while reading.
     const TagCodes * countries = nullptr;
 
@@ -131,6 +134,15 @@ class PlayerDB
     void reset();
 
     size_t size() const;
+
+    // All players by EBL number.
+    const unordered_map<unsigned, Player>& list() const;
+
+    // The player with this EBL number, or with a number that replaced
+    // it, in which case old is set.  nullptr if neither.
+    const Player * find(
+      const unsigned ebl,
+      bool& old) const;
 
     bool readEBL(
       const Options& options,

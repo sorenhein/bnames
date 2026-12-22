@@ -28,11 +28,16 @@ tournamentdb/YearDates.cpp      \
                                 \
 results/ResultsDB.cpp           \
                                 \
+match/NameMatch.cpp             \
+match/NameCheck.cpp             \
+match/NewPlayers.cpp            \
+                                \
 tags/TagCodes.cpp               \
                                 \
 util/Counter.cpp                \
 util/Date.cpp                   \
 util/DateRange.cpp              \
+util/EditDistance.cpp           \
 util/FileErrors.cpp             \
 util/Fold.cpp                   \
 util/TagLines.cpp               \

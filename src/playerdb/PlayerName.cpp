@@ -25,10 +25,11 @@ namespace
     "Jr.", "Sr.", "II", "III", "IV"
   };
 
-  // Single letters that are given names, not initials (U Peng LAI).
+  // Single letters that are given names, not initials: U Peng LAI,
+  // and the Faroese a (of) in Roi A Rogvu JOENSEN.
   const unordered_set<string_view> LETTER_NAMES =
   {
-    "U"
+    "A", "U"
   };
 
   // Surname words that are particles unless they are the last one.
