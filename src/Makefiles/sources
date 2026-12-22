@@ -9,6 +9,7 @@ files/CountryFiles.cpp          \
 stats/Timer.cpp                 \
 stats/Timers.cpp                \
                                 \
+playerdb/Player.cpp             \
 playerdb/PlayerDB.cpp           \
 playerdb/PlayerName.cpp         \
 playerdb/WBFNumber.cpp          \

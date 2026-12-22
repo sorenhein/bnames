@@ -1,0 +1,306 @@
+/*
+   Part of Bnames.
+
+   Copyright (C) 2026 by Soren Hein.
+
+   See LICENSE and README.
+*/
+
+#include "Player.h"
+
+#include "../tags/TagCodes.h"
+#include "../util/FileErrors.h"
+#include "../util/TagLines.h"
+#include "../util/utils.h"
+
+
+const unordered_map<string_view, Player::TagParser> Player::tagParsers =
+{
+  {"NAME", &Player::parseName},
+  {"COUNTRY", &Player::parseCountry},
+  {"COUNTRY_DEPRECATED", &Player::parseCountryOld},
+  {"EBL", &Player::parseEBL},
+  {"WBF", &Player::parseWBF},
+  {"WBF_DEPRECATED", &Player::parseWBFOld},
+  {"GENDER", &Player::parseGender},
+  {"BIRTH_EXACT", &Player::parseBirth},
+  {"DEATH_EXACT", &Player::parseDeath},
+  {"TOURNAMENT", &Player::parseTournament}
+};
+
+
+const TagRules& Player::rules()
+{
+  static const TagRules rules = []()
+  {
+    TagRules r;
+    r.what = "player";
+    for (const auto& [tag, parser]: Player::tagParsers)
+      r.known.insert(tag);
+    r.repeatable = {"COUNTRY_DEPRECATED", "TOURNAMENT"};
+    r.mandatory = {"NAME", "COUNTRY", "EBL", "GENDER"};
+    return r;
+  }();
+  return rules;
+}
+
+
+bool Player::countryCode(
+  const TagLine& tl,
+  const Context& ctx,
+  string& code) const
+{
+  // Countries are written by display name (or alias) and stored as
+  // their code.
+  code = ctx.countries.codeInFields({"display", "aliases"},
+    string(tl.value));
+  if (code.empty())
+  {
+    ctx.errors.report(tl.lineNo, "Unknown country", tl.text);
+    return false;
+  }
+  return true;
+}
+
+
+bool Player::setWBF(
+  const TagLine& tl,
+  const Context& ctx,
+  WBFNumber& wbf) const
+{
+  string error;
+  if (! wbf.set(tl.value, ctx.countries, error))
+  {
+    ctx.errors.report(tl.lineNo, error, tl.text);
+    return false;
+  }
+  return true;
+}
+
+
+bool Player::parseName(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  string error;
+  if (! playerName.parse(tl.value, error))
+  {
+    ctx.errors.report(tl.lineNo, error, tl.text);
+    return false;
+  }
+  return true;
+}
+
+
+bool Player::parseCountry(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  return Player::countryCode(tl, ctx, playerCountry);
+}
+
+
+bool Player::parseCountryOld(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  string code;
+  if (! Player::countryCode(tl, ctx, code))
+    return false;
+  playerCountriesOld.push_back(move(code));
+  return true;
+}
+
+
+bool Player::parseEBL(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  if (! parseUnsigned(tl.value, playerEBL))
+  {
+    ctx.errors.report(tl.lineNo, "Bad EBL number", tl.text);
+    return false;
+  }
+  return true;
+}
+
+
+bool Player::parseWBF(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  return Player::setWBF(tl, ctx, playerWBF);
+}
+
+
+bool Player::parseWBFOld(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  return Player::setWBF(tl, ctx, playerWBFOld);
+}
+
+
+bool Player::parseGender(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  if (! playerGender.set(tl.value))
+  {
+    ctx.errors.report(tl.lineNo, "Bad gender", tl.text);
+    return false;
+  }
+  return true;
+}
+
+
+bool Player::parseBirth(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  if (! parseYear(tl.value, playerBirth))
+  {
+    ctx.errors.report(tl.lineNo, "Bad birth year", tl.text);
+    return false;
+  }
+  return true;
+}
+
+
+bool Player::parseDeath(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  if (! parseYear(tl.value, playerDeath))
+  {
+    ctx.errors.report(tl.lineNo, "Bad death year", tl.text);
+    return false;
+  }
+  return true;
+}
+
+
+bool Player::parseTournament(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  // Format: id|year|partner.  Only the year is kept, as the
+  // range of active years.
+  const size_t p1 = tl.value.find('|');
+  const size_t p2 = (p1 == string_view::npos ?
+    string_view::npos : tl.value.find('|', p1 + 1));
+
+  unsigned year;
+  if (p2 == string_view::npos ||
+      ! parseYear(tl.value.substr(p1 + 1, p2 - p1 - 1), year))
+  {
+    ctx.errors.report(tl.lineNo, "Bad tournament", tl.text);
+    return false;
+  }
+
+  if (playerActiveFrom == 0 || year < playerActiveFrom)
+    playerActiveFrom = year;
+  if (year > playerActiveTo)
+    playerActiveTo = year;
+  return true;
+}
+
+
+bool Player::read(
+  const vector<string_view>& lines,
+  const size_t firstLineNo,
+  const TagCodes& countries,
+  FileErrors& errors)
+{
+  vector<TagLine> tagLines;
+  bool ok = readTags(lines, 0, lines.size(), firstLineNo,
+    Player::rules(), errors, tagLines);
+
+  const Context ctx{countries, errors};
+  for (const auto& tl: tagLines)
+  {
+    const auto it = tagParsers.find(tl.tag);
+    if (! (this->*(it->second))(tl, ctx))
+      ok = false;
+  }
+
+  return ok;
+}
+
+
+void Player::addOldEBL(const unsigned ebl)
+{
+  playerEBLOld.push_back(ebl);
+}
+
+
+unsigned Player::ebl() const
+{
+  return playerEBL;
+}
+
+
+const PlayerName& Player::name() const
+{
+  return playerName;
+}
+
+
+const string& Player::country() const
+{
+  return playerCountry;
+}
+
+
+const PlayerGender& Player::gender() const
+{
+  return playerGender;
+}
+
+
+const vector<string>& Player::countriesOld() const
+{
+  return playerCountriesOld;
+}
+
+
+const WBFNumber& Player::wbf() const
+{
+  return playerWBF;
+}
+
+
+const WBFNumber& Player::wbfOld() const
+{
+  return playerWBFOld;
+}
+
+
+unsigned Player::birth() const
+{
+  return playerBirth;
+}
+
+
+unsigned Player::death() const
+{
+  return playerDeath;
+}
+
+
+unsigned Player::activeFrom() const
+{
+  return playerActiveFrom;
+}
+
+
+unsigned Player::activeTo() const
+{
+  return playerActiveTo;
+}
+
+
+const vector<unsigned>& Player::eblOld() const
+{
+  return playerEBLOld;
+}

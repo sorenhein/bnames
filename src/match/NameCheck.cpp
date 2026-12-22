@@ -23,37 +23,6 @@ namespace
   {
     "exact", "compatible", "fuzzy", "mismatch", "not in the EBL file"
   };
-
-
-  // The best fit among the player's current and older names.
-  NameMatch bestMatch(
-    const Player& player,
-    const string& name,
-    string& eblName)
-  {
-    NameMatch best = compareNames(player.name, name);
-    eblName = player.name.str();
-
-    auto tryName = [&](const PlayerName& pn, const string& note)
-    {
-      if (pn.str().empty() || best.grade == MatchGrade::EXACT)
-        return;
-
-      NameMatch m = compareNames(pn, name);
-      if (m.grade < best.grade)
-      {
-        m.notes.insert(m.notes.begin(), note);
-        best = move(m);
-        eblName = pn.str();
-      }
-    };
-
-    tryName(player.namePreferred, "preferred name");
-    for (const auto& pn: player.namesDeprecated)
-      tryName(pn, "older name");
-
-    return best;
-  }
 }
 
 
@@ -100,10 +69,11 @@ void NameCheck::run(
       if (player)
       {
         entry.found = true;
-        entry.match = bestMatch(*player, rn.name, entry.eblName);
+        entry.eblName = player->name().str();
+        entry.match = compareNames(player->name(), rn.name);
         if (entry.old)
           entry.match.notes.insert(entry.match.notes.begin(),
-            "replaced by EBL " + to_string(player->ebl));
+            "replaced by EBL " + to_string(player->ebl()));
       }
 
       index.emplace(key, entries.size());

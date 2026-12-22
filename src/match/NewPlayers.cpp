@@ -263,12 +263,12 @@ void NewPlayers::run(
   unordered_map<string, GenderCount> genderOfName;
   for (const auto& [ebl, player]: playerDB.list())
   {
-    const string key = firstGivenKey(player.name);
+    const string key = firstGivenKey(player.name());
     if (key.empty())
       continue;
-    if (player.gender.isMale())
+    if (player.gender().isMale())
       genderOfName[key].male++;
-    else if (player.gender.isFemale())
+    else if (player.gender().isFemale())
       genderOfName[key].female++;
   }
 
@@ -384,7 +384,7 @@ void NewPlayers::run(
       bool old;
       const Player * player = playerDB.find(ebl, old);
       if (player)
-        member.country = countries.lookup(player->country, "display");
+        member.country = countries.lookup(player->country(), "display");
     }
   }
 }
