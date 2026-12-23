@@ -9,6 +9,8 @@
 #pragma once
 
 #include <map>
+#include <unordered_map>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -17,6 +19,8 @@ using namespace std;
 class ResultsDB;
 class PlayerDB;
 class TagCodes;
+class PlayerName;
+class TeamCountries;
 
 
 // The EBL numbers in the scraped results that are not in the EBL file,
@@ -73,6 +77,32 @@ class NewPlayers
     size_t numGenders[3] = {};        // M, F, ?
 
     static string reorderName(const string& name);
+
+    // First given-name key -> how many men and women have it.
+    using GenderOfName = unordered_map<string, pair<unsigned, unsigned>>;
+
+    void collectCandidates(
+      const ResultsDB& resultsDB,
+      const PlayerDB& playerDB);
+
+    void chooseName(
+      Candidate& cand,
+      PlayerName& pn);
+
+    void chooseCountry(
+      Candidate& cand,
+      const TeamCountries& teamCountries,
+      const TagCodes& countries);
+
+    void guessGender(
+      Candidate& cand,
+      const PlayerName& pn,
+      const GenderOfName& genderOfName);
+
+    void listTeamMembers(
+      const ResultsDB& resultsDB,
+      const PlayerDB& playerDB,
+      const TagCodes& countries);
 
 
   public:

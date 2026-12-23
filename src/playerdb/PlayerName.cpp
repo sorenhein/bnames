@@ -250,6 +250,113 @@ namespace
     }
     return true;
   }
+
+  bool hasExtraSpace(const string_view s)
+  {
+    return ! s.empty() && (s.front() == ' ' || s.back() == ' ' ||
+      s.find("  ") != string_view::npos);
+  }
+
+
+  // The words of a bracket group as alternative names.  Words in
+  // capitals are surnames if capsSurname, otherwise given names.
+  bool addAlternatives(
+    const string_view group,
+    const bool capsSurname,
+    vector<NamePart>& alternatives,
+    string& error)
+  {
+    vector<string_view> words;
+    splitWords(group, words);
+    for (const auto& w: words)
+    {
+      string err;
+      const Shape shape = wordShape(w, err);
+      const NameRole role =
+        (capsSurname && shape == Shape::CAPITALS ? NameRole::SURNAME :
+         shape == Shape::INITIAL ? NameRole::INITIAL : NameRole::GIVEN);
+
+      NamePart part;
+      if (! makePart(w, role, part, error))
+        return false;
+      alternatives.push_back(move(part));
+    }
+    return true;
+  }
+
+
+  // Moves the title words at the front of words into title, leaving at
+  // least keep words.
+  void takeTitles(
+    vector<string_view>& words,
+    const size_t keep,
+    PlayerTitle& title)
+  {
+    size_t t = 0;
+    while (t + keep < words.size() && title.add(words[t]))
+      t++;
+    words.erase(words.begin(), words.begin() + static_cast<long>(t));
+  }
+
+
+  // The given names: "-" alone (unknown), or capitalized words, the
+  // letter names and initials.  capsError names the problem of a word
+  // in capitals.
+  bool addGivenNames(
+    const vector<string_view>& words,
+    const string& capsError,
+    vector<NamePart>& parts,
+    string& error)
+  {
+    if (words.size() == 1 && words[0] == "-")
+      return true;
+
+    for (const auto& w: words)
+    {
+      if (w == "-")
+      {
+        error = "'-' not alone before the surname";
+        return false;
+      }
+
+      string err;
+      const Shape shape = wordShape(w, err);
+      NameRole role;
+      if (shape == Shape::CAPITALIZED ||
+          (shape == Shape::LETTER && LETTER_NAMES.count(w)))
+        role = NameRole::GIVEN;
+      else if (shape == Shape::INITIAL)
+        role = NameRole::INITIAL;
+      else
+      {
+        error = (! err.empty() ? err + " in " + quoted(w) :
+          shape == Shape::LETTER ? "Initial without a dot " + quoted(w) :
+          shape == Shape::CAPITALS ? capsError + " " + quoted(w) :
+          "Bad given name " + quoted(w));
+        return false;
+      }
+
+      NamePart part;
+      if (! makePart(w, role, part, error))
+        return false;
+      parts.push_back(move(part));
+    }
+    return true;
+  }
+
+
+  // True for McKinney, MacLeod, DuPree.
+  bool isPrefixedSurname(const string_view w)
+  {
+    for (const auto& pre: SURNAME_PREFIXES)
+    {
+      string err;
+      if (w.size() > pre.size() + 1 && w.substr(0, pre.size()) == pre &&
+          wordShape(w.substr(pre.size()), err) == Shape::CAPITALIZED)
+        return true;
+    }
+    return false;
+  }
 }
 
 
@@ -264,8 +371,7 @@ bool PlayerName::parse(
     error = "Empty name";
     return false;
   }
-  if (s.front() == ' ' || s.back() == ' ' ||
-      s.find("  ") != string_view::npos)
+  if (hasExtraSpace(s))
   {
     error = "Extra space";
     return false;
@@ -284,20 +390,8 @@ bool PlayerName::parse(
   {
     if (! isDigits(groups[g]))
     {
-      vector<string_view> altWords;
-      splitWords(groups[g], altWords);
-      for (const auto& w: altWords)
-      {
-        string err;
-        const Shape shape = wordShape(w, err);
-        const NameRole role = (shape == Shape::CAPITALS ? NameRole::SURNAME :
-          shape == Shape::INITIAL ? NameRole::INITIAL : NameRole::GIVEN);
-
-        NamePart part;
-        if (! makePart(w, role, part, error))
-          return false;
-        pn.alternatives.push_back(move(part));
-      }
+      if (! addAlternatives(groups[g], true, pn.alternatives, error))
+        return false;
     }
     else if (g + 1 != groups.size() || ! groupLast ||
         ! parseUnsignedInRange(groups[g], 1, 99, pn.homonym))
@@ -319,11 +413,7 @@ bool PlayerName::parse(
     }
   }
 
-  // Title words before the given names, leaving at least one word.
-  size_t t = 0;
-  while (t + 1 < words.size() && pn.title.add(words[t]))
-    t++;
-  words.erase(words.begin(), words.begin() + static_cast<long>(t));
+  takeTitles(words, 1, pn.title);
 
   vector<Shape> shapes(words.size());
   for (size_t i = 0; i < words.size(); i++)
@@ -360,46 +450,17 @@ bool PlayerName::parse(
     error = "No surname in capitals at the end";
     return false;
   }
-
-  // The given names: "-" alone, or capitalized words and initials.
   if (j == 0)
   {
     error = "No given name (use '- SURNAME' if unknown)";
     return false;
   }
 
-  if (! (j == 1 && words[0] == "-"))
-  {
-    for (size_t i = 0; i < j; i++)
-    {
-      NameRole role;
-      if (words[i] == "-")
-      {
-        error = "'-' not alone before the surname";
-        return false;
-      }
-      else if (shapes[i] == Shape::CAPITALIZED ||
-          (shapes[i] == Shape::LETTER && LETTER_NAMES.count(words[i])))
-        role = NameRole::GIVEN;
-      else if (shapes[i] == Shape::INITIAL)
-        role = NameRole::INITIAL;
-      else if (shapes[i] == Shape::LETTER)
-      {
-        error = "Initial without a dot " + quoted(words[i]);
-        return false;
-      }
-      else
-      {
-        error = "Capitals before the given names end " + quoted(words[i]);
-        return false;
-      }
-
-      NamePart part;
-      if (! makePart(words[i], role, part, error))
-        return false;
-      pn.parts.push_back(move(part));
-    }
-  }
+  const vector<string_view> given(words.begin(),
+    words.begin() + static_cast<long>(j));
+  if (! addGivenNames(given, "Capitals before the given names end",
+      pn.parts, error))
+    return false;
 
   for (size_t i = j; i < words.size(); i++)
   {
@@ -426,14 +487,11 @@ bool PlayerName::parseSplit(
 {
   *this = PlayerName();
 
-  for (const string_view s: {given, surname, title})
+  if (hasExtraSpace(given) || hasExtraSpace(surname) ||
+      hasExtraSpace(title))
   {
-    if (! s.empty() && (s.front() == ' ' || s.back() == ' ' ||
-        s.find("  ") != string_view::npos))
-    {
-      error = "Extra space";
-      return false;
-    }
+    error = "Extra space";
+    return false;
   }
 
   PlayerName pn;
@@ -457,32 +515,17 @@ bool PlayerName::parseSplit(
     return false;
 
   for (const auto& g: groups)
-  {
-    vector<string_view> altWords;
-    splitWords(g, altWords);
-    for (const auto& w: altWords)
-    {
-      string err;
-      const Shape shape = wordShape(w, err);
-      NamePart part;
-      if (! makePart(w, shape == Shape::INITIAL ? NameRole::INITIAL :
-          NameRole::GIVEN, part, error))
-        return false;
-      pn.alternatives.push_back(move(part));
-    }
-  }
+    if (! addAlternatives(g, false, pn.alternatives, error))
+      return false;
 
   // Titles first, particles last (Dr. Antje-Elisabeth von).
-  size_t t = 0;
-  while (t < gwords.size() && pn.title.add(gwords[t]))
-    t++;
-  gwords.erase(gwords.begin(), gwords.begin() + static_cast<long>(t));
+  takeTitles(gwords, 0, pn.title);
 
-  vector<string_view> swords;
   size_t p = gwords.size();
   while (p > 0 && isLowerParticle(gwords[p-1]))
     p--;
-  swords.assign(gwords.begin() + static_cast<long>(p), gwords.end());
+  vector<string_view> swords(gwords.begin() + static_cast<long>(p),
+    gwords.end());
   gwords.resize(p);
 
   vector<string_view> rest;
@@ -492,41 +535,13 @@ bool PlayerName::parseSplit(
   if (swords.size() >= 2 && pn.dynast.set(swords.back()))
     swords.pop_back();
 
-  if (gwords.empty() || (gwords.size() == 1 && gwords[0] == "-"))
+  if (gwords.empty())
   {
-    if (gwords.empty())
-    {
-      error = "No given name";
-      return false;
-    }
+    error = "No given name";
+    return false;
   }
-  else
-  {
-    for (const auto& w: gwords)
-    {
-      string err;
-      const Shape shape = wordShape(w, err);
-      NameRole role;
-      if (shape == Shape::CAPITALIZED ||
-          (shape == Shape::LETTER && LETTER_NAMES.count(w)))
-        role = NameRole::GIVEN;
-      else if (shape == Shape::INITIAL)
-        role = NameRole::INITIAL;
-      else
-      {
-        error = (! err.empty() ? err + " in " + quoted(w) :
-          shape == Shape::LETTER ? "Initial without a dot " + quoted(w) :
-          shape == Shape::CAPITALS ? "Given name in capitals " + quoted(w) :
-          "Bad given name " + quoted(w));
-        return false;
-      }
-
-      NamePart part;
-      if (! makePart(w, role, part, error))
-        return false;
-      pn.parts.push_back(move(part));
-    }
-  }
+  if (! addGivenNames(gwords, "Given name in capitals", pn.parts, error))
+    return false;
 
   if (swords.empty())
   {
@@ -537,26 +552,15 @@ bool PlayerName::parseSplit(
   for (size_t i = 0; i < swords.size(); i++)
   {
     const string_view w = swords[i];
-    const bool last = (i + 1 == swords.size());
     string err;
-    const Shape shape = (isLowerParticle(w) ? Shape::LETTER :
-      wordShape(w, err));
-
-    bool prefixed = false;
-    for (const auto& pre: SURNAME_PREFIXES)
-    {
-      string e;
-      if (w.size() > pre.size() + 1 && w.substr(0, pre.size()) == pre &&
-          wordShape(w.substr(pre.size()), e) == Shape::CAPITALIZED)
-        prefixed = true;
-    }
+    const bool lower = isLowerParticle(w);
+    const Shape shape = (lower ? Shape::LETTER : wordShape(w, err));
 
     bool particle;
-    if (isLowerParticle(w) || (shape == Shape::CAPITALS &&
-        PARTICLES.count(w)))
+    if (lower || (shape == Shape::CAPITALS && PARTICLES.count(w)))
       particle = true;
     else if (shape == Shape::CAPITALIZED || shape == Shape::CAPITALS ||
-        prefixed)
+        isPrefixedSurname(w))
       particle = false;
     else
     {
@@ -565,7 +569,7 @@ bool PlayerName::parseSplit(
       return false;
     }
 
-    if (particle && last)
+    if (particle && i + 1 == swords.size())
     {
       error = "Surname ends on a particle " + quoted(w);
       return false;

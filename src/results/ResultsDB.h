@@ -44,6 +44,9 @@ struct ResultName
   string team;                        // As written, may be empty
 
   string str() const;                 // As in FILE_ALL_NAMES
+
+  // The EBL number, if the code is EBL and the number is one.
+  bool ebl(unsigned& value) const;
 };
 
 

@@ -122,6 +122,22 @@ class NationalDB
       const string_view line);
 
 
+    // Each field known, and the files they refer to read.
+    bool checkFields(
+      const vector<FieldSpec>& specs,
+      const CountryFields& fields,
+      const string& dir,
+      FileErrors& ferr);
+
+    // False if the file cannot be read.
+    bool readPlayers(
+      const string& fname,
+      const vector<FieldSpec>& specs);
+
+    // The strength measures on common scales.
+    void rankAll(const vector<FieldSpec>& specs);
+
+
   public:
 
     // The fields that players.txt may have.

@@ -17,6 +17,7 @@
 #include "../playerdb/PlayerDB.h"
 #include "../results/ResultsDB.h"
 #include "../util/utils.h"
+#include "../util/Report.h"
 
 
 namespace
@@ -41,17 +42,12 @@ namespace
 }
 
 
-void SearchCheck::run(
+void SearchCheck::collect(
   const ResultsDB& resultsDB,
   const PlayerDB& playerDB,
-  const PlayerIndex& index,
   const TagCodes& countries)
 {
-  entries.clear();
-  lookup.clear();
-
-  const NameSearch search(index);
-  unordered_map<string, string> teamCountries;
+  const TeamCountries teamCountries(countries);
 
   for (const auto& node: resultsDB.list())
   {
@@ -60,7 +56,7 @@ void SearchCheck::run(
     for (const auto& rn: node.names)
     {
       unsigned ebl;
-      if (rn.code != "EBL" || ! parseUnsigned(rn.number, ebl))
+      if (! rn.ebl(ebl))
         continue;
 
       bool old;
@@ -68,14 +64,10 @@ void SearchCheck::run(
       if (! truth)
         continue;
 
-      auto tit = teamCountries.find(rn.team);
-      if (tit == teamCountries.end())
-        tit = teamCountries.emplace(rn.team,
-          rn.team.empty() ? "" : teamCountryCode(rn.team, countries)).first;
-
+      const string& country = teamCountries.code(rn.team);
       const bool women = isWomensEvent(node.tournament, rn.team);
-      const auto key = make_tuple(truth->ebl(), rn.name, tit->second,
-        year, women);
+      const auto key = make_tuple(truth->ebl(), rn.name, country, year,
+        women);
 
       auto it = lookup.find(key);
       if (it != lookup.end())
@@ -86,7 +78,7 @@ void SearchCheck::run(
 
       Entry entry;
       entry.ebl = truth->ebl();
-      entry.query = {rn.name, tit->second, year, women};
+      entry.query = {rn.name, country, year, women};
       entry.count = 1;
       entry.where = node.header();
       entry.truthName = truth->name().str();
@@ -96,52 +88,48 @@ void SearchCheck::run(
       entries.push_back(move(entry));
     }
   }
+}
 
-  // The searches, each distinct query once.
-  map<tuple<string, string, unsigned, bool>, SearchResult> cache;
-  for (auto& entry: entries)
+
+SearchCheck::Verdict SearchCheck::judge(
+  const Entry& entry,
+  const PlayerIndex& index)
+{
+  const auto& hits = entry.result.hits;
+  auto isTruth = [&](const SearchHit& h)
   {
-    const auto qkey = make_tuple(entry.query.name, entry.query.country,
-      entry.query.year, entry.query.women);
-    auto cit = cache.find(qkey);
-    if (cit == cache.end())
-      cit = cache.emplace(qkey, search.find(entry.query)).first;
-    entry.result = cit->second;
+    return index.player(h.id).ebl() == entry.ebl;
+  };
 
-    const auto& hits = entry.result.hits;
-    auto isTruth = [&](const SearchHit& h)
-    {
-      return index.player(h.id).ebl() == entry.ebl;
-    };
-
-    switch (entry.result.outcome)
-    {
-      case SearchOutcome::NONE:
-        entry.verdict = Verdict::NONE;
-        break;
-      case SearchOutcome::UNIQUE:
-        entry.verdict = isTruth(hits[0]) ? Verdict::RIGHT : Verdict::WRONG;
-        break;
-      default:
-      {
-        // Homonyms are players with the same NAME but for the (n).
-        const string base = withoutHomonym(entry.truthName);
-        bool among = false, onlyHomonyms = true;
-        for (const auto& h: hits)
-        {
-          if (h.score >= hits[0].score + NameSearch::MARGIN)
-            break;
-          if (isTruth(h))
-            among = true;
-          else if (withoutHomonym(index.player(h.id).name().str()) != base)
-            onlyHomonyms = false;
-        }
-        entry.verdict = ! among ? Verdict::TIED_WRONG :
-          onlyHomonyms ? Verdict::TIED_HOMONYM : Verdict::TIED;
-      }
-    }
+  switch (entry.result.outcome)
+  {
+    case SearchOutcome::NONE:
+      return Verdict::NONE;
+    case SearchOutcome::UNIQUE:
+      return isTruth(hits[0]) ? Verdict::RIGHT : Verdict::WRONG;
+    default:
+      break;
   }
 
+  // Homonyms are players with the same NAME but for the (n).
+  const string base = withoutHomonym(entry.truthName);
+  bool among = false, onlyHomonyms = true;
+  for (const auto& h: hits)
+  {
+    if (h.score >= hits[0].score + NameSearch::MARGIN)
+      break;
+    if (isTruth(h))
+      among = true;
+    else if (withoutHomonym(index.player(h.id).name().str()) != base)
+      onlyHomonyms = false;
+  }
+  return ! among ? Verdict::TIED_WRONG :
+    onlyHomonyms ? Verdict::TIED_HOMONYM : Verdict::TIED;
+}
+
+
+void SearchCheck::tally()
+{
   fill(begin(numPairs), end(numPairs), 0);
   fill(begin(numTimes), end(numTimes), 0);
   numCandidates = numFuzzy = numGivenOnly = 0;
@@ -156,6 +144,34 @@ void SearchCheck::run(
     if (entry.result.givenOnly)
       numGivenOnly++;
   }
+}
+
+
+void SearchCheck::run(
+  const ResultsDB& resultsDB,
+  const PlayerDB& playerDB,
+  const PlayerIndex& index,
+  const TagCodes& countries)
+{
+  entries.clear();
+  lookup.clear();
+  SearchCheck::collect(resultsDB, playerDB, countries);
+
+  // The searches, each distinct query once.
+  const NameSearch search(index);
+  map<tuple<string, string, unsigned, bool>, SearchResult> cache;
+  for (auto& entry: entries)
+  {
+    const auto qkey = make_tuple(entry.query.name, entry.query.country,
+      entry.query.year, entry.query.women);
+    auto cit = cache.find(qkey);
+    if (cit == cache.end())
+      cit = cache.emplace(qkey, search.find(entry.query)).first;
+    entry.result = cit->second;
+    entry.verdict = SearchCheck::judge(entry, index);
+  }
+
+  SearchCheck::tally();
 }
 
 
@@ -192,7 +208,7 @@ void SearchCheck::writeSection(
     return a->count != b->count ? a->count > b->count : a->ebl < b->ebl;
   });
 
-  out << "\n## " << heading << " (" << list.size() << ")\n";
+  writeReportSection(out, heading, list.size());
   for (const Entry * e: list)
   {
     out << e->ebl << " | " << e->query.name << " | " <<
@@ -220,11 +236,11 @@ bool SearchCheck::write(
   if (! out)
     return false;
 
-  out << "# Result names with an EBL number, searched without it.\n";
-  out << "# Made by names, and rewritten on each run.\n";
-  out << "# Each line: EBL number | name in the results | " <<
-    "country year (W for women) | right player (grade) | " <<
-    "hits [score country grade] | times | first place\n";
+  writeReportHead(out, "Result names with an EBL number, searched "
+    "without it.",
+    "Each line: EBL number | name in the results | country year (W for "
+    "women) | right player (grade) | hits [score country grade] | "
+    "times | first place");
   out << "\n" << SearchCheck::summary();
 
   writeSection(out, index, "Wrong", Verdict::WRONG);

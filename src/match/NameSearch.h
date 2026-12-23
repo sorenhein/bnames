@@ -87,6 +87,21 @@ class NameSearch
       const Player& player,
       const NameMatch& match) const;
 
+    struct State;
+
+    // Grades the players not graded before and keeps the hits.
+    void grade(
+      State& st,
+      const vector<PlayerIndex::Id>& ids) const;
+
+    // The three rounds (see above).
+    void exactSurnames(State& st) const;
+    void closeSurnames(State& st) const;
+    void givenNames(State& st) const;
+
+    // Sorts and cuts the hits, and sets the outcome.
+    static void finish(SearchResult& result);
+
     // Adds the players of the surname keys within allowedEdits of key,
     // found by letter counts first.  False if there are none.
     bool nearSurnames(

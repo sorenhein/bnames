@@ -15,6 +15,7 @@
 #include "../playerdb/PlayerDB.h"
 #include "../results/ResultsDB.h"
 #include "../util/utils.h"
+#include "../util/Report.h"
 
 
 namespace
@@ -44,11 +45,8 @@ void NameCheck::run(
   {
     for (const auto& rn: node.names)
     {
-      if (rn.code != "EBL")
-        continue;
-
       unsigned ebl;
-      if (! parseUnsigned(rn.number, ebl))
+      if (! rn.ebl(ebl))
         continue;
 
       const auto key = make_pair(ebl, rn.name);
@@ -121,7 +119,7 @@ void NameCheck::writeSection(
     return a->ebl != b->ebl ? a->ebl < b->ebl : a->name < b->name;
   });
 
-  out << "\n## " << heading << " (" << list.size() << ")\n";
+  writeReportSection(out, heading, list.size());
   for (const Entry * e: list)
   {
     out << e->ebl << " | " << e->name << " | " << e->eblName << " | " <<
@@ -138,13 +136,10 @@ bool NameCheck::write(const string& fname) const
   if (! out)
     return false;
 
-  out << "# Names in the scraped results with an EBL number, checked " <<
-    "against the EBL file.\n";
-  out << "# Made by names, and rewritten on each run.\n";
-  out << "# Each line: EBL number | name in the results | " <<
-    "name in the EBL file | how they differ | distance | " <<
-    "initials | times | " <<
-    "first place\n";
+  writeReportHead(out, "Names in the scraped results with an EBL "
+    "number, checked against the EBL file.",
+    "Each line: EBL number | name in the results | name in the EBL "
+    "file | how they differ | distance | initials | times | first place");
   out << "\n" << NameCheck::summary();
 
   writeSection(out, "Not in the EBL file", NUM_ROWS - 1);

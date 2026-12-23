@@ -9,6 +9,7 @@
 #pragma once
 
 #include <string>
+#include <unordered_map>
 
 using namespace std;
 
@@ -22,6 +23,22 @@ class TagCodes;
 string teamCountryCode(
   const string& team,
   const TagCodes& countries);
+
+// The same, remembered per team, as the same teams come up many
+// times.  An empty team has no country.
+class TeamCountries
+{
+  private:
+
+    const TagCodes& countries;
+    mutable unordered_map<string, string> codes;
+
+  public:
+
+    explicit TeamCountries(const TagCodes& countryCodes);
+
+    const string& code(const string& team) const;
+};
 
 // A women's event, by its name or the team's: Venice Cup, U26W, GIRLS.
 bool isWomensEvent(

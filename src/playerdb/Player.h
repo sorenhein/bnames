@@ -91,6 +91,16 @@ class Player
 
     bool parseGender(const TagLine& tl, const Context& ctx);
 
+    // A year from yearText for the setter of PlayerYears, with badYear
+    // as the error if it is not a year.
+    using YearSetter = bool (PlayerYears::*)(const unsigned, string&);
+    bool addYear(
+      const TagLine& tl,
+      const Context& ctx,
+      const string_view yearText,
+      const string& badYear,
+      YearSetter setter);
+
     bool parseBirth(const TagLine& tl, const Context& ctx);
 
     bool parseDeath(const TagLine& tl, const Context& ctx);

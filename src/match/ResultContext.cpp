@@ -73,6 +73,22 @@ namespace
 }
 
 
+TeamCountries::TeamCountries(const TagCodes& countryCodes):
+  countries(countryCodes)
+{
+}
+
+
+const string& TeamCountries::code(const string& team) const
+{
+  auto it = codes.find(team);
+  if (it == codes.end())
+    it = codes.emplace(team,
+      team.empty() ? "" : teamCountryCode(team, countries)).first;
+  return it->second;
+}
+
+
 bool isWomensEvent(
   const string& tournament,
   const string& team)

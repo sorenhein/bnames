@@ -94,6 +94,21 @@ class SearchCheck
     size_t numFuzzy = 0;
     size_t numGivenOnly = 0;
 
+    // The entries, from the result names with a number in the EBL
+    // file.
+    void collect(
+      const ResultsDB& resultsDB,
+      const PlayerDB& playerDB,
+      const TagCodes& countries);
+
+    // The verdict on an entry's search result.
+    static Verdict judge(
+      const Entry& entry,
+      const PlayerIndex& index);
+
+    // The counts for the summary.
+    void tally();
+
     void writeSection(
       ostream& out,
       const PlayerIndex& index,

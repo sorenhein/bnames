@@ -20,17 +20,11 @@
 #include "../tags/TagCodes.h"
 #include "../util/Fold.h"
 #include "../util/utils.h"
+#include "../util/Report.h"
 
 
 namespace
 {
-  struct GenderCount
-  {
-    unsigned male = 0;
-    unsigned female = 0;
-  };
-
-
   // A surname word in the results: capitals and no small letters.
   bool isCapsWord(const string_view w)
   {
@@ -112,24 +106,16 @@ string NewPlayers::reorderName(const string& name)
 }
 
 
-void NewPlayers::run(
+void NewPlayers::collectCandidates(
   const ResultsDB& resultsDB,
-  const PlayerDB& playerDB,
-  const TagCodes& countries)
+  const PlayerDB& playerDB)
 {
-  candidates.clear();
-  teams.clear();
-  numBadNames = numCountries = numTeams = 0;
-  fill(begin(numGenders), end(numGenders), 0);
-
-  // The numbers that are not in the EBL file, with their names, teams
-  // and events.
   for (const auto& node: resultsDB.list())
   {
     for (const auto& rn: node.names)
     {
       unsigned ebl;
-      if (rn.code != "EBL" || ! parseUnsigned(rn.number, ebl))
+      if (! rn.ebl(ebl))
         continue;
 
       bool old;
@@ -145,111 +131,103 @@ void NewPlayers::run(
         cand.women = true;
     }
   }
+}
 
-  // How each first given name is split by gender in the EBL file.
-  unordered_map<string, GenderCount> genderOfName;
-  for (const auto& [ebl, player]: playerDB.list())
+
+void NewPlayers::chooseName(
+  Candidate& cand,
+  PlayerName& pn)
+{
+  // The most frequent name, and the longer one on a tie.
+  string best;
+  unsigned bestCount = 0;
+  for (const auto& [name, count]: cand.names)
   {
-    const string key = firstGivenKey(player.name());
-    if (key.empty())
-      continue;
-    if (player.gender().isMale())
-      genderOfName[key].male++;
-    else if (player.gender().isFemale())
-      genderOfName[key].female++;
+    if (count > bestCount ||
+        (count == bestCount && name.size() > best.size()))
+    {
+      best = name;
+      bestCount = count;
+    }
+  }
+  cand.name = NewPlayers::reorderName(best);
+
+  string error;
+  cand.nameOK = pn.parse(cand.name, error);
+  if (! cand.nameOK)
+    numBadNames++;
+}
+
+
+void NewPlayers::chooseCountry(
+  Candidate& cand,
+  const TeamCountries& teamCountries,
+  const TagCodes& countries)
+{
+  // The most frequent team that is a country, otherwise the most
+  // frequent team as written.
+  string bestCountry, bestTeam;
+  unsigned countryCount = 0, teamCount = 0;
+  for (const auto& [team, count]: cand.teams)
+  {
+    const string& code = teamCountries.code(team);
+    if (! code.empty() && count > countryCount)
+    {
+      bestCountry = countries.lookup(code, "display");
+      countryCount = count;
+    }
+    if (count > teamCount)
+    {
+      bestTeam = team;
+      teamCount = count;
+    }
   }
 
-  map<string, string> teamCountry;    // Team as written -> country
-  auto countryOf = [&](const string& team) -> const string&
+  if (! bestCountry.empty())
   {
-    auto it = teamCountry.find(team);
-    if (it == teamCountry.end())
-      {
-      const string code = teamCountryCode(team, countries);
-      it = teamCountry.emplace(team, code.empty() ? "" :
-        countries.lookup(code, "display")).first;
-    }
-    return it->second;
-  };
-
-  for (auto& [ebl, cand]: candidates)
-  {
-    // The most frequent name, and the longer one on a tie.
-    string best;
-    unsigned bestCount = 0;
-    for (const auto& [name, count]: cand.names)
-    {
-      if (count > bestCount ||
-          (count == bestCount && name.size() > best.size()))
-      {
-        best = name;
-        bestCount = count;
-      }
-    }
-    cand.name = NewPlayers::reorderName(best);
-
-    PlayerName pn;
-    string error;
-    cand.nameOK = pn.parse(cand.name, error);
-    if (! cand.nameOK)
-      numBadNames++;
-
-    // The most frequent team that is a country, otherwise the most
-    // frequent team as written.
-    string bestCountry, bestTeam;
-    unsigned countryCount = 0, teamCount = 0;
-    for (const auto& [team, count]: cand.teams)
-    {
-      const string& c = countryOf(team);
-      if (! c.empty() && count > countryCount)
-      {
-        bestCountry = c;
-        countryCount = count;
-      }
-      if (count > teamCount)
-      {
-        bestTeam = team;
-        teamCount = count;
-      }
-    }
-
-    if (! bestCountry.empty())
-    {
-      cand.country = bestCountry;
-      numCountries++;
-    }
-    else if (! bestTeam.empty())
-    {
-      cand.country = bestTeam;
-      numTeams++;
-      teams[bestTeam];
-    }
-    else
-      cand.country = "?";
-
-    // Gender.
-    if (cand.women)
-      cand.gender = "F";
-    else
-    {
-      cand.gender = "?";
-      if (cand.nameOK)
-      {
-        auto it = genderOfName.find(firstGivenKey(pn));
-        if (it != genderOfName.end())
-        {
-          const GenderCount& gc = it->second;
-          if (gc.male >= 2 && gc.female * 10 <= gc.male)
-            cand.gender = "M";
-          else if (gc.female >= 2 && gc.male * 10 <= gc.female)
-            cand.gender = "F";
-        }
-      }
-    }
-    numGenders[cand.gender == "M" ? 0 : (cand.gender == "F" ? 1 : 2)]++;
+    cand.country = bestCountry;
+    numCountries++;
   }
+  else if (! bestTeam.empty())
+  {
+    cand.country = bestTeam;
+    numTeams++;
+    teams[bestTeam];
+  }
+  else
+    cand.country = "?";
+}
 
-  // All players of the teams that are not countries.
+
+void NewPlayers::guessGender(
+  Candidate& cand,
+  const PlayerName& pn,
+  const GenderOfName& genderOfName)
+{
+  cand.gender = "?";
+  if (cand.women)
+    cand.gender = "F";
+  else if (cand.nameOK)
+  {
+    auto it = genderOfName.find(firstGivenKey(pn));
+    if (it != genderOfName.end())
+    {
+      const auto& [male, female] = it->second;
+      if (male >= 2 && female * 10 <= male)
+        cand.gender = "M";
+      else if (female >= 2 && male * 10 <= female)
+        cand.gender = "F";
+    }
+  }
+  numGenders[cand.gender == "M" ? 0 : (cand.gender == "F" ? 1 : 2)]++;
+}
+
+
+void NewPlayers::listTeamMembers(
+  const ResultsDB& resultsDB,
+  const PlayerDB& playerDB,
+  const TagCodes& countries)
+{
   for (const auto& node: resultsDB.list())
   {
     for (const auto& rn: node.names)
@@ -262,7 +240,7 @@ void NewPlayers::run(
       info.places[node.header()]++;
 
       unsigned ebl;
-      if (rn.code != "EBL" || ! parseUnsigned(rn.number, ebl))
+      if (! rn.ebl(ebl))
         continue;
 
       TeamMember& member = info.members[ebl];
@@ -278,6 +256,47 @@ void NewPlayers::run(
         member.country = countries.lookup(player->country(), "display");
     }
   }
+}
+
+
+void NewPlayers::run(
+  const ResultsDB& resultsDB,
+  const PlayerDB& playerDB,
+  const TagCodes& countries)
+{
+  candidates.clear();
+  teams.clear();
+  numBadNames = numCountries = numTeams = 0;
+  fill(begin(numGenders), end(numGenders), 0);
+
+  // The numbers that are not in the EBL file, with their names, teams
+  // and events.
+  NewPlayers::collectCandidates(resultsDB, playerDB);
+
+  // How each first given name is split by gender in the EBL file.
+  GenderOfName genderOfName;
+  for (const auto& [ebl, player]: playerDB.list())
+  {
+    const string key = firstGivenKey(player.name());
+    if (key.empty())
+      continue;
+    if (player.gender().isMale())
+      genderOfName[key].first++;
+    else if (player.gender().isFemale())
+      genderOfName[key].second++;
+  }
+
+  const TeamCountries teamCountries(countries);
+  for (auto& [ebl, cand]: candidates)
+  {
+    PlayerName pn;
+    NewPlayers::chooseName(cand, pn);
+    NewPlayers::chooseCountry(cand, teamCountries, countries);
+    NewPlayers::guessGender(cand, pn, genderOfName);
+  }
+
+  // All players of the teams that are not countries.
+  NewPlayers::listTeamMembers(resultsDB, playerDB, countries);
 }
 
 
@@ -320,11 +339,10 @@ bool NewPlayers::writeTeams(const string& fname) const
   if (! out)
     return false;
 
-  out << "# The teams of new EBL numbers that are not countries, with " <<
-    "all their players.\n";
-  out << "# Made by names, and rewritten on each run.\n";
-  out << "# Each player: EBL number | name in the results | " <<
-    "country in the EBL file, or NEW\n";
+  writeReportHead(out, "The teams of new EBL numbers that are not "
+    "countries, with all their players.",
+    "Each player: EBL number | name in the results | country in the "
+    "EBL file, or NEW");
 
   for (const auto& [team, info]: teams)
   {
@@ -340,7 +358,7 @@ bool NewPlayers::writeTeams(const string& fname) const
       return a.second != b.second ? a.second > b.second : a.first < b.first;
     });
 
-    out << "\n## " << team << "\n";
+    writeReportSection(out, team);
     for (const auto& [place, count]: info.places)
       out << "In " << place << "\n";
 

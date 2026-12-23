@@ -52,6 +52,7 @@ util/Counter.cpp                \
 util/Date.cpp                   \
 util/DateRange.cpp              \
 util/EditDistance.cpp           \
+util/Report.cpp                 \
 util/FileErrors.cpp             \
 util/Fold.cpp                   \
 util/TagLines.cpp               \

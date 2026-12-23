@@ -391,18 +391,12 @@ namespace
       }
 
 
-      // Matches rest[k], and maybe rest[k+1] with it, to the EBL given
-      // names, best first.  Sets taken to the number of words used.
-      bool matchGiven(
-        const vector<Word>& rest,
-        const size_t k,
-        size_t& taken)
+      // The same given name: an alias (Alexandre for Alexander, Tony
+      // for Anthony (Tony), as a nickname in brackets is as good as a
+      // given name), the same key, or a known abbreviation (Md for
+      // Muhammad).
+      bool matchSameGiven(const Word& w)
       {
-        const Word& w = rest[k];
-        taken = 1;
-
-        // A nickname in brackets is as good as a given name: Tony for
-        // Anthony (Tony).
         for (const bool alt: {false, true})
           for (auto& g: given)
             if (! g.used && g.alternative == alt &&
@@ -422,9 +416,13 @@ namespace
               isKnownAbbreviation(w.key, g.part->key))
             return useGiven(g, "");
 
-        if (matchRunOfGiven(w))
-          return true;
+        return false;
+      }
 
+
+      // An initial for a given name, or a given name for an initial.
+      bool matchInitial(const Word& w)
+      {
         for (auto& g: given)
         {
           if (g.used || g.alternative)
@@ -449,41 +447,57 @@ namespace
             return useGiven(g, "");
           }
         }
+        return false;
+      }
 
-        // "Jean Charles" for Jean-Charles, exactly.
-        if (k + 1 < rest.size())
+
+      // Two words for one given name: "Jean Charles" for Jean-Charles
+      // run together, or Carol Anne for Carol-Ann piece by piece, maybe
+      // as aliases.
+      bool matchTwoWords(
+        const vector<Word>& rest,
+        const size_t k)
+      {
+        if (k + 1 >= rest.size())
+          return false;
+
+        const Word& w = rest[k];
+        const Word& next = rest[k+1];
+        const string joined = w.key + next.key;
+        for (auto& g: given)
         {
-          const string joined = w.key + rest[k+1].key;
-          for (auto& g: given)
+          if (g.used || g.alternative)
+            continue;
+
+          vector<string> pieces;
+          splitTrimmed(g.part->text, "-", pieces);
+          string p0, p1;
+          if (pieces.size() == 2)
           {
-            if (g.used || g.alternative)
-              continue;
-
-            // Carol Anne for Carol-Ann: the pieces, maybe as aliases.
-            vector<string> pieces;
-            splitTrimmed(g.part->text, "-", pieces);
-            string p0, p1;
-            if (pieces.size() == 2)
-            {
-              foldKey(pieces[0], p0);
-              foldKey(pieces[1], p1);
-            }
-            const bool hyphen = (pieces.size() == 2 &&
-              sameGiven(p0, w.key) && sameGiven(p1, rest[k+1].key));
-
-            if (! hyphen && g.part->key != joined)
-              continue;
-            taken = 2;
-            if (hyphen)
-            {
-              givenExact = true;
-              return useGiven(g, "");
-            }
-            return useGiven(g, inQuotes(w.text + " " + rest[k+1].text) +
-              " for " + inQuotes(g.part->text));
+            foldKey(pieces[0], p0);
+            foldKey(pieces[1], p1);
           }
-        }
+          const bool hyphen = (pieces.size() == 2 &&
+            sameGiven(p0, w.key) && sameGiven(p1, next.key));
 
+          if (! hyphen && g.part->key != joined)
+            continue;
+          if (hyphen)
+          {
+            givenExact = true;
+            return useGiven(g, "");
+          }
+          return useGiven(g, inQuotes(w.text + " " + next.text) +
+            " for " + inQuotes(g.part->text));
+        }
+        return false;
+      }
+
+
+      // An abbreviation (Ma. for Maria) or a short form (Rob for
+      // Robert).
+      bool matchShortened(const Word& w)
+      {
         for (auto& g: given)
         {
           if (g.used || g.part->role == NameRole::INITIAL)
@@ -495,7 +509,13 @@ namespace
             return useGiven(g, "short form " + inQuotes(w.text) +
               " for " + inQuotes(g.part->text));
         }
+        return false;
+      }
 
+
+      // A given name with a few edits: slight ones are as good as exact.
+      bool matchWithEdits(const Word& w)
+      {
         for (auto& g: given)
         {
           if (g.used || g.part->role == NameRole::INITIAL)
@@ -518,21 +538,50 @@ namespace
           return useGiven(g, "given name " + inQuotes(w.text) + " ~ " +
             inQuotes(g.part->text));
         }
+        return false;
+      }
 
-        // A surname word or particle elsewhere: GROOT Niels de.
+
+      // A surname word or particle elsewhere: GROOT Niels de.  A
+      // particle after the given names (GROOT Niels de for Niels DE
+      // GROOT), or a surname word not in capitals (SILVA Artur Santos
+      // for Artur SANTOS SILVA), is the same name.
+      bool matchSurnameWord(const Word& w)
+      {
         for (const NamePart * p: surnameParts)
         {
           if (p->key != w.key)
             continue;
-          // A particle after the given names (GROOT Niels de for Niels
-          // DE GROOT), or a surname word not in capitals (SILVA Artur
-          // Santos for Artur SANTOS SILVA), is the same name.
           if (p->role == NameRole::PARTICLE)
             particleFound = true;
           return true;
         }
-
         return false;
+      }
+
+
+      // Matches rest[k], and maybe rest[k+1] with it, to the EBL given
+      // names, the best kind of match first.  Sets taken to the number
+      // of words used.
+      bool matchGiven(
+        const vector<Word>& rest,
+        const size_t k,
+        size_t& taken)
+      {
+        const Word& w = rest[k];
+        taken = 1;
+
+        if (matchSameGiven(w) || matchRunOfGiven(w) || matchInitial(w))
+          return true;
+
+        if (matchTwoWords(rest, k))
+        {
+          taken = 2;
+          return true;
+        }
+
+        return matchShortened(w) || matchWithEdits(w) ||
+          matchSurnameWord(w);
       }
 
 

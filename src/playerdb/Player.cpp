@@ -179,18 +179,22 @@ bool Player::parseGender(
 }
 
 
-bool Player::parseBirth(
+bool Player::addYear(
   const TagLine& tl,
-  const Context& ctx)
+  const Context& ctx,
+  const string_view yearText,
+  const string& badYear,
+  YearSetter setter)
 {
   unsigned year;
-  if (! parseYear(tl.value, year))
+  if (! parseYear(yearText, year))
   {
-    ctx.errors.report(tl.lineNo, "Bad birth year", tl.text);
+    ctx.errors.report(tl.lineNo, badYear, tl.text);
     return false;
   }
+
   string error;
-  if (! playerYears.setBirth(year, error))
+  if (! (playerYears.*setter)(year, error))
   {
     ctx.errors.report(tl.lineNo, error, tl.text);
     return false;
@@ -199,23 +203,21 @@ bool Player::parseBirth(
 }
 
 
+bool Player::parseBirth(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  return Player::addYear(tl, ctx, tl.value, "Bad birth year",
+    &PlayerYears::setBirth);
+}
+
+
 bool Player::parseDeath(
   const TagLine& tl,
   const Context& ctx)
 {
-  unsigned year;
-  if (! parseYear(tl.value, year))
-  {
-    ctx.errors.report(tl.lineNo, "Bad death year", tl.text);
-    return false;
-  }
-  string error;
-  if (! playerYears.setDeath(year, error))
-  {
-    ctx.errors.report(tl.lineNo, error, tl.text);
-    return false;
-  }
-  return true;
+  return Player::addYear(tl, ctx, tl.value, "Bad death year",
+    &PlayerYears::setDeath);
 }
 
 
@@ -228,22 +230,11 @@ bool Player::parseTournament(
   const size_t p1 = tl.value.find('|');
   const size_t p2 = (p1 == string_view::npos ?
     string_view::npos : tl.value.find('|', p1 + 1));
+  const string_view yearText = (p2 == string_view::npos ? string_view() :
+    tl.value.substr(p1 + 1, p2 - p1 - 1));
 
-  unsigned year;
-  if (p2 == string_view::npos ||
-      ! parseYear(tl.value.substr(p1 + 1, p2 - p1 - 1), year))
-  {
-    ctx.errors.report(tl.lineNo, "Bad tournament", tl.text);
-    return false;
-  }
-
-  string error;
-  if (! playerYears.addActive(year, error))
-  {
-    ctx.errors.report(tl.lineNo, error, tl.text);
-    return false;
-  }
-  return true;
+  return Player::addYear(tl, ctx, yearText, "Bad tournament",
+    &PlayerYears::addActive);
 }
 
 

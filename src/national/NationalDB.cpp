@@ -15,6 +15,7 @@
 #include "NationalDB.h"
 #include "../files/CountryFiles.h"
 #include "../util/utils.h"
+#include "../util/Report.h"
 
 
 namespace
@@ -262,55 +263,36 @@ bool NationalDB::readPlayer(
 }
 
 
-bool NationalDB::read(
-  const CountryTask& task,
-  const string& countryCode)
+bool NationalDB::checkFields(
+  const vector<FieldSpec>& specs,
+  const CountryFields& fields,
+  const string& dir,
+  FileErrors& ferr)
 {
-  country = countryCode;
-  dirName = toUtf8(task.dirCountry);
-  playerList.clear();
-  byID.clear();
-  tables.clear();
-  numErrors = 0;
-  irregularities.clear();
-
-  const string dir = toUtf8(task.filePlayers.parent_path());
-
-  FileErrors ferr(dirName + "/fields.txt");
-  CountryFields fields;
-  if (! fields.read(toUtf8(task.fileFields), ferr))
-    numErrors += ferr.count();
-
-  const auto * specs = fields.fields("players.txt");
-  if (! specs)
-  {
-    ferr.report("No section for players.txt");
-    return false;
-  }
-
-  bool fieldsOK = true;
-  for (const auto& spec: *specs)
+  bool ok = true;
+  for (const auto& spec: specs)
   {
     if (! NationalDB::knownField(spec.name))
     {
       ferr.report(spec.lineNo, "Unknown field " + spec.name);
-      fieldsOK = false;
+      ok = false;
     }
     else if (! spec.file.empty() && ! tables.count(spec.file))
       NationalDB::readTable(dir, spec.file, fields);
   }
-  if (! fieldsOK)
-  {
-    numErrors++;
-    return false;
-  }
+  return ok;
+}
 
+
+bool NationalDB::readPlayers(
+  const string& fname,
+  const vector<FieldSpec>& specs)
+{
   FileErrors errors(dirName + "/players.txt");
   string buffer;
-  if (! readFile(toUtf8(task.filePlayers), buffer))
+  if (! readFile(fname, buffer))
   {
     errors.report("Cannot read the file");
-    numErrors++;
     return false;
   }
 
@@ -323,17 +305,17 @@ bool NationalDB::read(
       continue;
 
     splitBars(lines[i], values);
-    if (values.size() != specs->size())
+    if (values.size() != specs.size())
     {
       note("players.txt", i + 1, "Wrong number of fields",
         to_string(values.size()) + " instead of " +
-        to_string(specs->size()), lines[i]);
+        to_string(specs.size()), lines[i]);
       continue;
     }
 
     NationalPlayer player;
     player.playerLineNo = i + 1;
-    NationalDB::readPlayer(*specs, values, player, lines[i]);
+    NationalDB::readPlayer(specs, values, player, lines[i]);
 
     if (! player.playerID.empty())
     {
@@ -347,16 +329,62 @@ bool NationalDB::read(
     }
     playerList.push_back(move(player));
   }
-  numErrors += errors.count();
+  return true;
+}
 
-  // The strength measures on common scales.
+
+void NationalDB::rankAll(const vector<FieldSpec>& specs)
+{
   vector<PlayerStrength *> strengths;
   for (auto& p: playerList)
     strengths.push_back(&p.playerStrength);
-  for (const auto& spec: *specs)
-    if (std::find(STRENGTH_FIELDS.begin(), STRENGTH_FIELDS.end(), spec.name) !=
-        STRENGTH_FIELDS.end())
+  for (const auto& spec: specs)
+    if (std::find(STRENGTH_FIELDS.begin(), STRENGTH_FIELDS.end(),
+        spec.name) != STRENGTH_FIELDS.end())
       rankStrengths(strengths, country, spec.name, spec.year);
+}
+
+
+bool NationalDB::read(
+  const CountryTask& task,
+  const string& countryCode)
+{
+  country = countryCode;
+  dirName = toUtf8(task.dirCountry);
+  playerList.clear();
+  byID.clear();
+  tables.clear();
+  numErrors = 0;
+  irregularities.clear();
+
+  FileErrors ferr(dirName + "/fields.txt");
+  CountryFields fields;
+  if (! fields.read(toUtf8(task.fileFields), ferr))
+    numErrors += ferr.count();
+
+  const auto * specs = fields.fields("players.txt");
+  if (! specs)
+  {
+    ferr.report("No section for players.txt");
+    return false;
+  }
+
+  // The fields must be known, and the files they refer to are read.
+  if (! NationalDB::checkFields(*specs, fields,
+      toUtf8(task.filePlayers.parent_path()), ferr))
+  {
+    numErrors++;
+    return false;
+  }
+
+  if (! NationalDB::readPlayers(toUtf8(task.filePlayers), *specs))
+  {
+    numErrors++;
+    return false;
+  }
+
+  // The strength measures on common scales.
+  NationalDB::rankAll(*specs);
 
   return numErrors == 0;
 }
@@ -410,15 +438,14 @@ bool NationalDB::writeIrregular(const string& fname) const
     return a.second.size() > b.second.size();
   });
 
-  out << "# Lines of " << dirName << " that could not be read as they " <<
-    "are, by kind.\n";
-  out << "# Made by names, and rewritten on each run.\n";
-  out << "# Each line: file:line | detail | the line\n";
+  writeReportHead(out, "Lines of " + dirName + " that could not be "
+    "read as they are, by kind.",
+    "Each line: file:line | detail | the line");
   out << "\n" << irregularities.size() << " irregularities\n";
 
   for (const auto& [kind, list]: kinds)
   {
-    out << "\n## " << kind << " (" << list.size() << ")\n";
+    writeReportSection(out, kind, list.size());
     for (const Irregularity * irr: list)
       out << irr->file << ":" << irr->lineNo << " | " << irr->detail <<
         " | " << irr->line << "\n";

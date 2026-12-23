@@ -39,6 +39,12 @@ string ResultName::str() const
 }
 
 
+bool ResultName::ebl(unsigned& value) const
+{
+  return code == "EBL" && parseUnsigned(number, value);
+}
+
+
 string ResultNode::header() const
 {
   return origin + "|" + tournament + "|" + year + "|" + stage;

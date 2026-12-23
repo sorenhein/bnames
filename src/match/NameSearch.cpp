@@ -124,116 +124,112 @@ unsigned NameSearch::score(
 }
 
 
-SearchResult NameSearch::find(const SearchQuery& query) const
+// What one search knows as it goes along.
+struct NameSearch::State
 {
+  const SearchQuery& query;
+  vector<NameWord> words;
+  PlayerDynast dynast;                // The last one in the name, if any
+  vector<string> keys;                // To look up
+  vector<PlayerIndex::Id> graded;     // Sorted
   SearchResult result;
 
-  vector<NameWord> words;
-  splitNameWords(query.name, words);
-  if (words.empty())
-    return result;
+  explicit State(const SearchQuery& q): query(q) {}
 
-  // The last dynast in the name, if any.
-  PlayerDynast queryDynast;
-  for (const auto& w: words)
-    queryDynast.setKey(w.key);
-
-  // The keys to look up: each word, its hyphen pieces, and two
-  // neighboring words run together.
-  vector<string> keys;
-  for (size_t i = 0; i < words.size(); i++)
-  {
-    keys.push_back(words[i].key);
-    for (const auto& piece: words[i].pieces)
-      keys.push_back(piece);
-    if (i + 1 < words.size())
-      keys.push_back(words[i].key + words[i+1].key);
-  }
-
-  // Grades the candidates not graded before.
-  vector<PlayerIndex::Id> graded;
-  auto grade = [&](const vector<PlayerIndex::Id>& ids)
-  {
-    for (const auto id: ids)
-    {
-      if (binary_search(graded.begin(), graded.end(), id))
-        continue;
-      result.numCandidates++;
-
-      const Player& player = index.player(id);
-      NameMatch match = compareNames(player.name(), query.name);
-      if (match.grade == MatchGrade::MISMATCH)
-        continue;
-
-      const unsigned s = NameSearch::score(query, queryDynast,
-        player, match);
-      result.hits.push_back({id, move(match), s});
-    }
-    graded.insert(graded.end(), ids.begin(), ids.end());
-    sort(graded.begin(), graded.end());
-  };
-
-  auto anyExact = [&]()
+  bool anyExact() const
   {
     for (const auto& h: result.hits)
       if (h.match.grade == MatchGrade::EXACT && ! h.match.caseMismatch)
         return true;
     return false;
-  };
+  }
+};
 
-  // 1. Exact hits on a surname key.
+
+void NameSearch::grade(
+  State& st,
+  const vector<PlayerIndex::Id>& ids) const
+{
+  // Only the candidates not graded before.
+  for (const auto id: ids)
+  {
+    if (binary_search(st.graded.begin(), st.graded.end(), id))
+      continue;
+    st.result.numCandidates++;
+
+    const Player& player = index.player(id);
+    NameMatch match = compareNames(player.name(), st.query.name);
+    if (match.grade == MatchGrade::MISMATCH)
+      continue;
+
+    const unsigned s = NameSearch::score(st.query, st.dynast, player,
+      match);
+    st.result.hits.push_back({id, move(match), s});
+  }
+  st.graded.insert(st.graded.end(), ids.begin(), ids.end());
+  sort(st.graded.begin(), st.graded.end());
+}
+
+
+void NameSearch::exactSurnames(State& st) const
+{
   Candidates cands;
-  for (const auto& key: keys)
+  for (const auto& key: st.keys)
     if (const auto * e = index.surname(key))
       cands.add(e->players);
   cands.finish();
-  grade(cands.ids);
+  NameSearch::grade(st, cands.ids);
+}
 
-  // 2. Without an exact match, surname keys a few edits away, found by
-  // letter counts: the words in capitals if the name has some and
-  // others, otherwise all of them.
-  if (! anyExact())
+
+void NameSearch::closeSurnames(State& st) const
+{
+  // The words in capitals if the name has some and others, otherwise
+  // all of them.
+  bool anyCaps = false, anyLower = false;
+  for (const auto& w: st.words)
+    (w.caps ? anyCaps : anyLower) = true;
+
+  Candidates fuzzy;
+  for (const auto& w: st.words)
   {
-    bool anyCaps = false, anyLower = false;
-    for (const auto& w: words)
-      (w.caps ? anyCaps : anyLower) = true;
+    if (anyCaps && anyLower && ! w.caps)
+      continue;
+    if (NameSearch::nearSurnames(w.key, fuzzy.ids))
+      st.result.fuzzySurname = true;
+  }
+  fuzzy.finish();
+  NameSearch::grade(st, fuzzy.ids);
+}
 
-    Candidates fuzzy;
-    for (const auto& w: words)
-    {
-      if (anyCaps && anyLower && ! w.caps)
-        continue;
-      if (NameSearch::nearSurnames(w.key, fuzzy.ids))
-        result.fuzzySurname = true;
-    }
-    fuzzy.finish();
-    grade(fuzzy.ids);
+
+void NameSearch::givenNames(State& st) const
+{
+  st.result.givenOnly = true;
+  Candidates given;
+  for (const auto& key: st.keys)
+    if (const auto * e = index.given(key))
+      given.add(e->players);
+  given.finish();
+
+  const string& country = st.query.country;
+  if (! country.empty() && given.ids.size() > MAX_GIVEN_ONLY)
+  {
+    const auto * inCountry = index.country(country);
+    vector<PlayerIndex::Id> narrowed;
+    if (inCountry)
+      set_intersection(given.ids.begin(), given.ids.end(),
+        inCountry->begin(), inCountry->end(), back_inserter(narrowed));
+    given.ids.swap(narrowed);
   }
 
-  // 3. Still nothing: the given names, narrowed to the country.
-  if (result.hits.empty())
-  {
-    result.givenOnly = true;
-    Candidates given;
-    for (const auto& key: keys)
-      if (const auto * e = index.given(key))
-        given.add(e->players);
-    given.finish();
+  if (given.ids.size() <= MAX_GIVEN_ONLY)
+    NameSearch::grade(st, given.ids);
+}
 
-    if (! query.country.empty() && given.ids.size() > MAX_GIVEN_ONLY)
-    {
-      const auto * inCountry = index.country(query.country);
-      vector<PlayerIndex::Id> narrowed;
-      if (inCountry)
-        set_intersection(given.ids.begin(), given.ids.end(),
-          inCountry->begin(), inCountry->end(), back_inserter(narrowed));
-      given.ids.swap(narrowed);
-    }
 
-    if (given.ids.size() <= MAX_GIVEN_ONLY)
-      grade(given.ids);
-  }
-
+void NameSearch::finish(SearchResult& result)
+{
   sort(result.hits.begin(), result.hits.end(),
     [](const SearchHit& a, const SearchHit& b)
   {
@@ -249,8 +245,38 @@ SearchResult NameSearch::find(const SearchQuery& query) const
     result.outcome = SearchOutcome::UNIQUE;
   else
     result.outcome = SearchOutcome::AMBIGUOUS;
+}
 
-  return result;
+
+SearchResult NameSearch::find(const SearchQuery& query) const
+{
+  State st(query);
+  splitNameWords(query.name, st.words);
+  if (st.words.empty())
+    return st.result;
+
+  for (const auto& w: st.words)
+    st.dynast.setKey(w.key);
+
+  // The keys to look up: each word, its hyphen pieces, and two
+  // neighboring words run together.
+  for (size_t i = 0; i < st.words.size(); i++)
+  {
+    st.keys.push_back(st.words[i].key);
+    for (const auto& piece: st.words[i].pieces)
+      st.keys.push_back(piece);
+    if (i + 1 < st.words.size())
+      st.keys.push_back(st.words[i].key + st.words[i+1].key);
+  }
+
+  NameSearch::exactSurnames(st);
+  if (! st.anyExact())
+    NameSearch::closeSurnames(st);
+  if (st.result.hits.empty())
+    NameSearch::givenNames(st);
+
+  NameSearch::finish(st.result);
+  return st.result;
 }
 
 
