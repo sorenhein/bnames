@@ -111,9 +111,10 @@ unsigned NameSearch::score(
       s += OTHER_COUNTRY;
   }
 
-  if (query.year && player.activeFrom() &&
-      (query.year + YEAR_SLACK < player.activeFrom() ||
-       query.year > player.activeTo() + YEAR_SLACK))
+  const PlayerYears& years = player.years();
+  if (query.year && years.playedFrom() &&
+      (query.year + YEAR_SLACK < years.playedFrom() ||
+       query.year > years.playedTo() + YEAR_SLACK))
     s += OUTSIDE_YEARS;
 
   if (query.women && player.gender().isMale())

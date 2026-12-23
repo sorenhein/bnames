@@ -16,6 +16,7 @@
 #include "PlayerName.h"
 #include "WBFNumber.h"
 #include "PlayerGender.h"
+#include "PlayerYears.h"
 
 using namespace std;
 
@@ -43,12 +44,8 @@ class Player
     WBFNumber playerWBF;                // WBF, e.g. NED1234 -> NLD, "1234"
     WBFNumber playerWBFOld;             // WBF_DEPRECATED
 
-    // Years are in [1900, 2030], or 0 if absent.
-    unsigned playerBirth = 0;           // BIRTH_EXACT
-    unsigned playerDeath = 0;           // DEATH_EXACT
-
-    unsigned playerActiveFrom = 0;      // Earliest TOURNAMENT year
-    unsigned playerActiveTo = 0;        // Latest TOURNAMENT year
+    // BIRTH_EXACT, DEATH_EXACT and the TOURNAMENT years.
+    PlayerYears playerYears;
 
     vector<unsigned> playerEBLOld;      // EBL_DEPRECATED (may repeat)
 
@@ -121,11 +118,7 @@ class Player
     const WBFNumber& wbf() const;
     const WBFNumber& wbfOld() const;
 
-    // 0 if absent.
-    unsigned birth() const;
-    unsigned death() const;
-    unsigned activeFrom() const;
-    unsigned activeTo() const;
+    const PlayerYears& years() const;
 
     // Old numbers that this player's number replaced.
     const vector<unsigned>& eblOld() const;

@@ -183,9 +183,16 @@ bool Player::parseBirth(
   const TagLine& tl,
   const Context& ctx)
 {
-  if (! parseYear(tl.value, playerBirth))
+  unsigned year;
+  if (! parseYear(tl.value, year))
   {
     ctx.errors.report(tl.lineNo, "Bad birth year", tl.text);
+    return false;
+  }
+  string error;
+  if (! playerYears.setBirth(year, error))
+  {
+    ctx.errors.report(tl.lineNo, error, tl.text);
     return false;
   }
   return true;
@@ -196,9 +203,16 @@ bool Player::parseDeath(
   const TagLine& tl,
   const Context& ctx)
 {
-  if (! parseYear(tl.value, playerDeath))
+  unsigned year;
+  if (! parseYear(tl.value, year))
   {
     ctx.errors.report(tl.lineNo, "Bad death year", tl.text);
+    return false;
+  }
+  string error;
+  if (! playerYears.setDeath(year, error))
+  {
+    ctx.errors.report(tl.lineNo, error, tl.text);
     return false;
   }
   return true;
@@ -209,8 +223,8 @@ bool Player::parseTournament(
   const TagLine& tl,
   const Context& ctx)
 {
-  // Format: id|year|partner.  Only the year is kept, as the
-  // range of active years.
+  // Format: id|year|partner.  Only the year is kept: the player was
+  // alive and playing then.
   const size_t p1 = tl.value.find('|');
   const size_t p2 = (p1 == string_view::npos ?
     string_view::npos : tl.value.find('|', p1 + 1));
@@ -223,10 +237,12 @@ bool Player::parseTournament(
     return false;
   }
 
-  if (playerActiveFrom == 0 || year < playerActiveFrom)
-    playerActiveFrom = year;
-  if (year > playerActiveTo)
-    playerActiveTo = year;
+  string error;
+  if (! playerYears.addActive(year, error))
+  {
+    ctx.errors.report(tl.lineNo, error, tl.text);
+    return false;
+  }
   return true;
 }
 
@@ -320,27 +336,9 @@ const WBFNumber& Player::wbfOld() const
 }
 
 
-unsigned Player::birth() const
+const PlayerYears& Player::years() const
 {
-  return playerBirth;
-}
-
-
-unsigned Player::death() const
-{
-  return playerDeath;
-}
-
-
-unsigned Player::activeFrom() const
-{
-  return playerActiveFrom;
-}
-
-
-unsigned Player::activeTo() const
-{
-  return playerActiveTo;
+  return playerYears;
 }
 
 
