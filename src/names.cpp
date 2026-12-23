@@ -13,6 +13,7 @@
 #include "control/args.h"
 #include "files/NameFiles.h"
 #include "files/CountryFiles.h"
+#include "national/NationalDB.h"
 #include "playerdb/PlayerDB.h"
 #include "tournamentdb/TournamentDB.h"
 #include "results/ResultsDB.h"
@@ -152,17 +153,31 @@ int main(int argc, char * argv[])
       ! newPlayers.writeTeams(options.fileNewTeams.name))
     cout << "Cannot write " << options.fileNewTeams.name << "\n";
 
-  TagCodes clubs;
+  // The national player lists, one country at a time as each one's
+  // format is settled.
   CountryTask cfiles;
   while (filesCountries.next(cfiles))
   {
-    if (cfiles.dirCountry != "germany")
+    const string dir = toUtf8(cfiles.dirCountry);
+    if (dir != "germany")
       continue;
 
-    if (cfiles.fileClubs.empty())
-      continue;
+    Timer timerNational;
+    timerNational.start();
+    NationalDB nationalDB;
+    nationalDB.read(cfiles, countries.code("dir", dir));
+    timerNational.stop();
+    cout << "Read a national list in " << timerNational.str(3) <<
+      ", " << nationalDB.errorCount() << " errors\n";
+    cout << nationalDB.summary();
 
-    clubs.load(cfiles.fileClubs, "|", {"name"});
+    const string irrFile = toUtf8(cfiles.filePlayers.parent_path() /
+      "irregular.txt");
+    if (! nationalDB.writeIrregular(irrFile))
+      cout << "Cannot write " << irrFile << "\n";
+    else
+      cout << "  " << nationalDB.irregularCount() <<
+        " irregularities in " << irrFile << "\n";
   }
 
 

@@ -1,0 +1,151 @@
+/*
+   Part of Bnames.
+
+   Copyright (C) 2026 by Soren Hein.
+
+   See LICENSE and README.
+*/
+
+#pragma once
+
+#include <map>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "CountryFields.h"
+#include "../playerdb/PlayerName.h"
+#include "../playerdb/PlayerStrength.h"
+#include "../util/FileErrors.h"
+
+using namespace std;
+
+struct CountryTask;
+
+
+// A file that the players refer to by key, e.g. clubs.txt: the first
+// field is the key, the others are kept as text.
+struct RefTable
+{
+  vector<FieldSpec> fields;
+  unordered_map<string, vector<string>> rows;
+};
+
+
+// One player of a national list (players.txt of a country directory),
+// as far as the list tells.  The fields are those of fields.txt:
+//
+//   ID       the member number of the national organization
+//   Last     the surname, capitalized (Müller) or in capitals, with
+//            particles in lower case (von Klitzing)
+//   First    the given names, maybe with titles before them
+//            (Dr. Günter) and particles after them (Antje von)
+//   clubs    keys of the clubs file, separated by commas
+//   MPcurrent  current masterpoints, which seem to be a sliding
+//            window that tapers off into the past; 0 if not collected
+
+class NationalPlayer
+{
+  friend class NationalDB;
+
+  private:
+
+    string playerID;
+    PlayerName playerName;
+    vector<string> playerClubs;
+    PlayerStrength playerStrength;
+    size_t playerLineNo = 0;
+
+
+  public:
+
+    const string& id() const;
+    const PlayerName& name() const;
+    const vector<string>& clubs() const;
+    const PlayerStrength& strength() const;
+    size_t lineNo() const;
+};
+
+
+// A line of a national file that could not be read as it is.
+struct Irregularity
+{
+  string file;                  // E.g. players.txt
+  size_t lineNo = 0;
+  string kind;                  // E.g. "Bad given name"
+  string detail;                // E.g. the word
+  string line;                  // As in the file
+};
+
+
+// The players of one country's list, in the order of the file.
+// Problems with fields.txt are reported as errors; lines of the data
+// files that cannot be read as they are become irregularities, which
+// can be written to a file for editing.  A player with an irregular
+// name is kept, without the name.
+
+class NationalDB
+{
+  private:
+
+    string country;                     // Three-letter code, e.g. DEU
+    string dirName;                     // E.g. germany
+
+    vector<NationalPlayer> playerList;
+    unordered_map<string, size_t> byID;
+
+    // The files the fields refer to, by file name.
+    map<string, RefTable> tables;
+
+    unsigned numErrors = 0;             // In fields.txt
+    vector<Irregularity> irregularities;
+
+    void note(
+      const string& file,
+      const size_t lineNo,
+      const string& kind,
+      const string& detail,
+      const string_view line);
+
+    bool readTable(
+      const string& dir,
+      const string& file,
+      const CountryFields& fields);
+
+    // Fills player from the fields of one line.  False on an error,
+    // which is reported.
+    bool readPlayer(
+      const vector<FieldSpec>& specs,
+      const vector<string_view>& values,
+      NationalPlayer& player,
+      const string_view line);
+
+
+  public:
+
+    // The fields that players.txt may have.
+    static bool knownField(const string& name);
+
+    // False on errors, which are reported (the players read are kept).
+    bool read(
+      const CountryTask& task,
+      const string& countryCode);
+
+    size_t size() const;
+
+    const vector<NationalPlayer>& players() const;
+
+    // nullptr if there is no such ID.
+    const NationalPlayer * find(const string& id) const;
+
+    unsigned errorCount() const;
+
+    size_t irregularCount() const;
+
+    // The irregularities by kind, the most frequent first, each line as
+    //   file:line | detail | the line
+    bool writeIrregular(const string& fname) const;
+
+    // Counts of names, titles, clubs and ranked players.
+    string summary() const;
+};

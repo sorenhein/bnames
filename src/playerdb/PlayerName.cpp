@@ -26,10 +26,31 @@ namespace
   // Single letters between surname words (ALMEIDA E SA) are as well.
   const unordered_set<string_view> PARTICLES =
   {
-    "A", "AF", "AL", "BEN", "BIN", "DA", "DAS", "DE", "DEL", "DELLA",
-    "DEN", "DER", "DES", "DI", "DO", "DOS", "DU", "E", "EL", "HET",
-    "LA", "LE", "OP", "TE", "TEN", "TER", "VAN", "VON", "Y", "ZU", "'T"
+    "A", "AF", "AL", "AM", "AN", "AUF", "BEN", "BIN", "DA", "DAS", "DE",
+    "DEL", "DELLA", "DEM", "DEN", "DER", "DES", "DI", "DO", "DOS", "DU",
+    "E", "EL", "GENANNT", "HET", "LA", "LE", "OP", "TE", "TEN", "TER",
+    "VAN", "VOM", "VON", "Y", "ZU", "ZUM", "ZUR", "'T"
   };
+
+  // Prefixes before a capitalized surname: McKinney, MacLeod, DuPree.
+  const string_view SURNAME_PREFIXES[] = {"Mac", "Mc", "Du"};
+
+  // A particle written in lower case, as in von Klitzing: the
+  // upper-case word is a particle.
+  bool isLowerParticle(const string_view word)
+  {
+    string up;
+    for (const char c: word)
+    {
+      if (c >= 'a' && c <= 'z')
+        up += static_cast<char>(c - 'a' + 'A');
+      else if (c == '\'')
+        up += c;
+      else
+        return false;
+    }
+    return PARTICLES.count(up) > 0;
+  }
 
   enum class Shape
   {
@@ -298,8 +319,11 @@ bool PlayerName::parse(
     }
   }
 
-  if (words.size() >= 2 && pn.title.set(words.front()))
-    words.erase(words.begin());
+  // Title words before the given names, leaving at least one word.
+  size_t t = 0;
+  while (t + 1 < words.size() && pn.title.add(words[t]))
+    t++;
+  words.erase(words.begin(), words.begin() + static_cast<long>(t));
 
   vector<Shape> shapes(words.size());
   for (size_t i = 0; i < words.size(); i++)
@@ -385,6 +409,158 @@ bool PlayerName::parse(
     NamePart part;
     if (! makePart(words[i],
         particle ? NameRole::PARTICLE : NameRole::SURNAME, part, error))
+      return false;
+    pn.parts.push_back(move(part));
+  }
+
+  *this = move(pn);
+  return true;
+}
+
+
+bool PlayerName::parseSplit(
+  const string_view given,
+  const string_view surname,
+  string& error)
+{
+  *this = PlayerName();
+
+  for (const string_view s: {given, surname})
+  {
+    if (! s.empty() && (s.front() == ' ' || s.back() == ' ' ||
+        s.find("  ") != string_view::npos))
+    {
+      error = "Extra space";
+      return false;
+    }
+  }
+
+  PlayerName pn;
+  pn.text = string(given) + (given.empty() ? "" : " ") + string(surname);
+
+  vector<string_view> gwords, groups;
+  bool groupLast;
+  if (! splitName(given, gwords, groups, groupLast, error))
+    return false;
+
+  for (const auto& g: groups)
+  {
+    vector<string_view> altWords;
+    splitWords(g, altWords);
+    for (const auto& w: altWords)
+    {
+      string err;
+      const Shape shape = wordShape(w, err);
+      NamePart part;
+      if (! makePart(w, shape == Shape::INITIAL ? NameRole::INITIAL :
+          NameRole::GIVEN, part, error))
+        return false;
+      pn.alternatives.push_back(move(part));
+    }
+  }
+
+  // Titles first, particles last (Dr. Antje-Elisabeth von).
+  size_t t = 0;
+  while (t < gwords.size() && pn.title.add(gwords[t]))
+    t++;
+  gwords.erase(gwords.begin(), gwords.begin() + static_cast<long>(t));
+
+  vector<string_view> swords;
+  size_t p = gwords.size();
+  while (p > 0 && isLowerParticle(gwords[p-1]))
+    p--;
+  swords.assign(gwords.begin() + static_cast<long>(p), gwords.end());
+  gwords.resize(p);
+
+  vector<string_view> rest;
+  splitWords(surname, rest);
+  swords.insert(swords.end(), rest.begin(), rest.end());
+
+  if (swords.size() >= 2 && pn.dynast.set(swords.back()))
+    swords.pop_back();
+
+  if (gwords.empty() || (gwords.size() == 1 && gwords[0] == "-"))
+  {
+    if (gwords.empty())
+    {
+      error = "No given name";
+      return false;
+    }
+  }
+  else
+  {
+    for (const auto& w: gwords)
+    {
+      string err;
+      const Shape shape = wordShape(w, err);
+      NameRole role;
+      if (shape == Shape::CAPITALIZED ||
+          (shape == Shape::LETTER && LETTER_NAMES.count(w)))
+        role = NameRole::GIVEN;
+      else if (shape == Shape::INITIAL)
+        role = NameRole::INITIAL;
+      else
+      {
+        error = (! err.empty() ? err + " in " + quoted(w) :
+          shape == Shape::LETTER ? "Initial without a dot " + quoted(w) :
+          shape == Shape::CAPITALS ? "Given name in capitals " + quoted(w) :
+          "Bad given name " + quoted(w));
+        return false;
+      }
+
+      NamePart part;
+      if (! makePart(w, role, part, error))
+        return false;
+      pn.parts.push_back(move(part));
+    }
+  }
+
+  if (swords.empty())
+  {
+    error = "No surname";
+    return false;
+  }
+
+  for (size_t i = 0; i < swords.size(); i++)
+  {
+    const string_view w = swords[i];
+    const bool last = (i + 1 == swords.size());
+    string err;
+    const Shape shape = (isLowerParticle(w) ? Shape::LETTER :
+      wordShape(w, err));
+
+    bool prefixed = false;
+    for (const auto& pre: SURNAME_PREFIXES)
+    {
+      string e;
+      if (w.size() > pre.size() + 1 && w.substr(0, pre.size()) == pre &&
+          wordShape(w.substr(pre.size()), e) == Shape::CAPITALIZED)
+        prefixed = true;
+    }
+
+    bool particle;
+    if (isLowerParticle(w) || (shape == Shape::CAPITALS &&
+        PARTICLES.count(w)))
+      particle = true;
+    else if (shape == Shape::CAPITALIZED || shape == Shape::CAPITALS ||
+        prefixed)
+      particle = false;
+    else
+    {
+      error = (err.empty() ? "Bad surname word " + quoted(w) :
+        err + " in " + quoted(w));
+      return false;
+    }
+
+    if (particle && last)
+    {
+      error = "Surname ends on a particle " + quoted(w);
+      return false;
+    }
+
+    NamePart part;
+    if (! makePart(w, particle ? NameRole::PARTICLE : NameRole::SURNAME,
+        part, error))
       return false;
     pn.parts.push_back(move(part));
   }

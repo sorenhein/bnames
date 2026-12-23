@@ -10,38 +10,41 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace std;
 
 
-// A title before a player's given names: Dr., Capt, Baron, Count or
-// Lady.  Some are only used in certain countries.  A default
-// PlayerTitle is empty.
+// The titles before a player's given names, one or more words as
+// written: Dr., Prof., PD, Capt, Baron, Count, Lady, the German and
+// Austrian Dr.-Ing., Mag., Hofrat, Dipl.-Ing. and other Dipl.-X
+// degrees, and med. and jur. after a Dr. (Prof. Dr. med.).  Some are only used in certain
+// countries.  A default PlayerTitle is empty.
 
 class PlayerTitle
 {
   private:
 
-    enum class Kind : unsigned
-    {
-      NONE, DOCTOR, CAPTAIN, BARON, COUNT, LADY
-    };
+    vector<string> words;
 
-    Kind kind = Kind::NONE;
 
   public:
 
-    // Dr., Capt, Baron, Count or Lady.  On failure the title is
-    // unchanged.
-    bool set(const string_view s);
+    // Adds a title word after the ones before.  False if s is not a
+    // title word, or not one that can follow them (med. needs a Dr.);
+    // the title is then unchanged.
+    bool add(const string_view s);
 
     bool empty() const;
 
-    // True if the title is used in the country (a three-letter code
-    // such as SWE), or if it is empty.
-    bool validFor(const string& country) const;
+    // True if all the words are used in the country (a three-letter
+    // code such as SWE), or if the title is empty.  Otherwise word is
+    // the first one that is not.
+    bool validFor(
+      const string& country,
+      string& word) const;
 
-    // As written, or empty.
+    // The words separated by spaces, or empty.
     string str() const;
 
     auto operator <=> (const PlayerTitle&) const = default;

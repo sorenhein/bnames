@@ -79,15 +79,7 @@ void CountryFiles::set(const Options& options)
     if (! fs::is_regular_file(suppl, ec))
       suppl.clear();
 
-    auto clubs = sub / "clubs.txt";
-    if (! fs::is_regular_file(clubs, ec))
-      clubs.clear();
-
-    auto cfields = sub / "cfields.txt";
-    if (! fs::is_regular_file(cfields, ec))
-      cfields.clear();
-
-    files.push_back({country, players, fields, suppl, clubs, cfields});
+    files.push_back({country, players, fields, suppl});
   }
 }
 

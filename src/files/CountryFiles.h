@@ -22,8 +22,7 @@ struct CountryTask
   filesystem::path filePlayers;
   filesystem::path fileFields;
   filesystem::path fileSuppl;
-  filesystem::path fileClubs;
-  filesystem::path fileClubFields;
+  // Other files (clubs.txt) are named in fields.txt.
 };
 
 

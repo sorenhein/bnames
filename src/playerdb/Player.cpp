@@ -281,10 +281,11 @@ bool Player::read(
   }
 
   // Some titles are only used in certain countries.
+  string titleWord;
   if (nameLine && ! playerCountry.empty() &&
-      ! playerName.getTitle().validFor(playerCountry))
+      ! playerName.getTitle().validFor(playerCountry, titleWord))
   {
-    errors.report(nameLine->lineNo, "Title " + playerName.getTitle().str() +
+    errors.report(nameLine->lineNo, "Title " + titleWord +
       " not used in " + countries.lookup(playerCountry, "display"),
       nameLine->text);
     ok = false;

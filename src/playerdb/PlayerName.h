@@ -22,7 +22,8 @@ using namespace std;
 //
 //   [title] given-names SURNAME [dynast] [(n)]
 //
-// - The title is one of Dr., Capt, Baron, Count, Lady (PlayerTitle).
+// - The title is one or more title words such as Dr. or Prof. Dr.
+//   (PlayerTitle).
 // - Given names are capitalized (Jean-Paul, I-Hung, Jan-e-Alam) or
 //   initials with a dot (J.), or the single letter U.  "-" alone
 //   means they are unknown.
@@ -72,6 +73,19 @@ class PlayerName
     // reason in error.  On failure the name is empty.
     bool parse(
       const string_view s,
+      string& error);
+
+    // The same from the given names and the surname as separate
+    // fields, as in many national lists: "Dr. Antje-Elisabeth von" and
+    // "Sachsen-Altenburg".  The surname may be capitalized (Müller,
+    // also after Mc, Mac and Du as in McKinney and DuPree) or in
+    // capitals, with particles in lower case (Kausch von Schmeling,
+    // Kock am Brink, Heermann genannt Bockelühr) and a dynast at the
+    // end.  Titles before the given names and
+    // particles after them (von) are taken out.
+    bool parseSplit(
+      const string_view given,
+      const string_view surname,
       string& error);
 
     const string& str() const;
