@@ -17,7 +17,7 @@ use Player;
 
 use Read_EBL;
 
-my $EBL_FILE = "../data/EBL.txt";
+my $EBL_FILE = "/home/shein/data/EBL/ebl.txt";
 my $TOURNAMENT_DIR = "../data/tournaments";
 my $FIXING_DIR = "/cygdrive/c/Users/s.hein/Proton Drive/soren.hein/" .
   "My files/Bridge/Data/bbovg_names";

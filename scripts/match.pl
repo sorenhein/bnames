@@ -16,7 +16,7 @@ use Read_EBL;
 
 my $NAMES1_MANUAL = "../data/names1_manual.txt";
 my $TNAMES_DIR = "../data/tournaments";
-my $EBL_FILE = "../data/EBL.txt";
+my $EBL_FILE = "/home/shein/data/EBL/ebl.txt";
 
 if ($#ARGV != 0)
 {
