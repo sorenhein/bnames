@@ -32,6 +32,13 @@ namespace
   const unsigned PARTIAL_SURNAME = 1;       // Only part of the surname
   const unsigned CASE_MISMATCH = 4;         // Surname on lower-case words
 
+  // From the dynast (Jr., Sr., II, III, IV), which compareNames lets
+  // pass on either side.  A father and son often share the name, so a
+  // dynast in the name should pick the one that has it:
+  const unsigned DYNAST_OTHER = 4;          // Name Jr., player Sr.
+  const unsigned DYNAST_MISSING = 2;        // Name Jr., player without
+  const unsigned DYNAST_EXTRA = 1;          // Name without, player Jr.
+
   // From the place of the name:
   const unsigned OTHER_COUNTRY = 3;         // Not the team's country
   const unsigned OUTSIDE_YEARS = 1;         // Outside the active years
@@ -74,6 +81,7 @@ NameSearch::NameSearch(const PlayerIndex& playerIndex):
 
 unsigned NameSearch::score(
   const SearchQuery& query,
+  const PlayerDynast& queryDynast,
   const Player& player,
   const NameMatch& match) const
 {
@@ -84,6 +92,17 @@ unsigned NameSearch::score(
     PER_MISSING * match.missing +
     (match.partialSurname ? PARTIAL_SURNAME : 0) +
     (match.caseMismatch ? CASE_MISMATCH : 0);
+
+  const PlayerDynast& dynast = player.name().getDynast();
+  if (queryDynast.empty())
+  {
+    if (! dynast.empty())
+      s += DYNAST_EXTRA;
+  }
+  else if (dynast.empty())
+    s += DYNAST_MISSING;
+  else if (dynast != queryDynast)
+    s += DYNAST_OTHER;
 
   if (! query.country.empty() && player.country() != query.country)
   {
@@ -113,6 +132,11 @@ SearchResult NameSearch::find(const SearchQuery& query) const
   if (words.empty())
     return result;
 
+  // The last dynast in the name, if any.
+  PlayerDynast queryDynast;
+  for (const auto& w: words)
+    queryDynast.setKey(w.key);
+
   // The keys to look up: each word, its hyphen pieces, and two
   // neighboring words run together.
   vector<string> keys;
@@ -140,7 +164,8 @@ SearchResult NameSearch::find(const SearchQuery& query) const
       if (match.grade == MatchGrade::MISMATCH)
         continue;
 
-      const unsigned s = NameSearch::score(query, player, match);
+      const unsigned s = NameSearch::score(query, queryDynast,
+        player, match);
       result.hits.push_back({id, move(match), s});
     }
     graded.insert(graded.end(), ids.begin(), ids.end());

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "NameMatch.h"
+#include "../playerdb/PlayerDynast.h"
 #include "PlayerIndex.h"
 
 using namespace std;
@@ -70,7 +71,8 @@ struct SearchResult
 // Later rounds only run when earlier ones fall short, so most names
 // cost a handful of compareNames calls.  Each candidate that is not a
 // MISMATCH is scored (see the weights in NameSearch.cpp) with the
-// match, the country, the active years and the gender, and the hits are
+// match, the dynast (Jr., Sr. ...), the country, the active years and
+// the gender, and the hits are
 // sorted by score, then by EBL order.
 
 class NameSearch
@@ -81,6 +83,7 @@ class NameSearch
 
     unsigned score(
       const SearchQuery& query,
+      const PlayerDynast& queryDynast,
       const Player& player,
       const NameMatch& match) const;
 

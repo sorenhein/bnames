@@ -54,6 +54,20 @@ bool PlayerDynast::isKey(const string_view key)
 }
 
 
+bool PlayerDynast::setKey(const string_view key)
+{
+  for (size_t i = 0; i < NUM_DYNASTS; i++)
+  {
+    if (DYNASTS[i].key == key)
+    {
+      kind = static_cast<Kind>(i + 1);
+      return true;
+    }
+  }
+  return false;
+}
+
+
 bool PlayerDynast::empty() const
 {
   return kind == Kind::NONE;

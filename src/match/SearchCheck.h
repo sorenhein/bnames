@@ -34,7 +34,9 @@ class TagCodes;
 //
 // The report has the summary, then the entries by verdict, most
 // frequent first: wrong, tied without the right one, none, tied with
-// the right one.  Right ones are not listed.  Each line is
+// the right one and others, tied with the right one and only its
+// homonyms (the same NAME but for the (n)).  Right ones are not
+// listed.  Each line is
 //
 //   ebl | name | country year [W] | right player (grade) |
 //     hits | times | first place
@@ -59,13 +61,15 @@ class SearchCheck
     enum class Verdict : unsigned
     {
       RIGHT,                          // Unique, the right player
+      TIED_HOMONYM,                   // Ambiguous, only homonyms of the
+                                      // right one, which is among
       TIED,                           // Ambiguous, the right one among
       WRONG,                          // Unique, another player
       TIED_WRONG,                     // Ambiguous, the right one not among
       NONE                            // Nothing found
     };
 
-    static const size_t NUM_VERDICTS = 5;
+    static const size_t NUM_VERDICTS = 6;
 
     struct Entry
     {

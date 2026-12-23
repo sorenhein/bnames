@@ -38,6 +38,9 @@ class PlayerDynast
     // as in JR or Jr.
     static bool isKey(const string_view key);
 
+    // From such a key.  On failure the dynast is unchanged.
+    bool setKey(const string_view key);
+
     bool empty() const;
 
     // As in the EBL file, or empty.
