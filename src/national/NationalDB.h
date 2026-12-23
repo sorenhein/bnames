@@ -38,8 +38,9 @@ struct RefTable
 //   ID       the member number of the national organization
 //   Last     the surname, capitalized (Müller) or in capitals, with
 //            particles in lower case (von Klitzing)
-//   First    the given names, maybe with titles before them
-//            (Dr. Günter) and particles after them (Antje von)
+//   First    the given names, maybe with particles after them
+//            (Antje von); titles before them are also taken out
+//   Title    title words such as Dr. or Prof. Dr. med. (PlayerTitle)
 //   clubs    keys of the clubs file, separated by commas
 //   MPcurrent  current masterpoints, which seem to be a sliding
 //            window that tapers off into the past; 0 if not collected

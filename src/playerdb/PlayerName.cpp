@@ -421,11 +421,12 @@ bool PlayerName::parse(
 bool PlayerName::parseSplit(
   const string_view given,
   const string_view surname,
+  const string_view title,
   string& error)
 {
   *this = PlayerName();
 
-  for (const string_view s: {given, surname})
+  for (const string_view s: {given, surname, title})
   {
     if (! s.empty() && (s.front() == ' ' || s.back() == ' ' ||
         s.find("  ") != string_view::npos))
@@ -436,7 +437,19 @@ bool PlayerName::parseSplit(
   }
 
   PlayerName pn;
-  pn.text = string(given) + (given.empty() ? "" : " ") + string(surname);
+  pn.text = string(title) + (title.empty() ? "" : " ") + string(given) +
+    (given.empty() ? "" : " ") + string(surname);
+
+  vector<string_view> twords;
+  splitWords(title, twords);
+  for (const auto& w: twords)
+  {
+    if (! pn.title.add(w))
+    {
+      error = "Bad title word " + quoted(w);
+      return false;
+    }
+  }
 
   vector<string_view> gwords, groups;
   bool groupLast;

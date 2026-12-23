@@ -81,11 +81,13 @@ class PlayerName
     // also after Mc, Mac and Du as in McKinney and DuPree) or in
     // capitals, with particles in lower case (Kausch von Schmeling,
     // Kock am Brink, Heermann genannt Bockelühr) and a dynast at the
-    // end.  Titles before the given names and
-    // particles after them (von) are taken out.
+    // end.  The title may come as a field of its own (Prof. Dr.);
+    // titles before the given names are also taken out, as are
+    // particles after them (von).
     bool parseSplit(
       const string_view given,
       const string_view surname,
+      const string_view title,
       string& error);
 
     const string& str() const;

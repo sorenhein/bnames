@@ -23,7 +23,7 @@ namespace
   // country's fields.txt is fixed to these names as it is read.
   const vector<string> PLAYER_FIELDS =
   {
-    "ID", "Last", "First", "clubs", "MPcurrent"
+    "ID", "Last", "First", "Title", "clubs", "MPcurrent"
   };
 
   // The fields that are strength measures, ranked after reading.
@@ -184,7 +184,7 @@ bool NationalDB::readPlayer(
 {
   const size_t lineNo = player.playerLineNo;
   bool ok = true;
-  string_view first, last;
+  string_view first, last, title;
   bool haveName = false;
 
   for (size_t f = 0; f < specs.size(); f++)
@@ -211,6 +211,8 @@ bool NationalDB::readPlayer(
       first = value;
       haveName = true;
     }
+    else if (spec.name == "Title")
+      title = value;
     else if (spec.name == "clubs")
     {
       if (value.empty())
@@ -246,7 +248,7 @@ bool NationalDB::readPlayer(
   if (haveName)
   {
     string error;
-    if (! player.playerName.parseSplit(first, last, error))
+    if (! player.playerName.parseSplit(first, last, title, error))
     {
       // "Bad given name 'HAns'": the kind, then the word.
       const size_t q = error.find(" '");
