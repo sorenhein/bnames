@@ -41,49 +41,23 @@ sub read_EBL
   my $bound = 0;
   my $player;
   my %chunk = ();
+  my @deprecated = ();   # EBL_DEPRECATED numbers of the chunk
 
   while (my $line = <$fh>)
   {
     chomp $line;
     $lno++;
     
-    if ($bound == 0) # Looking for NAME or perhaps EBL
+    if ($bound == 0) # Looking for NAME
     {
       if ($line =~ /^NAME (.+)$/)
       {
         $chunk{NAME} = $1;
         $bound = 1;
       }
-      elsif ($line =~ /EBL (\d+)$/)
+      elsif ($line ne '')
       {
-        my $ebl = $1;
-
-        $line = <$fh>;
-        chomp $line;
-        $lno++;
-
-        if ($line eq 'DELETED')
-        {
-          # Fall through.
-          next;
-        }
-        elsif ($line !~ /^EBL_PREFERRED (\d+)$/)
-        {
-          die "$lno, expected EBL_PREFERRED: $line";
-        }
-        my $ebl_preferred = $1;
-
-        $line = <$fh>;
-        chomp $line;
-        $lno++;
-
-        if ($line ne '')
-        {
-          die "$lno, EBL_PREFERRED, expected empty line: $line";
-        }
-
-        # Must already exist.  We don't set the name hash.
-        %{$ebl_hash->{$ebl}} = %{$ebl_hash->{$ebl_preferred}};
+        die "$lno, expected NAME: $line";
       }
     }
     elsif ($bound == 1) # Looking for more player information
@@ -101,8 +75,22 @@ sub read_EBL
         push @{$name_hash->{$formatted_name}}, $player;
         $ebl_hash->{$chunk{EBL}} = $player;
 
+        # Old numbers lead to the same player.  We don't set the
+        # name hash.
+        for my $old (@deprecated)
+        {
+          die "$lno: EBL_DEPRECATED $old is also a player"
+            if exists $ebl_hash->{$old};
+          $ebl_hash->{$old} = $player;
+        }
+
         %chunk = ();
+        @deprecated = ();
         $bound = 0;
+      }
+      elsif ($line =~ /^EBL_DEPRECATED (\d+)$/)
+      {
+        push @deprecated, $1;
       }
       elsif ($line =~ /^([A-Z_]+) (.+)$/)
       {

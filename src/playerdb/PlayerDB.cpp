@@ -27,7 +27,7 @@ PlayerDB::PlayerDB()
 void PlayerDB::reset()
 {
   players.clear();
-  preferred.clear();
+  deprecated.clear();
 }
 
 
@@ -52,8 +52,8 @@ const Player * PlayerDB::find(
   if (it != players.end())
     return &it->second;
 
-  const auto pit = preferred.find(ebl);
-  if (pit == preferred.end())
+  const auto pit = deprecated.find(ebl);
+  if (pit == deprecated.end())
     return nullptr;
 
   it = players.find(pit->second);
@@ -65,36 +65,21 @@ const Player * PlayerDB::find(
 }
 
 
-bool PlayerDB::applyPreferred(
-  const vector<string_view>& lines,
-  const size_t firstLineNo)
+void PlayerDB::indexDeprecated()
 {
-  // EBL <old>
-  // EBL_PREFERRED <new>
-  string_view key0, value0, key1, value1;
-  splitOnce(lines[0], ' ', key0, value0);
-  splitOnce(lines[1], ' ', key1, value1);
-
-  unsigned eblOld, eblNew;
-  if (lines.size() != 2 ||
-      ! parseUnsigned(value0, eblOld) ||
-      ! parseUnsigned(value1, eblNew))
+  for (const auto& [ebl, player]: players)
   {
-    errors.report(firstLineNo, "Bad EBL_PREFERRED block", lines[0]);
-    return false;
+    for (const unsigned old: player.eblOld())
+    {
+      if (players.count(old))
+        errors.report("EBL_DEPRECATED " + to_string(old) + " of EBL " +
+          to_string(ebl) + " is also a player");
+      else if (! deprecated.emplace(old, ebl).second)
+        errors.report("EBL_DEPRECATED " + to_string(old) + " of EBL " +
+          to_string(ebl) + " is also one of EBL " +
+          to_string(deprecated[old]));
+    }
   }
-
-  auto it = players.find(eblNew);
-  if (it == players.end())
-  {
-    errors.report(firstLineNo + 1, "Preferred player not present",
-      lines[1]);
-    return false;
-  }
-
-  it->second.addOldEBL(eblOld);
-  preferred[eblOld] = eblNew;
-  return true;
 }
 
 
@@ -102,20 +87,6 @@ bool PlayerDB::processBlock(
   const vector<string_view>& lines,
   const size_t firstLineNo)
 {
-  string_view key, value;
-  splitOnce(lines[0], ' ', key, value);
-
-  // Two-line blocks EBL / EBL_PREFERRED modify an existing player.
-  if (key == "EBL" && lines.size() >= 2)
-  {
-    string_view key1, value1;
-    splitOnce(lines[1], ' ', key1, value1);
-
-    if (key1 == "EBL_PREFERRED")
-      return PlayerDB::applyPreferred(lines, firstLineNo);
-  }
-
-  // Everything else is a player.
   Player player;
   if (! player.read(lines, firstLineNo, *countries, errors))
     return false;
@@ -163,5 +134,6 @@ bool PlayerDB::readEBL(
   }
 
   countries = nullptr;
+  PlayerDB::indexDeprecated();
   return errors.count() == 0;
 }

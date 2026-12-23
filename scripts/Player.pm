@@ -80,6 +80,48 @@ sub set
 }
 
 
+# The EBL file writes names as
+#
+#   [title] given-names SURNAME [dynast] [(n)]
+#
+# as in the C++ PlayerName: the surname is the run of words in capitals
+# at the end (particles included, as in DE MEL, and Mc or Mac before
+# capitals, as in McDONALD); the given names come before it, with
+# initials as A. and "-" for an unknown given name.  The title is Dr.,
+# Capt, Baron, Count or Lady, the dynast Jr., Sr., II, III or IV, and
+# (n) numbers players with the same name.  Words in brackets are
+# alternatives or nicknames.  The single letters A and U are given
+# names, not surnames.
+#
+# Sets LAST and GIVEN (lists of words, split at hyphens), and TITLE,
+# NAME_DYNAST, NAME_INSTANCE and NICKNAME when present.
+
+my %TITLES = map { $_ => 1 } qw(Dr. Capt Baron Count Lady);
+my %DYNASTS = map { $_ => 1 } qw(Jr. Sr. II III IV);
+
+
+# 2 for a word in capitals, 1 for a short one that can only be inside a
+# surname (Y, A, 'T as in SACRISTAN Y MORENO, TJON A TSOI, VAN 'T
+# HOENDERDAL), 0 otherwise.  Initials (A.) are never in a surname.
+sub surname_kind
+{
+  my ($word) = @_;
+
+  $word =~ s/^Ma?c(?=\p{Lu})//;     # McDONALD, MacDONALD
+  return 0 if $word =~ /\p{Ll}/;    # Any lower case
+  return 0 if $word =~ /\.$/;
+  my $letters = () = $word =~ /\p{L}/g;
+  return $letters >= 2 ? 2 : ($letters == 1 ? 1 : 0);
+}
+
+
+sub is_surname_word
+{
+  my ($word) = @_;
+  return surname_kind($word) == 2;
+}
+
+
 sub analyze_name
 {
   my ($self) = @_;
@@ -90,213 +132,62 @@ sub analyze_name
     die "No NAME field";
   }
 
-  my $first_lower = -1;
-  my $last_lower = -1;
-  my $first_initial = -1;
-  my $last_initial = -1;
-  my $first_upper = -1;
-  my $last_upper = -1;
+  my $name = $self->{FIELDS}{NAME};
 
-  my @a;
-  if ($self->{FIELDS}{NAME} =~ /^- /)
+  # Brackets first, as they may hold several words.  (n) stays.
+  while ($name =~ s/\s*\(([^()]*\D[^()]*)\)//)
   {
-    # Dash is a missing first name (probably).
-    @a = split /\s+/, $self->{FIELDS}{NAME};
-  }
-  else
-  {
-    @a = split /\s+|-/, $self->{FIELDS}{NAME};
-  }
-  my $len = $#a;
-
-  # First extract any nickname. Assume there is only one.
-  for my $i (0 .. $len)
-  {
-    my $word = $a[$i];
-    if ($word =~ /^\([A-Z][a-z]+\)$/)
-    {
-      push @{$self->{NICKNAME}}, $word;
-      splice @a, $i, 1;
-      $len--;
-      last;
-    }
+    push @{$self->{NICKNAME}}, $1;
   }
 
-  # Then look for instances of more than one player with that name.
-  for my $i (0 .. $len)
+  my @a = split ' ', $name;
+
+  if (@a && $a[-1] =~ /^\((\d+)\)$/)
   {
-    my $word = $a[$i];
-    if ($word =~ /^\(\d\)$/)
-    {
-      push @{$self->{NAME_INSTANCE}}, $1;
-      splice @a, $i, 1;
-      $len--;
-      last;
-    }
+    push @{$self->{NAME_INSTANCE}}, $1;
+    pop @a;
   }
 
-  # Then eliminate any dynast title.
-  if ($a[$len] eq 'Jr' || $a[$len] eq 'Sr')
+  # A dynast follows a surname (Yasuaki II has none).
+  if ($#a >= 2 && exists $DYNASTS{$a[-1]} && is_surname_word($a[-2]))
   {
-    push @{$self->{NAME_DYNAST}}, $a[$len];
-    splice @a, $len, 1;
-    $len--;
+    push @{$self->{NAME_DYNAST}}, pop @a;
   }
 
-
-  # Then do the regular loop.
-  for my $i (0 .. $len)
+  if ($#a >= 2 && exists $TITLES{$a[0]})
   {
-    my $word = $a[$i];
-    if ($word =~ /^[A-Z]\.?$/)
-    {
-      # Initial.
-      $first_initial = $i if $first_initial < 0;
-      $last_initial = $i;
-    }
-    elsif ($word eq '-')
-    {
-      # Count as a first name.
-      $first_lower = $i if $first_lower < 0;
-      $last_lower = $i;
-    }
-    elsif ($word eq uc($word))
-    {
-      # Last name.
-      $first_upper = $i if $first_upper < 0;
-      $last_upper = $i;
-    }
-    elsif ($word =~ /^[A-Z][a-z]+$/)
-    {
-      # First name.
-      $first_lower = $i if $first_lower < 0;
-      $last_lower = $i;
-    }
-    elsif (length($word) > 2 &&
-        substr($word, 0, 2) eq 'Mc' &&
-        substr($word, 2) eq uc(substr($word, 2)))
-    {
-      # Last name starting with Mc.
-      $first_upper = $i if $first_upper < 0;
-      $last_upper = $i;
-    }
-    elsif (length($word) > 4 &&
-        substr($word, 0, 3) eq 'Mac' &&
-        substr($word, 3) eq uc(substr($word, 3)))
-    {
-      # Last name starting with Mc.
-      $first_upper = $i if $first_upper < 0;
-      $last_upper = $i;
-    }
+    push @{$self->{TITLE}}, shift @a;
   }
 
-  if ($first_lower == -1 && $first_upper == -1)
+  # The surname is the run of capital words at the end, which starts
+  # and ends with a full one.
+  my $first_surname = scalar @a;
+  my $i = $#a;
+  while ($i >= 0 && (my $kind = surname_kind($a[$i])) > 0)
   {
-    warn "Malformed NAME: $self->{FIELDS}{NAME}";
+    last if $kind == 1 && $i == $#a;
+    $first_surname = $i if $kind == 2;
+    $i--;
   }
 
-  if ($first_initial > $first_upper &&
-      $last_initial < $last_upper)
+  if ($first_surname == scalar @a)
   {
-    # Something like Claudia POMARES Y DE MORANT
-    $first_initial = -1;
-    $last_initial = -1;
+    warn "Malformed NAME, no surname: $self->{FIELDS}{NAME}";
+    return;
   }
-
-  if ($first_lower == -1)
+  if ($first_surname == 0)
   {
-    if ($first_initial == 0 &&
-        $last_initial+1 == $first_upper &&
-        $last_upper == $len)
-    {
-      $self->transfer_list(\@a, 'FIRST_INITIAL', 
-        $first_initial, $last_initial);
-      $self->transfer_list(\@a, 'LAST', $first_upper, $last_upper);
-    }
-    elsif ($first_upper == 0 &&
-        $last_upper+1 == $first_initial &&
-        $last_initial == $len)
-    {
-      $self->transfer_list(\@a, 'FIRST_INITIAL', 
-        $first_initial, $last_initial);
-      $self->transfer_list(\@a, 'LAST', $first_upper, $last_upper);
-    }
-    else
-    {
-      warn "Malformed NAME: $self->{FIELDS}{NAME}";
-      return;
-    }
-  }
-  elsif ($first_initial == -1)
-  {
-    if ($first_lower == 0 &&
-        $last_lower+1 == $first_upper &&
-        $last_upper == $len)
-    {
-      $self->transfer_list(\@a, 'FIRST', $first_lower, $last_lower);
-      $self->transfer_list(\@a, 'LAST', $first_upper, $last_upper);
-    }
-    elsif ($first_upper == 0 &&
-        $last_upper+1 == $first_lower &&
-        $last_lower == $len)
-    {
-      $self->transfer_list(\@a, 'FIRST', $first_lower, $last_lower);
-      $self->transfer_list(\@a, 'LAST', $first_upper, $last_upper);
-    }
-    else
-    {
-      warn "Malformed NAME: $self->{FIELDS}{NAME}";
-    }
-  }
-  elsif ($first_lower == 0 && 
-        $last_lower+1 == $first_initial &&
-        $last_initial+1 == $first_upper &&
-        $last_upper == $len)
-  {
-    $self->transfer_list(\@a, 'FIRST', $first_lower, $last_lower);
-    $self->transfer_list(\@a, 'MIDDLE_INITIAL', 
-      $first_initial, $last_initial);
-    $self->transfer_list(\@a, 'LAST', $first_upper, $last_upper);
-  }
-  elsif ($first_initial == 0 && 
-        $last_initial+1 == $first_lower &&
-        $last_lower+1 == $first_upper &&
-        $last_upper == $len)
-  {
-    $self->transfer_list(\@a, 'FIRST_INITIAL', 
-      $first_initial, $last_initial);
-    $self->transfer_list(\@a, 'FIRST', $first_lower, $last_lower);
-    $self->transfer_list(\@a, 'LAST', $first_upper, $last_upper);
-  }
-  else
-  {
-    warn "Unlearned NAME: $self->{FIELDS}{NAME}";
+    warn "Malformed NAME, no given name: $self->{FIELDS}{NAME}";
     return;
   }
 
-  if (! exists $self->{LAST})
+  # Hyphens separate words, as in the names of the results.
+  for my $i (0 .. $#a)
   {
-    print_hash($self->{FIELDS});
-    die "No LAST name found";
-  }
-
-  if (! exists $self->{FIRST_INITIAL} &&
-      ! exists $self->{FIRST} &&
-      ! exists $self->{MIDDLE_INITIAL})
-  {
-    print_hash($self->{FIELDS});
-    die "No FIRST or INITIAL name found";
-  }
-}
-
-
-sub transfer_list
-{
-  my ($self, $list, $field, $first, $last) = @_;
-
-  for my $i ($first .. $last)
-  {
-    push @{$self->{$field}}, $list->[$i];
+    my $field = ($i < $first_surname ? 'GIVEN' : 'LAST');
+    my @parts = ($a[$i] eq '-' ? ('-') :
+      grep { $_ ne '' } split /-/, $a[$i]);
+    push @{$self->{$field}}, @parts;
   }
 }
 
@@ -306,7 +197,7 @@ sub formatted_name
   my ($self) = @_;
 
   my $s = '';
-  for my $field (qw(LAST FIRST_INITIAL FIRST MIDDLE_INITIAL))
+  for my $field (qw(LAST GIVEN))
   {
     if (exists $self->{$field})
     {

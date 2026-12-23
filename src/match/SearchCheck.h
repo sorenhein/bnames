@@ -24,7 +24,7 @@ class TagCodes;
 
 // Tests NameSearch on the result names that come with an EBL number:
 // each is searched without its number, and the answer is compared
-// with the player the number belongs to (following EBL_PREFERRED).
+// with the player the number belongs to (following EBL_DEPRECATED).
 //
 // The query gets its country from the team name (teamCountryCode),
 // its year from the node, and women from the tournament or team name.

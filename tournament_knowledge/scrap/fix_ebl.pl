@@ -14,13 +14,26 @@ my $edit_file = 'edits.txt';
 my @edits;
 read_edits($edit_file, \@edits);
 
+# An edit "add EBL_PREFERRED new" on an old number becomes an
+# EBL_DEPRECATED old line in the block of the new number.
+my %deprecated;
+for my $ebl (0 .. $#edits)
+{
+  next unless defined $edits[$ebl] && defined $edits[$ebl]{EBL_PREFERRED};
+  if ($#{$edits[$ebl]{EBL_PREFERRED}} != 0)
+  {
+    die "Expected exactly one redirect: $ebl";
+  }
+  push @{$deprecated{$edits[$ebl]{EBL_PREFERRED}[0]}}, $ebl;
+}
+
 my @TAGS = qw(
   NAME 
   NAME_PREFERRED
   NAME_DEPRECATED
   COUNTRY 
   EBL 
-  EBL_PREFERRED
+  EBL_DEPRECATED
   WBF 
   GENDER 
   TOURNAMENT
@@ -81,6 +94,12 @@ while (my $line = <$fn>)
         next;
       }
 
+      # A number with a block can only be redirected if it is deleted.
+      if (defined $edits[$ebl]{EBL_PREFERRED})
+      {
+        die "$ebl: Has a block and an EBL_PREFERRED edit, but no delete";
+      }
+
       foreach my $tag (@TAGS)
       {
         next unless defined $edits[$ebl]{$tag};
@@ -89,6 +108,12 @@ while (my $line = <$fn>)
           push @{$buffer{$tag}}, $edit;
         }
       }
+    }
+
+    if (defined $deprecated{$ebl})
+    {
+      push @{$buffer{EBL_DEPRECATED}}, sort { $a <=> $b }
+        @{$deprecated{$ebl}};
     }
 
     foreach my $tag (@TAGS)
@@ -108,28 +133,23 @@ while (my $line = <$fn>)
 
 close $fn;
 
-# We still have EBL_PREFERRED and some deletions to deal with.
+# We still have some deletions to deal with, and the redirections
+# must have found their blocks.
+
+for my $ebl (sort { $a <=> $b } keys %deprecated)
+{
+  die "EBL_PREFERRED $ebl: No such block" unless defined $seen[$ebl];
+}
 
 for my $ebl (0 .. $#edits)
 {
   next unless defined $edits[$ebl];
   next if defined $seen[$ebl];
-  if (defined $edits[$ebl]{DELETE})
+  # A redirected number lives on as an EBL_DEPRECATED line.
+  if (defined $edits[$ebl]{DELETE} && ! defined $edits[$ebl]{EBL_PREFERRED})
   {
     print "EBL $ebl\n";
     print "DELETED\n\n";
-  }
-  elsif (defined $edits[$ebl]{EBL_PREFERRED})
-  {
-    if ($#{$edits[$ebl]{EBL_PREFERRED}} != 0)
-    {
-      die "Expected exactly one redirect: $ebl";
-    }
-
-    my $redirect = $edits[$ebl]{EBL_PREFERRED}[0];
-
-    print "EBL $ebl\n";
-    print "EBL_PREFERRED $redirect\n\n";
   }
 }
 

@@ -28,8 +28,9 @@ class PlayerDB
 
     unordered_map<unsigned, Player> players;
 
-    // Old EBL numbers to the ones that replaced them (EBL_PREFERRED).
-    unordered_map<unsigned, unsigned> preferred;
+    // Old EBL numbers to the ones that replaced them
+    // (EBL_DEPRECATED of the player with the new number).
+    unordered_map<unsigned, unsigned> deprecated;
 
     // Country table (code, dir, display), set while reading.
     const TagCodes * countries = nullptr;
@@ -37,9 +38,9 @@ class PlayerDB
     // Reporting an error does not change the database.
     mutable FileErrors errors{"EBL file"};
 
-    bool applyPreferred(
-      const vector<string_view>& lines,
-      const size_t firstLineNo);
+    // After reading: each old number belongs to one player and is
+    // not itself a player.
+    void indexDeprecated();
 
     bool processBlock(
       const vector<string_view>& lines,
@@ -57,8 +58,8 @@ class PlayerDB
     // All players by EBL number.
     const unordered_map<unsigned, Player>& list() const;
 
-    // The player with this EBL number, or with a number that replaced
-    // it, in which case old is set.  nullptr if neither.
+    // The player with this EBL number, or with it as an EBL_DEPRECATED,
+    // in which case old is set.  nullptr if neither.
     const Player * find(
       const unsigned ebl,
       bool& old) const;

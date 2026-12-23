@@ -50,7 +50,7 @@ class Player
     unsigned playerActiveFrom = 0;      // Earliest TOURNAMENT year
     unsigned playerActiveTo = 0;        // Latest TOURNAMENT year
 
-    vector<unsigned> playerEBLOld;      // From EBL / EBL_PREFERRED blocks
+    vector<unsigned> playerEBLOld;      // EBL_DEPRECATED (may repeat)
 
     // What the tag parsers need besides the line.
     struct Context
@@ -90,6 +90,7 @@ class Player
     bool parseWBF(const TagLine& tl, const Context& ctx);
 
     bool parseWBFOld(const TagLine& tl, const Context& ctx);
+    bool parseEBLOld(const TagLine& tl, const Context& ctx);
 
     bool parseGender(const TagLine& tl, const Context& ctx);
 
@@ -110,9 +111,6 @@ class Player
       const TagCodes& countries,
       FileErrors& errors);
 
-    // An old number that this player's number replaced (EBL_PREFERRED).
-    void addOldEBL(const unsigned ebl);
-
     unsigned ebl() const;
     const PlayerName& name() const;
     const string& country() const;
@@ -129,5 +127,6 @@ class Player
     unsigned activeFrom() const;
     unsigned activeTo() const;
 
+    // Old numbers that this player's number replaced.
     const vector<unsigned>& eblOld() const;
 };

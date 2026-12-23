@@ -106,15 +106,7 @@ sub read_ebl
 
       if (! defined $record{NAME})
       {
-        if (defined $record{EBL_PREFERRED})
-        {
-          if ($#{$record{EBL_PREFERRED}} != 0)
-          {
-            die "Expected exactly one redirect";
-          }
-          $redir_ref->[$no] = $record{EBL_PREFERRED}[0];
-        }
-        elsif (defined $record{DELETED})
+        if (defined $record{DELETED})
         {
           $deletions_ref->[$no] = -1;
         }
@@ -125,6 +117,12 @@ sub read_ebl
 
         %record = ();
         next;
+      }
+
+      # Old numbers redirect to this one.
+      for my $old (@{$record{EBL_DEPRECATED}})
+      {
+        $redir_ref->[$old] = $no;
       }
 
       for my $name (@{$record{NAME}})

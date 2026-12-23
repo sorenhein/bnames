@@ -6,6 +6,8 @@
    See LICENSE and README.
 */
 
+#include <algorithm>
+
 #include "Player.h"
 
 #include "../tags/TagCodes.h"
@@ -20,6 +22,7 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"COUNTRY", &Player::parseCountry},
   {"COUNTRY_DEPRECATED", &Player::parseCountryOld},
   {"EBL", &Player::parseEBL},
+  {"EBL_DEPRECATED", &Player::parseEBLOld},
   {"WBF", &Player::parseWBF},
   {"WBF_DEPRECATED", &Player::parseWBFOld},
   {"GENDER", &Player::parseGender},
@@ -37,7 +40,8 @@ const TagRules& Player::rules()
     r.what = "player";
     for (const auto& [tag, parser]: Player::tagParsers)
       r.known.insert(tag);
-    r.repeatable = {"COUNTRY_DEPRECATED", "TOURNAMENT"};
+    r.repeatable = {"COUNTRY_DEPRECATED", "EBL_DEPRECATED",
+      "TOURNAMENT"};
     r.mandatory = {"NAME", "COUNTRY", "EBL", "GENDER"};
     return r;
   }();
@@ -121,6 +125,27 @@ bool Player::parseEBL(
     ctx.errors.report(tl.lineNo, "Bad EBL number", tl.text);
     return false;
   }
+  return true;
+}
+
+
+bool Player::parseEBLOld(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  unsigned ebl;
+  if (! parseUnsigned(tl.value, ebl))
+  {
+    ctx.errors.report(tl.lineNo, "Bad EBL number", tl.text);
+    return false;
+  }
+  if (std::find(playerEBLOld.begin(), playerEBLOld.end(), ebl) !=
+      playerEBLOld.end())
+  {
+    ctx.errors.report(tl.lineNo, "Repeated EBL_DEPRECATED", tl.text);
+    return false;
+  }
+  playerEBLOld.push_back(ebl);
   return true;
 }
 
@@ -227,6 +252,18 @@ bool Player::read(
       nameLine = &tl;
   }
 
+  // An old number is not the current one.
+  for (const auto& tl: tagLines)
+  {
+    unsigned ebl;
+    if (tl.tag == "EBL_DEPRECATED" && parseUnsigned(tl.value, ebl) &&
+        ebl == playerEBL)
+    {
+      errors.report(tl.lineNo, "EBL_DEPRECATED is the EBL number", tl.text);
+      ok = false;
+    }
+  }
+
   // Some titles are only used in certain countries.
   if (nameLine && ! playerCountry.empty() &&
       ! playerName.getTitle().validFor(playerCountry))
@@ -238,12 +275,6 @@ bool Player::read(
   }
 
   return ok;
-}
-
-
-void Player::addOldEBL(const unsigned ebl)
-{
-  playerEBLOld.push_back(ebl);
 }
 
 

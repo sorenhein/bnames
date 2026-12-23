@@ -54,14 +54,7 @@ sub read_names_into_players
       if (! defined $record{NAME})
       {
         # Basically ignore the players without names.
-        if (defined $record{EBL_PREFERRED})
-        {
-          if ($#{$record{EBL_PREFERRED}} != 0)
-          {
-            die "Expected exactly one redirect";
-          }
-        }
-        elsif (defined $record{DELETED})
+        if (defined $record{DELETED})
         {
         }
         else
