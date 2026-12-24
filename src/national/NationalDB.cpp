@@ -24,7 +24,7 @@ namespace
   // country's fields.txt is fixed to these names as it is read.
   const vector<string> PLAYER_FIELDS =
   {
-    "ID", "Last", "First", "Title", "clubs", "MPcurrent"
+    "ID", "Last", "First", "Title", "Gender", "clubs", "MPcurrent"
   };
 
   // The fields that are strength measures, ranked after reading.
@@ -87,6 +87,12 @@ const string& NationalPlayer::id() const
 const PlayerName& NationalPlayer::name() const
 {
   return playerName;
+}
+
+
+const PlayerGender& NationalPlayer::gender() const
+{
+  return playerGender;
 }
 
 
@@ -214,6 +220,14 @@ bool NationalDB::readPlayer(
     }
     else if (spec.name == "Title")
       title = value;
+    else if (spec.name == "Gender")
+    {
+      if (! player.playerGender.set(value))
+      {
+        note("players.txt", lineNo, "Bad gender", string(value), line);
+        ok = false;
+      }
+    }
     else if (spec.name == "clubs")
     {
       if (value.empty())
@@ -457,6 +471,7 @@ bool NationalDB::writeIrregular(const string& fname) const
 string NationalDB::summary() const
 {
   size_t named = 0, withClubs = 0;
+  map<string, size_t> genders;
   map<string, size_t> titles;
   map<string, size_t> ranked;
   map<string, double> maxValue;
@@ -468,6 +483,8 @@ string NationalDB::summary() const
       titles[p.playerName.getTitle().str()]++;
     if (! p.playerClubs.empty())
       withClubs++;
+    if (! p.playerGender.empty())
+      genders[p.playerGender.str()]++;
     for (const auto& sp: p.playerStrength.points())
     {
       const string key = sp.measure + (sp.year ? " " +
@@ -484,6 +501,13 @@ string NationalDB::summary() const
     " with clubs\n";
   for (const auto& [club, table]: tables)
     ss << "  " << club << ": " << table.rows.size() << " entries\n";
+  if (! genders.empty())
+  {
+    ss << "  Genders:";
+    for (const auto& [g, n]: genders)
+      ss << " " << g << " " << n << ";";
+    ss << "\n";
+  }
   ss << "  Titles:";
   for (const auto& [t, n]: titles)
     ss << " " << t << " " << n << ";";

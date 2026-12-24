@@ -469,7 +469,7 @@ bool NationalMatch::write(const string& fname) const
   out << "\n" << NationalMatch::summary();
 
   const auto& list = national->players();
-  vector<const Entry *> noID, noFit, inexact, wbfOnly, deaths;
+  vector<const Entry *> noID, noFit, inexact, wbfOnly, deaths, genders;
   map<string, vector<const Entry *>> byNumber;
 
   for (const auto& e: entries)
@@ -491,6 +491,10 @@ bool NationalMatch::write(const string& fname) const
     {
       if (fitScore(e.wbfMatch) != 0)
         inexact.push_back(&e);
+
+      const PlayerGender& g = list[e.wbfIndex].gender();
+      if (! g.empty() && g != e.player->gender())
+        genders.push_back(&e);
 
       const unsigned died = e.player->years().deathLatest();
       for (const auto& pt: list[e.wbfIndex].strength().points())
@@ -522,6 +526,14 @@ bool NationalMatch::write(const string& fname) const
   section("Several EBL players with the same WBF number", shared, 0);
   section("The name fits the entry of the WBF number, but not exactly",
     inexact, 0);
+  writeReportSection(out, "GENDER differs from the list", genders.size());
+  for (const auto * e: genders)
+  {
+    NationalMatch::writeEntry(out, *e, 0);
+    out << "  Gender in the list: " <<
+      list[e->wbfIndex].gender().str() << "\n";
+  }
+
   section("Died before a year with points in the list", deaths, 0);
   section("Only a WBF number of " + country + ", not the country",
     wbfOnly, 3);

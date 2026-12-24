@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "CountryFields.h"
+#include "../playerdb/PlayerGender.h"
 #include "../playerdb/PlayerName.h"
 #include "../playerdb/PlayerStrength.h"
 #include "../util/FileErrors.h"
@@ -41,6 +42,7 @@ struct RefTable
 //   First    the given names, maybe with particles after them
 //            (Antje von); titles before them are also taken out
 //   Title    title words such as Dr. or Prof. Dr. med. (PlayerTitle)
+//   Gender   M, F or ? (uncertain)
 //   clubs    keys of the clubs file, separated by commas
 //   MPcurrent  current masterpoints, which seem to be a sliding
 //            window that tapers off into the past; 0 if not collected
@@ -53,6 +55,7 @@ class NationalPlayer
 
     string playerID;
     PlayerName playerName;
+    PlayerGender playerGender;          // Empty if there is no field
     vector<string> playerClubs;
     PlayerStrength playerStrength;
     size_t playerLineNo = 0;
@@ -62,6 +65,7 @@ class NationalPlayer
 
     const string& id() const;
     const PlayerName& name() const;
+    const PlayerGender& gender() const;
     const vector<string>& clubs() const;
     const PlayerStrength& strength() const;
     size_t lineNo() const;
