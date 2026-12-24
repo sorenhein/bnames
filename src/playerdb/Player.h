@@ -42,6 +42,7 @@ class Player
     vector<string> playerCountriesOld;  // COUNTRY_DEPRECATED (may repeat)
 
     WBFNumber playerWBF;                // WBF, e.g. NED1234 -> NLD, "1234"
+    vector<WBFNumber> playerWBFMore;    // More WBF lines, kept and flagged
     WBFNumber playerWBFOld;             // WBF_DEPRECATED
 
     // BIRTH_EXACT, DEATH_EXACT and the TOURNAMENT years.
@@ -125,7 +126,10 @@ class Player
 
     const vector<string>& countriesOld() const;
 
+    // The first WBF number, and all of them: a player who moved may
+    // have one of each country until one is deprecated.
     const WBFNumber& wbf() const;
+    vector<WBFNumber> wbfAll() const;
     const WBFNumber& wbfOld() const;
 
     const PlayerYears& years() const;

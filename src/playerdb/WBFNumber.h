@@ -26,6 +26,7 @@ class WBFNumber
 
     string nboCode;
     string member;
+    string prefixCode;                // Also for a placeholder
 
   public:
 
@@ -46,6 +47,10 @@ class WBFNumber
     bool empty() const;
 
     const string& nbo() const;
+
+    // The country of the WBF code, also for a placeholder such as
+    // GER&500057 (empty if the code is not known).
+    const string& prefixCountry() const;
     const string& memberNo() const;
 
     // "NLD 1234", or empty.

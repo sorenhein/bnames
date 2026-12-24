@@ -20,6 +20,8 @@ bool WBFNumber::set(
   {
     nboCode.clear();
     member.clear();
+    prefixCode = (value.size() >= 3 ?
+      countries.code("wbf", string(value.substr(0, 3))) : "");
     return true;
   }
 
@@ -58,6 +60,7 @@ bool WBFNumber::set(
   }
 
   nboCode = code;
+  prefixCode = code;
 
   // At least one digit is kept.
   if (isDigits(rest))
@@ -76,6 +79,12 @@ bool WBFNumber::set(
 bool WBFNumber::empty() const
 {
   return nboCode.empty();
+}
+
+
+const string& WBFNumber::prefixCountry() const
+{
+  return prefixCode;
 }
 
 

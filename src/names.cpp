@@ -7,6 +7,7 @@
 */
 
 
+#include <algorithm>
 #include <functional>
 #include <iostream>
 
@@ -18,6 +19,7 @@
 #include "tournamentdb/TournamentDB.h"
 #include "results/ResultsDB.h"
 #include "match/NameCheck.h"
+#include "match/NationalMatch.h"
 #include "match/NewPlayers.h"
 #include "match/PlayerIndex.h"
 #include "match/SearchCheck.h"
@@ -84,6 +86,23 @@ namespace
         cout << "Errors reading the EBL file\n";
     });
     cout << "Read " << playerDB.size() << " EBL players in " << t << "\n";
+
+    // Flagged, to deprecate one or the other by hand.
+    vector<const Player *> severalWBF;
+    for (const auto& [ebl, player]: playerDB.list())
+      if (player.wbfAll().size() > 1)
+        severalWBF.push_back(&player);
+    sort(severalWBF.begin(), severalWBF.end(),
+      [](const Player * a, const Player * b) { return a->ebl() < b->ebl(); });
+    if (! severalWBF.empty())
+      cout << severalWBF.size() << " EBL players with several WBF numbers:\n";
+    for (const auto * p: severalWBF)
+    {
+      cout << "  EBL " << p->ebl() << " " << p->name().str() << ":";
+      for (const auto& w: p->wbfAll())
+        cout << " " << w.str();
+      cout << "\n";
+    }
 
     // ORGANIZATION codes for the tournaments.
     TagCodes organizations;
@@ -167,7 +186,8 @@ namespace
   // format is settled.
   void readNationalLists(
     CountryFiles& filesCountries,
-    const TagCodes& countries)
+    const TagCodes& countries,
+    const PlayerDB& playerDB)
   {
     CountryTask cfiles;
     while (filesCountries.next(cfiles))
@@ -192,6 +212,20 @@ namespace
       else
         cout << "  " << nationalDB.irregularCount() <<
           " irregularities in " << irrFile << "\n";
+
+      // The EBL players of the country, matched to the list.
+      NationalMatch nationalMatch;
+      const string code = countries.code("dir", dir);
+      const string tm = timed([&]
+      {
+        nationalMatch.run(playerDB, nationalDB, code);
+      });
+      cout << "Matched the EBL players of " << code << " to the list in " <<
+        tm << ":\n" << nationalMatch.summary();
+      const string matchFile = toUtf8(cfiles.filePlayers.parent_path() /
+        "ebl_match.txt");
+      if (! nationalMatch.write(matchFile))
+        cannotWrite(matchFile);
     }
   }
 }
@@ -225,7 +259,7 @@ int main(int argc, char * argv[])
 
   matchResults(options, countries, playerDB, resultsDB);
 
-  readNationalLists(filesCountries, countries);
+  readNationalLists(filesCountries, countries, playerDB);
 
   timer.stop();
   cout << "Time spent overall (elapsed): " << timer.str(2) << "\n";

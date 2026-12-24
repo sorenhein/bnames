@@ -40,7 +40,7 @@ const TagRules& Player::rules()
     r.what = "player";
     for (const auto& [tag, parser]: Player::tagParsers)
       r.known.insert(tag);
-    r.repeatable = {"COUNTRY_DEPRECATED", "EBL_DEPRECATED",
+    r.repeatable = {"COUNTRY_DEPRECATED", "EBL_DEPRECATED", "WBF",
       "TOURNAMENT"};
     r.mandatory = {"NAME", "COUNTRY", "EBL", "GENDER"};
     return r;
@@ -154,7 +154,14 @@ bool Player::parseWBF(
   const TagLine& tl,
   const Context& ctx)
 {
-  return Player::setWBF(tl, ctx, playerWBF);
+  if (playerWBF.empty() && playerWBF.prefixCountry().empty())
+    return Player::setWBF(tl, ctx, playerWBF);
+
+  WBFNumber more;
+  if (! Player::setWBF(tl, ctx, more))
+    return false;
+  playerWBFMore.push_back(move(more));
+  return true;
 }
 
 
@@ -319,6 +326,16 @@ const vector<string>& Player::countriesOld() const
 const WBFNumber& Player::wbf() const
 {
   return playerWBF;
+}
+
+
+vector<WBFNumber> Player::wbfAll() const
+{
+  vector<WBFNumber> all;
+  if (! playerWBF.empty() || ! playerWBF.prefixCountry().empty())
+    all.push_back(playerWBF);
+  all.insert(all.end(), playerWBFMore.begin(), playerWBFMore.end());
+  return all;
 }
 
 

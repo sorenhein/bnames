@@ -45,6 +45,7 @@ match/PlayerIndex.cpp           \
 match/ResultContext.cpp         \
 match/NameSearch.cpp            \
 match/SearchCheck.cpp           \
+match/NationalMatch.cpp         \
                                 \
 tags/TagCodes.cpp               \
                                 \
