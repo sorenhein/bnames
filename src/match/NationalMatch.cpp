@@ -10,8 +10,11 @@
 #include <fstream>
 #include <iomanip>
 #include <sstream>
+#include <unordered_set>
 
 #include "NationalMatch.h"
+#include "NameSearch.h"
+#include "PlayerIndex.h"
 #include "../national/NationalDB.h"
 #include "../playerdb/PlayerDB.h"
 #include "../util/EditDistance.h"
@@ -537,6 +540,260 @@ bool NationalMatch::write(const string& fname) const
   section("Died before a year with points in the list", deaths, 0);
   section("Only an NBO number of " + country + ", not the country",
     nboOnly, 3);
+
+  return true;
+}
+
+
+void NationalMatch::runReverse(const PlayerIndex& playerIndex)
+{
+  reverses.clear();
+  reverseGenders.clear();
+  revCounts = ReverseCounts();
+
+  // The IDs that some WBF player has as an NBO number of the country.
+  unordered_set<string> linked;
+  for (const auto& e: entries)
+  {
+    for (const auto& w: e.player->nboAll())
+      if (w.nbo() == country && ! w.memberNo().empty())
+        linked.insert(w.memberNo());
+    const NBONumber& old = e.player->nboOld();
+    if (old.nbo() == country && ! old.memberNo().empty())
+      linked.insert(old.memberNo());
+  }
+
+  const NameSearch search(playerIndex);
+  const auto& list = national->players();
+
+  for (size_t i = 0; i < list.size(); i++)
+  {
+    const NationalPlayer& np = list[i];
+    if (linked.count(np.id()))
+    {
+      revCounts.linked++;
+      continue;
+    }
+    if (np.name().getParts().empty())
+    {
+      revCounts.noName++;
+      continue;
+    }
+    revCounts.searched++;
+
+    // Both ways of writing umlauts, the better result.
+    SearchResult result;
+    for (const bool shortUmlauts: {false, true})
+    {
+      SearchQuery query;
+      query.name = NationalMatch::queryName(np, shortUmlauts);
+      query.country = country;
+      SearchResult r = search.find(query);
+      if (result.hits.empty() || (! r.hits.empty() &&
+          r.hits[0].score < result.hits[0].score))
+        result = move(r);
+    }
+
+    if (result.outcome == SearchOutcome::NONE)
+    {
+      revCounts.none++;
+      continue;
+    }
+    if (result.outcome == SearchOutcome::AMBIGUOUS)
+    {
+      revCounts.tied++;
+      continue;
+    }
+
+    const Player& player = playerIndex.player(result.hits[0].id);
+    const NameMatch match = NationalMatch::fitName(player.name(), np);
+    if (match.grade != MatchGrade::EXACT || fitScore(match) != 0 ||
+        ! match.notes.empty())
+    {
+      revCounts.notExact++;
+      continue;
+    }
+
+    bool hasNBO = false;
+    for (const auto& w: player.nboAll())
+      if (w.prefixCountry() == country)
+        hasNBO = true;
+    if (player.nboOld().prefixCountry() == country)
+      hasNBO = true;
+    if (hasNBO)
+      revCounts.hasNBO++;
+
+    // The player's name the other way: exactly this entry fits, apart
+    // from the entry of the player's own NBO number, if any.
+    Entry probe;
+    probe.player = &player;
+    NationalMatch::findFits(probe);
+    const string ownID = NationalMatch::nboNumber(player);
+    size_t perfect = 0;
+    bool self = false;
+    for (const auto& f: probe.fits)
+      if (fitScore(f.match) == 0 && list[f.index].id() != ownID)
+      {
+        perfect++;
+        if (f.index == i)
+          self = true;
+      }
+    if (perfect != 1 || ! self)
+    {
+      revCounts.listTwins++;
+      continue;
+    }
+
+    Reverse rev;
+    rev.index = i;
+    rev.player = &player;
+    rev.otherID = hasNBO;
+    const auto& old = player.countriesOld();
+    rev.hasCountry = (player.country() == country ||
+      find(old.begin(), old.end(), country) != old.end());
+    const auto * ke = playerIndex.surname(player.name().surnameKey(false));
+    rev.wbfSurnames = (ke ? ke->players.size() : 0);
+    const auto it = bySurname.find(np.name().surnameKey(false));
+    rev.listSurnames = (it == bySurname.end() ? 0 : it->second.size());
+
+    const PlayerGender& g = np.gender();
+    const PlayerGender& pg = player.gender();
+    if ((g.isMale() && pg.isFemale()) || (g.isFemale() && pg.isMale()))
+    {
+      revCounts.gender++;
+      reverseGenders.push_back(rev);
+      continue;
+    }
+
+    reverses.push_back(rev);
+  }
+}
+
+
+string NationalMatch::reverseSummary() const
+{
+  size_t withCountry = 0, otherID = 0;
+  for (const auto& r: reverses)
+    if (r.otherID)
+      otherID++;
+    else if (r.hasCountry)
+      withCountry++;
+
+  const ReverseCounts& c = revCounts;
+  ostringstream ss;
+  ss << "  " << c.linked << " list players are some WBF player's NBO " <<
+    "number, " << c.noName << " have no name, " << c.searched <<
+    " searched in the WBF file\n";
+  ss << "  Left out: " << c.none << " not found, " << c.tied <<
+    " tied, " << c.notExact << " not exact, " << c.listTwins <<
+    " whose WBF name fits several list players, " << c.gender <<
+    " with other genders\n";
+  ss << "  Kept: " << withCountry << " WBF players of " << country <<
+    " without the number, " << reverses.size() - withCountry - otherID <<
+    " of other countries, " << otherID << " with another NBO number of " <<
+    country << " (two IDs?)\n";
+  return ss.str();
+}
+
+
+bool NationalMatch::writeReverse(const string& fname) const
+{
+  ofstream out(fname);
+  if (! out)
+    return false;
+
+  writeReportHead(out,
+    "The national list of " + country + " searched in the WBF file, " +
+    "only exact and unique pairs",
+    "list ID | list name | gender | points | clubs\n"
+    "#   WBF number | NAME | COUNTRY (was ...) | GENDER | NBO numbers | "
+    "years played | surname in WBF/list");
+  out << "#\n"
+    "# Only list players whose ID is no WBF player's NBO number are\n"
+    "# searched.  A pair is kept if the WBF player is the unique best hit,\n"
+    "# the names fit exactly both ways (no other list player fits) and\n"
+    "# the genders do not contradict.  Common surnames (the counts at the\n"
+    "# end) are the weakest evidence.  Players with another NBO number of\n"
+    "# " << country << " are listed last.\n";
+  out << "\n" << NationalMatch::reverseSummary();
+
+  const auto& list = national->players();
+  auto writeOne = [&](const Reverse& r)
+  {
+    const NationalPlayer& np = list[r.index];
+    out << "ID " << np.id() << " | " << np.name().str() << " | " <<
+      (np.gender().empty() ? "-" : np.gender().str());
+    const string strength = strengthStr(np);
+    out << " | " << (strength.empty() ? "-" : strength) << " | ";
+    for (size_t k = 0; k < np.clubs().size(); k++)
+      out << (k ? "," : "") << np.clubs()[k];
+    out << "\n";
+
+    const Player& p = *r.player;
+    out << "  WBF " << p.wbf() << " | " << p.name().str() << " | " <<
+      p.country();
+    for (const auto& c: p.countriesOld())
+      out << " (was " << c << ")";
+    out << " | " << p.gender().str();
+    for (const auto& w: p.nboAll())
+      out << " | NBO " << (w.empty() ? w.prefixCountry() + " placeholder" :
+        w.str());
+    const auto& y = p.years();
+    if (y.playedFrom())
+      out << " | " << y.playedFrom() << "-" << y.playedTo();
+    out << " | surname " << r.wbfSurnames << "/" << r.listSurnames << "\n";
+  };
+
+  // Rare surnames first, then by points.
+  auto ordered = [&](const bool hasCountry)
+  {
+    vector<const Reverse *> v;
+    for (const auto& r: reverses)
+      if (! r.otherID && r.hasCountry == hasCountry)
+        v.push_back(&r);
+    stable_sort(v.begin(), v.end(), [&](const Reverse * a,
+      const Reverse * b)
+    {
+      const size_t fa = a->wbfSurnames * a->listSurnames;
+      const size_t fb = b->wbfSurnames * b->listSurnames;
+      return fa < fb;
+    });
+    return v;
+  };
+
+  const auto with = ordered(true);
+  writeReportSection(out, "WBF players of " + country +
+    " without the NBO number: the list entry would give it", with.size());
+  for (const auto * r: with)
+    writeOne(*r);
+
+  const auto without = ordered(false);
+  writeReportSection(out, "WBF players of other countries: maybe members "
+    "of " + country + " for a while, rare surnames first", without.size());
+  for (const auto * r: without)
+    writeOne(*r);
+
+  size_t numOther = 0;
+  for (const auto& r: reverses)
+    if (r.otherID)
+      numOther++;
+  writeReportSection(out, "WBF players with another NBO number of " +
+    country + ": two IDs in the list for one person?", numOther);
+  for (const auto& r: reverses)
+    if (r.otherID)
+    {
+      writeOne(r);
+      const string no = NationalMatch::nboNumber(*r.player);
+      const NationalPlayer * other = national->find(no);
+      out << "  NBO " << country << " " << no << ": " <<
+        (other ? other->name().str() + " | " + strengthStr(*other) :
+          "not an ID in the list") << "\n";
+    }
+
+  writeReportSection(out, "Left out: the genders contradict",
+    reverseGenders.size());
+  for (const auto& r: reverseGenders)
+    writeOne(r);
 
   return true;
 }

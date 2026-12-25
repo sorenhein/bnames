@@ -19,6 +19,7 @@ using namespace std;
 
 class Player;
 class PlayerDB;
+class PlayerIndex;
 class NationalDB;
 class NationalPlayer;
 
@@ -37,6 +38,18 @@ class NationalPlayer;
 // compared with compareNames, and the fits are ranked by grade, then
 // letter edits, initials, missing given names and partial surnames.
 // The best fit is unique if no other ranks the same.
+//
+// The reverse (runReverse): the list's players whose ID is no WBF
+// player's NBO number are searched in the WBF file with NameSearch.  To
+// keep only good ideas, a pair is kept if the search finds a unique
+// best player whose name fits exactly (no edits, initials or missing
+// given names), that player's name fits exactly one entry of the list,
+// the player has no NBO number of the country, and the genders do not
+// contradict.  The pairs are split into players with the country
+// (COUNTRY or COUNTRY_DEPRECATED, so the entry gives their NBO number)
+// and players of other countries (maybe members for a while).  The
+// pairs whose player has another NBO number of the country are listed
+// apart: one person with two IDs in the list?
 
 class NationalMatch
 {
@@ -76,6 +89,40 @@ class NationalMatch
       size_t numBest = 0;             // Fits that rank as the best
       bool fuzzySurname = false;      // Found only a few edits away
     };
+
+    // A pair from the reverse search.
+    struct Reverse
+    {
+      size_t index;                   // Into the national players
+      const Player * player;
+      bool hasCountry;                // COUNTRY or COUNTRY_DEPRECATED
+      bool otherID = false;           // The player has another NBO
+                                      // number of the country
+      size_t wbfSurnames;             // WBF players with the surname key
+      size_t listSurnames;            // List players with it
+    };
+
+    vector<Reverse> reverses;
+
+    // Pairs that would be kept, but the genders contradict.
+    vector<Reverse> reverseGenders;
+
+    // Why the others were left out.
+    struct ReverseCounts
+    {
+      size_t searched = 0;            // Not linked, with a name
+      size_t linked = 0;              // The ID is a WBF player's NBO
+      size_t noName = 0;
+      size_t none = 0;                // The search finds nobody
+      size_t tied = 0;
+      size_t notExact = 0;            // The best fit is not exact
+      size_t hasNBO = 0;              // The player has an NBO number
+                                      // of the country already
+      size_t listTwins = 0;           // The player's name fits several
+      size_t gender = 0;              // Genders contradict
+    };
+
+    ReverseCounts revCounts;
 
     string country;                   // E.g. DEU
     const NationalDB * national = nullptr;
@@ -125,4 +172,12 @@ class NationalMatch
     string summary() const;
 
     bool write(const string& fname) const;
+
+    // After run: the list's players searched in the WBF file (see
+    // above).
+    void runReverse(const PlayerIndex& index);
+
+    string reverseSummary() const;
+
+    bool writeReverse(const string& fname) const;
 };

@@ -222,7 +222,8 @@ namespace
   void readNationalLists(
     CountryFiles& filesCountries,
     const TagCodes& countries,
-    const PlayerDB& playerDB)
+    const PlayerDB& playerDB,
+    const PlayerIndex& playerIndex)
   {
     CountryTask cfiles;
     while (filesCountries.next(cfiles))
@@ -261,6 +262,15 @@ namespace
         "wbf_match.txt");
       if (! nationalMatch.write(matchFile))
         cannotWrite(matchFile);
+
+      // The other way: the list's players in the WBF file.
+      const string tr = timed([&] { nationalMatch.runReverse(playerIndex); });
+      cout << "Searched the list of " << code << " in the WBF file in " <<
+        tr << ":\n" << nationalMatch.reverseSummary();
+      const string reverseFile = toUtf8(cfiles.filePlayers.parent_path() /
+        "wbf_reverse.txt");
+      if (! nationalMatch.writeReverse(reverseFile))
+        cannotWrite(reverseFile);
     }
   }
 }
@@ -303,7 +313,7 @@ int main(int argc, char * argv[])
 
   matchRankings(options, countries, playerDB, playerIndex);
 
-  readNationalLists(filesCountries, countries, playerDB);
+  readNationalLists(filesCountries, countries, playerDB, playerIndex);
 
   timer.stop();
   cout << "Time spent overall (elapsed): " << timer.str(2) << "\n";
