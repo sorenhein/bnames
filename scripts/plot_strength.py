@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plots the masterpoint curve of a national list.
+"""Plots the masterpoint curve of a national list or a WBF ranking.
 
 x: percentile among the players with a value > 0 (0 weakest, 100 top),
    tied players sharing the middle of their ranks, as in the C++
@@ -15,6 +15,13 @@ shows the top 2*PCT% with the fit.
 Usage: plot_strength.py <country dir> [field] [output.png] [--fit-top PCT]
        plot_strength.py /home/shein/data/Countries/Data/germany MPcurrent
 The field is looked up in fields.txt (players.txt section).
+
+       plot_strength.py --wbf LIST <wbf.txt> [output.png] [--fit-top PCT]
+       plot_strength.py --wbf open /home/shein/data/EBL/wbf.txt
+plots the MP of a WBF ranking (open, mixed, senior or women) from its
+WBF_<LIST> lines, by default into rankings/<list>_MP_curve.png next to
+wbf.txt.
+
 --fit-top 0 leaves out the fit.
 """
 
@@ -63,6 +70,17 @@ def read_values(country_dir, field):
                 values.append(float(parts[col]))
             except ValueError:
                 pass
+    return values
+
+
+def read_wbf_values(wbf_file, ranking):
+    """The MP of the WBF_<RANKING> lines: date|rank|title|MP|PP."""
+    tag = "WBF_" + ranking.upper() + " "
+    values = []
+    with open(wbf_file, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith(tag):
+                values.append(float(line.rstrip("\n").split("|")[3]))
     return values
 
 
@@ -139,29 +157,44 @@ def style_percentile(ax):
 
 
 def parse_args(argv):
-    args, top_pct = [], 5.0
+    args, top_pct, ranking = [], 5.0, None
     i = 0
     while i < len(argv):
         if argv[i] == "--fit-top" and i + 1 < len(argv):
             top_pct = float(argv[i + 1])
             i += 2
+        elif argv[i] == "--wbf" and i + 1 < len(argv):
+            ranking = argv[i + 1].lower()
+            i += 2
         else:
             args.append(argv[i])
             i += 1
-    return args, top_pct
+    return args, top_pct, ranking
 
 
 def main():
-    args, top_pct = parse_args(sys.argv[1:])
+    args, top_pct, ranking = parse_args(sys.argv[1:])
     if not args:
         sys.exit(__doc__)
-    country_dir = args[0].rstrip("/")
-    field = args[1] if len(args) > 1 else "MPcurrent"
-    country = os.path.basename(country_dir)
-    out = (args[2] if len(args) > 2 else
-           os.path.join(country_dir, f"{field}_curve.png"))
+    if ranking:
+        if ranking not in ("open", "mixed", "senior", "women"):
+            sys.exit(f"Unknown WBF ranking {ranking}")
+        wbf_file = args[0]
+        field = "MP"
+        source = f"WBF {ranking}"
+        out = (args[1] if len(args) > 1 else
+               os.path.join(os.path.dirname(os.path.abspath(wbf_file)),
+                            "rankings", f"{ranking}_MP_curve.png"))
+        values = read_wbf_values(wbf_file, ranking)
+    else:
+        country_dir = args[0].rstrip("/")
+        field = args[1] if len(args) > 1 else "MPcurrent"
+        source = os.path.basename(country_dir).capitalize()
+        out = (args[2] if len(args) > 2 else
+               os.path.join(country_dir, f"{field}_curve.png"))
+        values = read_values(country_dir, field)
 
-    xs, ys, n, total, top = curve(read_values(country_dir, field))
+    xs, ys, n, total, top = curve(values)
     median = ys[len(ys) // 2]
     params = fit_top(xs, ys, top_pct) if top_pct > 0 else None
 
@@ -193,7 +226,7 @@ def main():
                  textcoords="offset points", color=TEXT, fontsize=9,
                  ha="right")
 
-    title = (f"{country.capitalize()}: {field} by percentile "
+    title = (f"{source}: {field} by percentile "
              f"({n:,} ranked of {total:,} players, top {top:.2f})")
     if params:
         y0, q0, beta, rms, err, count = params
