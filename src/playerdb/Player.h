@@ -8,15 +8,17 @@
 
 #pragma once
 
+#include <array>
 #include <string>
 #include <string_view>
 #include <vector>
 #include <unordered_map>
 
 #include "PlayerName.h"
-#include "WBFNumber.h"
+#include "NBONumber.h"
 #include "PlayerGender.h"
 #include "PlayerYears.h"
+#include "WBFRanking.h"
 
 using namespace std;
 
@@ -26,7 +28,7 @@ struct TagLine;
 struct TagRules;
 
 
-// One player of the EBL file, read from a block of tag lines.
+// One player of the WBF file, read from a block of tag lines.
 // Countries are three-letter codes as in the first column of
 // countries.txt (e.g. NLD), not names or WBF codes.
 
@@ -34,21 +36,24 @@ class Player
 {
   private:
 
-    unsigned playerEBL = 0;             // EBL (mandatory, hash key)
+    unsigned playerWBF = 0;             // WBF (mandatory, hash key)
     PlayerName playerName;              // NAME (mandatory)
     string playerCountry;               // COUNTRY (mandatory), code
     PlayerGender playerGender;          // GENDER (mandatory): M, F or ?
 
     vector<string> playerCountriesOld;  // COUNTRY_DEPRECATED (may repeat)
 
-    WBFNumber playerWBF;                // WBF, e.g. NED1234 -> NLD, "1234"
-    vector<WBFNumber> playerWBFMore;    // More WBF lines, kept and flagged
-    WBFNumber playerWBFOld;             // WBF_DEPRECATED
+    NBONumber playerNBO;                // NBO, e.g. NED1234 -> NLD, "1234"
+    vector<NBONumber> playerNBOMore;    // More NBO lines, kept and flagged
+    NBONumber playerNBOOld;             // NBO_DEPRECATED
 
     // BIRTH_EXACT, DEATH_EXACT and the TOURNAMENT years.
     PlayerYears playerYears;
 
-    vector<unsigned> playerEBLOld;      // EBL_DEPRECATED (may repeat)
+    // WBF_OPEN, WBF_MIXED, WBF_SENIOR and WBF_WOMEN, by RankingList.
+    array<WBFRanking, NUM_RANKING_LISTS> playerRankings;
+
+    vector<unsigned> playerWBFOld;      // WBF_DEPRECATED (may repeat)
 
     // What the tag parsers need besides the line.
     struct Context
@@ -72,10 +77,10 @@ class Player
       const Context& ctx,
       string& code) const;
 
-    bool setWBF(
+    bool setNBO(
       const TagLine& tl,
       const Context& ctx,
-      WBFNumber& wbf) const;
+      NBONumber& nbo) const;
 
     bool parseName(const TagLine& tl, const Context& ctx);
 
@@ -83,12 +88,12 @@ class Player
 
     bool parseCountryOld(const TagLine& tl, const Context& ctx);
 
-    bool parseEBL(const TagLine& tl, const Context& ctx);
-
     bool parseWBF(const TagLine& tl, const Context& ctx);
 
+    bool parseNBO(const TagLine& tl, const Context& ctx);
+
+    bool parseNBOOld(const TagLine& tl, const Context& ctx);
     bool parseWBFOld(const TagLine& tl, const Context& ctx);
-    bool parseEBLOld(const TagLine& tl, const Context& ctx);
 
     bool parseGender(const TagLine& tl, const Context& ctx);
 
@@ -107,6 +112,7 @@ class Player
     bool parseDeath(const TagLine& tl, const Context& ctx);
 
     bool parseTournament(const TagLine& tl, const Context& ctx);
+    bool parseRanking(const TagLine& tl, const Context& ctx);
 
 
   public:
@@ -119,21 +125,24 @@ class Player
       const TagCodes& countries,
       FileErrors& errors);
 
-    unsigned ebl() const;
+    unsigned wbf() const;
     const PlayerName& name() const;
     const string& country() const;
     const PlayerGender& gender() const;
 
     const vector<string>& countriesOld() const;
 
-    // The first WBF number, and all of them: a player who moved may
+    // The first NBO number, and all of them: a player who moved may
     // have one of each country until one is deprecated.
-    const WBFNumber& wbf() const;
-    vector<WBFNumber> wbfAll() const;
-    const WBFNumber& wbfOld() const;
+    const NBONumber& nbo() const;
+    vector<NBONumber> nboAll() const;
+    const NBONumber& nboOld() const;
 
     const PlayerYears& years() const;
 
+    // The player's place in a WBF ranking, empty if not in it.
+    const WBFRanking& ranking(const RankingList list) const;
+
     // Old numbers that this player's number replaced.
-    const vector<unsigned>& eblOld() const;
+    const vector<unsigned>& wbfOld() const;
 };

@@ -43,18 +43,18 @@ void SearchCheck::collect(
 
     for (const auto& rn: node.names)
     {
-      unsigned ebl;
-      if (! rn.ebl(ebl))
+      unsigned wbf;
+      if (! rn.wbf(wbf))
         continue;
 
       bool old;
-      const Player * truth = playerDB.find(ebl, old);
+      const Player * truth = playerDB.find(wbf, old);
       if (! truth)
         continue;
 
       const string& country = teamCountries.code(rn.team);
       const bool women = isWomensEvent(node.tournament, rn.team);
-      const auto key = make_tuple(truth->ebl(), rn.name, country, year,
+      const auto key = make_tuple(truth->wbf(), rn.name, country, year,
         women);
 
       auto it = lookup.find(key);
@@ -65,7 +65,7 @@ void SearchCheck::collect(
       }
 
       Entry entry;
-      entry.ebl = truth->ebl();
+      entry.wbf = truth->wbf();
       entry.query = {rn.name, country, year, women};
       entry.count = 1;
       entry.where = node.header();
@@ -86,7 +86,7 @@ SearchCheck::Verdict SearchCheck::judge(
   const auto& hits = entry.result.hits;
   auto isTruth = [&](const SearchHit& h)
   {
-    return index.player(h.id).ebl() == entry.ebl;
+    return index.player(h.id).wbf() == entry.wbf;
   };
 
   switch (entry.result.outcome)
@@ -192,13 +192,13 @@ void SearchCheck::writeSection(
 
   sort(list.begin(), list.end(), [](const Entry * a, const Entry * b)
   {
-    return a->count != b->count ? a->count > b->count : a->ebl < b->ebl;
+    return a->count != b->count ? a->count > b->count : a->wbf < b->wbf;
   });
 
   writeReportSection(out, heading, list.size());
   for (const Entry * e: list)
   {
-    out << e->ebl << " | " << e->query.name << " | " <<
+    out << e->wbf << " | " << e->query.name << " | " <<
       (e->query.country.empty() ? "-" : e->query.country) << " " <<
       e->query.year << (e->query.women ? " W" : "") << " | " <<
       e->truthName << " (" << e->truthGrade << ") |";
@@ -206,7 +206,7 @@ void SearchCheck::writeSection(
     for (const auto& h: e->result.hits)
     {
       const Player& p = index.player(h.id);
-      out << " " << p.ebl() << " " << p.name().str() << " [" <<
+      out << " " << p.wbf() << " " << p.name().str() << " [" <<
         h.score << " " << p.country() << " " << h.match.gradeStr() <<
         "];";
     }
@@ -223,9 +223,9 @@ bool SearchCheck::write(
   if (! out)
     return false;
 
-  writeReportHead(out, "Result names with an EBL number, searched "
+  writeReportHead(out, "Result names with a WBF number, searched "
     "without it.",
-    "Each line: EBL number | name in the results | country year (W for "
+    "Each line: WBF number | name in the results | country year (W for "
     "women) | right player (grade) | hits [score country grade] | "
     "times | first place");
   out << "\n" << SearchCheck::summary();

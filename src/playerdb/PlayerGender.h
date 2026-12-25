@@ -15,7 +15,7 @@
 using namespace std;
 
 
-// The GENDER of a player in the EBL file: M, F or ? (unknown).  Not
+// The GENDER of a player in the WBF file: M, F or ? (unknown).  Not
 // the same as a tournament's Gender (Open, Men, Women, Mixed).
 // A default PlayerGender is empty.
 

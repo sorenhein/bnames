@@ -22,7 +22,7 @@ namespace
 {
   const string ROW_NAMES[] =
   {
-    "exact", "compatible", "fuzzy", "mismatch", "not in the EBL file"
+    "exact", "compatible", "fuzzy", "mismatch", "not in the WBF file"
   };
 }
 
@@ -45,11 +45,11 @@ void NameCheck::run(
   {
     for (const auto& rn: node.names)
     {
-      unsigned ebl;
-      if (! rn.ebl(ebl))
+      unsigned wbf;
+      if (! rn.wbf(wbf))
         continue;
 
-      const auto key = make_pair(ebl, rn.name);
+      const auto key = make_pair(wbf, rn.name);
       auto it = index.find(key);
       if (it != index.end())
       {
@@ -58,20 +58,20 @@ void NameCheck::run(
       }
 
       Entry entry;
-      entry.ebl = ebl;
+      entry.wbf = wbf;
       entry.name = rn.name;
       entry.count = 1;
       entry.where = node.header();
 
-      const Player * player = playerDB.find(ebl, entry.old);
+      const Player * player = playerDB.find(wbf, entry.old);
       if (player)
       {
         entry.found = true;
-        entry.eblName = player->name().str();
+        entry.wbfName = player->name().str();
         entry.match = compareNames(player->name(), rn.name);
         if (entry.old)
           entry.match.notes.insert(entry.match.notes.begin(),
-            "replaced by EBL " + to_string(player->ebl()));
+            "replaced by WBF " + to_string(player->wbf()));
       }
 
       index.emplace(key, entries.size());
@@ -116,13 +116,13 @@ void NameCheck::writeSection(
 
   sort(list.begin(), list.end(), [](const Entry * a, const Entry * b)
   {
-    return a->ebl != b->ebl ? a->ebl < b->ebl : a->name < b->name;
+    return a->wbf != b->wbf ? a->wbf < b->wbf : a->name < b->name;
   });
 
   writeReportSection(out, heading, list.size());
   for (const Entry * e: list)
   {
-    out << e->ebl << " | " << e->name << " | " << e->eblName << " | " <<
+    out << e->wbf << " | " << e->name << " | " << e->wbfName << " | " <<
       e->match.notesStr() << " | " << e->match.distance << " | " <<
       e->match.initials << " | " <<
       e->count << " | " << e->where << "\n";
@@ -136,13 +136,13 @@ bool NameCheck::write(const string& fname) const
   if (! out)
     return false;
 
-  writeReportHead(out, "Names in the scraped results with an EBL "
-    "number, checked against the EBL file.",
-    "Each line: EBL number | name in the results | name in the EBL "
+  writeReportHead(out, "Names in the scraped results with a WBF "
+    "number, checked against the WBF file.",
+    "Each line: WBF number | name in the results | name in the WBF "
     "file | how they differ | distance | initials | times | first place");
   out << "\n" << NameCheck::summary();
 
-  writeSection(out, "Not in the EBL file", NUM_ROWS - 1);
+  writeSection(out, "Not in the WBF file", NUM_ROWS - 1);
   writeSection(out, "Mismatch", static_cast<size_t>(MatchGrade::MISMATCH));
   writeSection(out, "Fuzzy", static_cast<size_t>(MatchGrade::FUZZY));
   writeSection(out, "Compatible",

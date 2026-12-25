@@ -21,14 +21,18 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"NAME", &Player::parseName},
   {"COUNTRY", &Player::parseCountry},
   {"COUNTRY_DEPRECATED", &Player::parseCountryOld},
-  {"EBL", &Player::parseEBL},
-  {"EBL_DEPRECATED", &Player::parseEBLOld},
   {"WBF", &Player::parseWBF},
   {"WBF_DEPRECATED", &Player::parseWBFOld},
+  {"NBO", &Player::parseNBO},
+  {"NBO_DEPRECATED", &Player::parseNBOOld},
   {"GENDER", &Player::parseGender},
   {"BIRTH_EXACT", &Player::parseBirth},
   {"DEATH_EXACT", &Player::parseDeath},
-  {"TOURNAMENT", &Player::parseTournament}
+  {"TOURNAMENT", &Player::parseTournament},
+  {"WBF_OPEN", &Player::parseRanking},
+  {"WBF_MIXED", &Player::parseRanking},
+  {"WBF_SENIOR", &Player::parseRanking},
+  {"WBF_WOMEN", &Player::parseRanking}
 };
 
 
@@ -40,9 +44,9 @@ const TagRules& Player::rules()
     r.what = "player";
     for (const auto& [tag, parser]: Player::tagParsers)
       r.known.insert(tag);
-    r.repeatable = {"COUNTRY_DEPRECATED", "EBL_DEPRECATED", "WBF",
+    r.repeatable = {"COUNTRY_DEPRECATED", "WBF_DEPRECATED", "NBO",
       "TOURNAMENT"};
-    r.mandatory = {"NAME", "COUNTRY", "EBL", "GENDER"};
+    r.mandatory = {"NAME", "COUNTRY", "WBF", "GENDER"};
     return r;
   }();
   return rules;
@@ -67,13 +71,13 @@ bool Player::countryCode(
 }
 
 
-bool Player::setWBF(
+bool Player::setNBO(
   const TagLine& tl,
   const Context& ctx,
-  WBFNumber& wbf) const
+  NBONumber& nbo) const
 {
   string error;
-  if (! wbf.set(tl.value, ctx.countries, error))
+  if (! nbo.set(tl.value, ctx.countries, error))
   {
     ctx.errors.report(tl.lineNo, error, tl.text);
     return false;
@@ -116,51 +120,15 @@ bool Player::parseCountryOld(
 }
 
 
-bool Player::parseEBL(
-  const TagLine& tl,
-  const Context& ctx)
-{
-  if (! parseUnsigned(tl.value, playerEBL))
-  {
-    ctx.errors.report(tl.lineNo, "Bad EBL number", tl.text);
-    return false;
-  }
-  return true;
-}
-
-
-bool Player::parseEBLOld(
-  const TagLine& tl,
-  const Context& ctx)
-{
-  unsigned ebl;
-  if (! parseUnsigned(tl.value, ebl))
-  {
-    ctx.errors.report(tl.lineNo, "Bad EBL number", tl.text);
-    return false;
-  }
-  if (std::find(playerEBLOld.begin(), playerEBLOld.end(), ebl) !=
-      playerEBLOld.end())
-  {
-    ctx.errors.report(tl.lineNo, "Repeated EBL_DEPRECATED", tl.text);
-    return false;
-  }
-  playerEBLOld.push_back(ebl);
-  return true;
-}
-
-
 bool Player::parseWBF(
   const TagLine& tl,
   const Context& ctx)
 {
-  if (playerWBF.empty() && playerWBF.prefixCountry().empty())
-    return Player::setWBF(tl, ctx, playerWBF);
-
-  WBFNumber more;
-  if (! Player::setWBF(tl, ctx, more))
+  if (! parseUnsigned(tl.value, playerWBF))
+  {
+    ctx.errors.report(tl.lineNo, "Bad WBF number", tl.text);
     return false;
-  playerWBFMore.push_back(move(more));
+  }
   return true;
 }
 
@@ -169,7 +137,43 @@ bool Player::parseWBFOld(
   const TagLine& tl,
   const Context& ctx)
 {
-  return Player::setWBF(tl, ctx, playerWBFOld);
+  unsigned wbf;
+  if (! parseUnsigned(tl.value, wbf))
+  {
+    ctx.errors.report(tl.lineNo, "Bad WBF number", tl.text);
+    return false;
+  }
+  if (std::find(playerWBFOld.begin(), playerWBFOld.end(), wbf) !=
+      playerWBFOld.end())
+  {
+    ctx.errors.report(tl.lineNo, "Repeated WBF_DEPRECATED", tl.text);
+    return false;
+  }
+  playerWBFOld.push_back(wbf);
+  return true;
+}
+
+
+bool Player::parseNBO(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  if (playerNBO.empty() && playerNBO.prefixCountry().empty())
+    return Player::setNBO(tl, ctx, playerNBO);
+
+  NBONumber more;
+  if (! Player::setNBO(tl, ctx, more))
+    return false;
+  playerNBOMore.push_back(move(more));
+  return true;
+}
+
+
+bool Player::parseNBOOld(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  return Player::setNBO(tl, ctx, playerNBOOld);
 }
 
 
@@ -245,6 +249,28 @@ bool Player::parseTournament(
 }
 
 
+bool Player::parseRanking(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  for (size_t i = 0; i < NUM_RANKING_LISTS; i++)
+  {
+    const RankingList list = static_cast<RankingList>(i);
+    if (tl.tag != rankingTag(list))
+      continue;
+
+    string error;
+    if (! playerRankings[i].set(tl.value, list, error))
+    {
+      ctx.errors.report(tl.lineNo, error, tl.text);
+      return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+
 bool Player::read(
   const vector<string_view>& lines,
   const size_t firstLineNo,
@@ -269,11 +295,11 @@ bool Player::read(
   // An old number is not the current one.
   for (const auto& tl: tagLines)
   {
-    unsigned ebl;
-    if (tl.tag == "EBL_DEPRECATED" && parseUnsigned(tl.value, ebl) &&
-        ebl == playerEBL)
+    unsigned wbf;
+    if (tl.tag == "WBF_DEPRECATED" && parseUnsigned(tl.value, wbf) &&
+        wbf == playerWBF)
     {
-      errors.report(tl.lineNo, "EBL_DEPRECATED is the EBL number", tl.text);
+      errors.report(tl.lineNo, "WBF_DEPRECATED is the WBF number", tl.text);
       ok = false;
     }
   }
@@ -293,9 +319,9 @@ bool Player::read(
 }
 
 
-unsigned Player::ebl() const
+unsigned Player::wbf() const
 {
-  return playerEBL;
+  return playerWBF;
 }
 
 
@@ -323,25 +349,25 @@ const vector<string>& Player::countriesOld() const
 }
 
 
-const WBFNumber& Player::wbf() const
+const NBONumber& Player::nbo() const
 {
-  return playerWBF;
+  return playerNBO;
 }
 
 
-vector<WBFNumber> Player::wbfAll() const
+vector<NBONumber> Player::nboAll() const
 {
-  vector<WBFNumber> all;
-  if (! playerWBF.empty() || ! playerWBF.prefixCountry().empty())
-    all.push_back(playerWBF);
-  all.insert(all.end(), playerWBFMore.begin(), playerWBFMore.end());
+  vector<NBONumber> all;
+  if (! playerNBO.empty() || ! playerNBO.prefixCountry().empty())
+    all.push_back(playerNBO);
+  all.insert(all.end(), playerNBOMore.begin(), playerNBOMore.end());
   return all;
 }
 
 
-const WBFNumber& Player::wbfOld() const
+const NBONumber& Player::nboOld() const
 {
-  return playerWBFOld;
+  return playerNBOOld;
 }
 
 
@@ -351,7 +377,13 @@ const PlayerYears& Player::years() const
 }
 
 
-const vector<unsigned>& Player::eblOld() const
+const WBFRanking& Player::ranking(const RankingList list) const
 {
-  return playerEBLOld;
+  return playerRankings[static_cast<size_t>(list)];
+}
+
+
+const vector<unsigned>& Player::wbfOld() const
+{
+  return playerWBFOld;
 }

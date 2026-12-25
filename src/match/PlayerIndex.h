@@ -37,9 +37,9 @@ unsigned letterDifference(
   const LetterCounts& b);
 
 
-// The players of the EBL file indexed by name parts and country, for
-// finding a result name without its EBL number.  Players are numbered
-// in EBL order.  The indexes are global, and country is for filtering
+// The players of the WBF file indexed by name parts and country, for
+// finding a result name without its WBF number.  Players are numbered
+// in WBF order.  The indexes are global, and country is for filtering
 // and ranking.
 //
 // Surname keys per player: the whole surname with and without its

@@ -21,14 +21,14 @@ namespace
   // (country, years, gender) is weighted so that it breaks ties between
   // equal names but does not override a clearly better name, as the
   // context is often wrong (players on foreign teams, men in women's
-  // events, active years in the EBL file that stop early).
+  // events, active years in the WBF file that stop early).
   //
   // From the name, through NameMatch:
   const unsigned GRADE_COST[] = {0, 4, 8};  // Exact, compatible, fuzzy
   const unsigned PER_NOTE = 1;              // Each note, e.g. a short form
   const unsigned PER_EDIT = 2;              // Each letter edit (distance)
   const unsigned PER_INITIAL = 1;           // Given name only as initial
-  const unsigned PER_MISSING = 1;           // EBL given name unmatched
+  const unsigned PER_MISSING = 1;           // WBF given name unmatched
   const unsigned PARTIAL_SURNAME = 1;       // Only part of the surname
   const unsigned CASE_MISMATCH = 4;         // Surname on lower-case words
 
@@ -44,7 +44,7 @@ namespace
   const unsigned OUTSIDE_YEARS = 1;         // Outside the active years
   const unsigned MAN_IN_WOMEN = 4;          // A man in a women's event
 
-  // The active years (TOURNAMENT in the EBL file) are stretched by this
+  // The active years (TOURNAMENT in the WBF file) are stretched by this
   // much either way before OUTSIDE_YEARS applies.
   const unsigned YEAR_SLACK = 3;
 

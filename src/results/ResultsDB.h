@@ -25,8 +25,9 @@ class FileErrors;
 // e.g. WBF/Bermuda Bowl/2019/RR/names.txt.  Each line of names.txt is
 //   number|name|team
 // where the team may be empty.  The number is in the origin's own list
-// (EBL for WBF, POL for Poland, DEU for Germany) unless it starts with
-// another country's code, e.g. NLD5000.
+// (WBF for WBF, POL for Poland, DEU for Germany) unless it starts with
+// another country's code, e.g. NLD5000.  WBF numbers may also come as
+// EBL, the same numbers.
 //
 // All of it is also kept in FILE_ALL_NAMES, which is read instead of
 // the tree unless the tree has changed since.  Its first line is a
@@ -34,19 +35,20 @@ class FileErrors;
 // of each names.txt.  A change is any difference, not a newer time, as
 // the clock may jump (as under WSL).  Then each node is a line
 // origin|tournament|year|stage, followed by its names as
-// "EBL 12345|name|team", and a blank line.
+// "WBF 12345|name|team", and a blank line.
 
 struct ResultName
 {
-  string code;                        // EBL, POL, DEU, NLD...
+  string code;                        // WBF, POL, DEU, NLD...
   string number;                      // 12345, or e.g. DVR014 for ITA
   string name;                        // As written
   string team;                        // As written, may be empty
 
   string str() const;                 // As in FILE_ALL_NAMES
 
-  // The EBL number, if the code is EBL and the number is one.
-  bool ebl(unsigned& value) const;
+  // The WBF number, if the code is WBF (or EBL, the same numbers) and
+  // the number is one.
+  bool wbf(unsigned& value) const;
 };
 
 

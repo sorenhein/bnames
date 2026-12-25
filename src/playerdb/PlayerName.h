@@ -18,7 +18,7 @@
 using namespace std;
 
 
-// A player name as written in the EBL file, split into its parts:
+// A player name as written in the WBF file, split into its parts:
 //
 //   [title] given-names SURNAME [dynast]
 //

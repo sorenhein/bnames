@@ -46,8 +46,8 @@ namespace
 
 
   // Three-letter country codes, with the directory under dirCountry
-  // (may be empty), the display name as in the EBL file and the
-  // prefix of WBF numbers (may be empty), nationalities such as Dutch
+  // (may be empty), the display name as in the WBF file and the
+  // prefix of NBO numbers (may be empty), nationalities such as Dutch
   // and other names, both separated by '|' (may be empty).
   void readCountries(
     const Options& options,
@@ -71,7 +71,7 @@ namespace
   }
 
 
-  // The EBL player file, the tournaments with their BBO files, and the
+  // The WBF player file, the tournaments with their BBO files, and the
   // scraped results (from FILE_ALL_NAMES unless DIR_RESULTS has
   // changed).
   void readInputs(
@@ -83,24 +83,24 @@ namespace
   {
     string t = timed([&]
     {
-      if (! playerDB.readEBL(options, countries))
-        cout << "Errors reading the EBL file\n";
+      if (! playerDB.readWBF(options, countries))
+        cout << "Errors reading the WBF file\n";
     });
-    cout << "Read " << playerDB.size() << " EBL players in " << t << "\n";
+    cout << "Read " << playerDB.size() << " WBF players in " << t << "\n";
 
     // Flagged, to deprecate one or the other by hand.
-    vector<const Player *> severalWBF;
-    for (const auto& [ebl, player]: playerDB.list())
-      if (player.wbfAll().size() > 1)
-        severalWBF.push_back(&player);
-    sort(severalWBF.begin(), severalWBF.end(),
-      [](const Player * a, const Player * b) { return a->ebl() < b->ebl(); });
-    if (! severalWBF.empty())
-      cout << severalWBF.size() << " EBL players with several WBF numbers:\n";
-    for (const auto * p: severalWBF)
+    vector<const Player *> severalNBO;
+    for (const auto& [wbf, player]: playerDB.list())
+      if (player.nboAll().size() > 1)
+        severalNBO.push_back(&player);
+    sort(severalNBO.begin(), severalNBO.end(),
+      [](const Player * a, const Player * b) { return a->wbf() < b->wbf(); });
+    if (! severalNBO.empty())
+      cout << severalNBO.size() << " WBF players with several NBO numbers:\n";
+    for (const auto * p: severalNBO)
     {
-      cout << "  EBL " << p->ebl() << " " << p->name().str() << ":";
-      for (const auto& w: p->wbfAll())
+      cout << "  WBF " << p->wbf() << " " << p->name().str() << ":";
+      for (const auto& w: p->nboAll())
         cout << " " << w.str();
       cout << "\n";
     }
@@ -136,9 +136,9 @@ namespace
   }
 
 
-  // The result names with EBL numbers: checked against the EBL file,
+  // The result names with WBF numbers: checked against the WBF file,
   // searched without the numbers, and the numbers that are not in the
-  // EBL file listed as blocks for it.
+  // WBF file listed as blocks for it.
   void matchResults(
     const Options& options,
     const TagCodes& countries,
@@ -148,7 +148,7 @@ namespace
   {
     NameCheck nameCheck;
     string t = timed([&] { nameCheck.run(resultsDB, playerDB); });
-    cout << "Checked the result names against their EBL numbers in " <<
+    cout << "Checked the result names against their WBF numbers in " <<
       t << ":\n" << nameCheck.summary();
     if (options.fileNameCheck.setFlag &&
         ! nameCheck.write(options.fileNameCheck.name))
@@ -159,7 +159,7 @@ namespace
     {
       searchCheck.run(resultsDB, playerDB, playerIndex, countries);
     });
-    cout << "Searched the result names without their EBL numbers in " <<
+    cout << "Searched the result names without their WBF numbers in " <<
       t << ":\n" << searchCheck.summary();
     if (options.fileNameSearch.setFlag &&
         ! searchCheck.write(options.fileNameSearch.name, playerIndex))
@@ -177,7 +177,7 @@ namespace
   }
 
 
-  // The WBF rankings, each name searched in the EBL file.
+  // The WBF rankings, each name searched in the WBF file.
   void matchRankings(
     const Options& options,
     const TagCodes& countries,
@@ -194,23 +194,23 @@ namespace
       ok = rankingMatch.run(options.dirRankings.name, countries,
         playerDB, playerIndex);
     });
-    cout << "Matched the WBF rankings to the EBL file in " << t <<
+    cout << "Matched the WBF rankings to the WBF file in " << t <<
       (ok ? "" : " (with errors)") << "\n";
 
-    // Files without the EBL field get it; files with it (edited by
+    // Files without the WBF field get it; files with it (edited by
     // hand) are only checked.
     if (rankingMatch.matching())
     {
       cout << rankingMatch.summary();
-      const string fname = options.dirRankings.name + "/ebl_match.txt";
+      const string fname = options.dirRankings.name + "/wbf_match.txt";
       if (! rankingMatch.write(fname, playerIndex))
         cannotWrite(fname);
     }
     if (rankingMatch.checking())
     {
-      cout << "Checked the EBL numbers of the rankings:\n" <<
+      cout << "Checked the WBF numbers of the rankings:\n" <<
         rankingMatch.checkSummary();
-      const string fname = options.dirRankings.name + "/ebl_check.txt";
+      const string fname = options.dirRankings.name + "/wbf_check.txt";
       if (! rankingMatch.writeCheck(fname, playerIndex))
         cannotWrite(fname);
     }
@@ -248,17 +248,17 @@ namespace
         cout << "  " << nationalDB.irregularCount() <<
           " irregularities in " << irrFile << "\n";
 
-      // The EBL players of the country, matched to the list.
+      // The WBF players of the country, matched to the list.
       NationalMatch nationalMatch;
       const string code = countries.code("dir", dir);
       const string tm = timed([&]
       {
         nationalMatch.run(playerDB, nationalDB, code);
       });
-      cout << "Matched the EBL players of " << code << " to the list in " <<
+      cout << "Matched the WBF players of " << code << " to the list in " <<
         tm << ":\n" << nationalMatch.summary();
       const string matchFile = toUtf8(cfiles.filePlayers.parent_path() /
-        "ebl_match.txt");
+        "wbf_match.txt");
       if (! nationalMatch.write(matchFile))
         cannotWrite(matchFile);
     }
@@ -293,7 +293,7 @@ int main(int argc, char * argv[])
   readInputs(options, countries, playerDB, tournamentDB, resultsDB);
 
   // The players indexed by name parts and country, for finding names
-  // without their EBL numbers.
+  // without their WBF numbers.
   PlayerIndex playerIndex;
   const string t = timed([&] { playerIndex.build(playerDB); });
   cout << "Indexed " << playerIndex.size() << " players in " << t <<

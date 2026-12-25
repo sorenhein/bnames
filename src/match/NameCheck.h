@@ -20,8 +20,8 @@ class ResultsDB;
 class PlayerDB;
 
 
-// Checks the names in the scraped results that come with an EBL number
-// against that player in the EBL file.  Each distinct pair of number
+// Checks the names in the scraped results that come with a WBF number
+// against that player in the WBF file.  Each distinct pair of number
 // and name is checked once and counted.
 
 class NameCheck
@@ -30,10 +30,10 @@ class NameCheck
 
     struct Entry
     {
-      unsigned ebl = 0;
+      unsigned wbf = 0;
       string name;                    // As in the results
-      string eblName;                 // As in the EBL file, if found
-      bool found = false;             // The number is in the EBL file
+      string wbfName;                 // As in the WBF file, if found
+      bool found = false;             // The number is in the WBF file
       bool old = false;               // Only as a replaced number
       NameMatch match;
       unsigned count = 0;

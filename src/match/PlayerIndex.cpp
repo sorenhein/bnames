@@ -96,10 +96,10 @@ void PlayerIndex::build(const PlayerDB& playerDB)
   givenLookup.clear();
   countries.clear();
 
-  for (const auto& [ebl, player]: playerDB.list())
+  for (const auto& [wbf, player]: playerDB.list())
     players.push_back(&player);
   sort(players.begin(), players.end(),
-    [](const Player * a, const Player * b) { return a->ebl() < b->ebl(); });
+    [](const Player * a, const Player * b) { return a->wbf() < b->wbf(); });
 
   // The keys of the pieces of a hyphenated word.
   auto pieceKeys = [](const string& text, vector<string>& keys)

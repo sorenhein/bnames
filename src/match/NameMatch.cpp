@@ -59,7 +59,7 @@ namespace
   }
 
 
-  // ae, oe and ue as a, o and u, as the EBL file writes Scandinavian
+  // ae, oe and ue as a, o and u, as the WBF file writes Scandinavian
   // names (BACKSTROM) but not German ones (MUELLER).
   string loosened(const string& key)
   {
@@ -165,7 +165,7 @@ namespace
   };
 
 
-  // An EBL given name, or an alternative from brackets.
+  // A WBF given name, or an alternative from brackets.
   struct Given
   {
     const NamePart * part;
@@ -178,7 +178,7 @@ namespace
   {
     private:
 
-      const PlayerName& ebl;
+      const PlayerName& wbf;
       vector<Word> words;
       NameMatch match;
       bool close = false;
@@ -231,8 +231,8 @@ namespace
 
       void makeForms()
       {
-        const string full = ebl.surnameKey(true);
-        const string core = ebl.surnameKey(false);
+        const string full = wbf.surnameKey(true);
+        const string core = wbf.surnameKey(false);
         forms.push_back({full, 0, ""});
         if (core != full)
           forms.push_back({core, 1, "particles missing"});
@@ -560,7 +560,7 @@ namespace
       }
 
 
-      // Matches rest[k], and maybe rest[k+1] with it, to the EBL given
+      // Matches rest[k], and maybe rest[k+1] with it, to the WBF given
       // names, the best kind of match first.  Sets taken to the number
       // of words used.
       bool matchGiven(
@@ -585,7 +585,7 @@ namespace
       }
 
 
-      // One word for several EBL names: ATM for A. T. M., Jeanpaul
+      // One word for several WBF names: ATM for A. T. M., Jeanpaul
       // for Jean Paul.
       bool matchRunOfGiven(const Word& w)
       {
@@ -651,7 +651,7 @@ namespace
           }
         }
 
-        if (rest.empty() && ! given.empty() && ! ebl.givenUnknown())
+        if (rest.empty() && ! given.empty() && ! wbf.givenUnknown())
           note("no given names");
       }
 
@@ -707,9 +707,9 @@ namespace
     public:
 
       Matcher(
-        const PlayerName& eblName,
+        const PlayerName& wbfName,
         const string_view other):
-        ebl(eblName)
+        wbf(wbfName)
       {
         splitNameWords(other, words);
 
@@ -728,14 +728,14 @@ namespace
           }
         }
 
-        for (const auto& part: ebl.getParts())
+        for (const auto& part: wbf.getParts())
         {
           if (part.role == NameRole::GIVEN || part.role == NameRole::INITIAL)
             given.push_back({&part, false});
           else
             surnameParts.push_back(&part);
         }
-        for (const auto& part: ebl.getAlternatives())
+        for (const auto& part: wbf.getAlternatives())
           given.push_back({&part, true});
       }
 
@@ -814,9 +814,9 @@ string NameMatch::notesStr() const
 
 
 NameMatch compareNames(
-  const PlayerName& ebl,
+  const PlayerName& wbf,
   const string_view other)
 {
-  Matcher matcher(ebl, other);
+  Matcher matcher(wbf, other);
   return matcher.run();
 }

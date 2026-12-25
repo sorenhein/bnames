@@ -6,12 +6,12 @@
    See LICENSE and README.
 */
 
-#include "WBFNumber.h"
+#include "NBONumber.h"
 #include "../tags/TagCodes.h"
 #include "../util/utils.h"
 
 
-bool WBFNumber::set(
+bool NBONumber::set(
   const string_view value,
   const TagCodes& countries,
   string& error)
@@ -27,7 +27,7 @@ bool WBFNumber::set(
 
   if (value.size() < 4)
   {
-    error = "WBF number too short";
+    error = "NBO number too short";
     return false;
   }
 
@@ -41,14 +41,14 @@ bool WBFNumber::set(
       hasDigit = true;
     else if (! ((c >= 'A' && c <= 'Z') || c == '-'))
     {
-      error = "Bad WBF member number";
+      error = "Bad NBO member number";
       return false;
     }
   }
 
   if (! hasDigit)
   {
-    error = "WBF member number has no digits";
+    error = "NBO member number has no digits";
     return false;
   }
 
@@ -76,31 +76,31 @@ bool WBFNumber::set(
 }
 
 
-bool WBFNumber::empty() const
+bool NBONumber::empty() const
 {
   return nboCode.empty();
 }
 
 
-const string& WBFNumber::prefixCountry() const
+const string& NBONumber::prefixCountry() const
 {
   return prefixCode;
 }
 
 
-const string& WBFNumber::nbo() const
+const string& NBONumber::nbo() const
 {
   return nboCode;
 }
 
 
-const string& WBFNumber::memberNo() const
+const string& NBONumber::memberNo() const
 {
   return member;
 }
 
 
-string WBFNumber::str() const
+string NBONumber::str() const
 {
-  return (WBFNumber::empty() ? "" : nboCode + " " + member);
+  return (NBONumber::empty() ? "" : nboCode + " " + member);
 }

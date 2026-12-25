@@ -23,18 +23,18 @@ class PlayerName;
 class TeamCountries;
 
 
-// The EBL numbers in the scraped results that are not in the EBL file,
-// written as blocks for it: NAME, COUNTRY, EBL and GENDER.
+// The WBF numbers in the scraped results that are not in the WBF file,
+// written as blocks for it: NAME, COUNTRY, WBF and GENDER.
 //
 // NAME is turned from "SURNAME Given" into "Given SURNAME".  COUNTRY is
 // the country of the player's team if the team name is (or starts
 // with) a country, otherwise the team name as written, to be looked
 // at by hand, or ? without a team.  GENDER is F after a women's event,
-// otherwise from how the first given name is split in the EBL file,
+// otherwise from how the first given name is split in the WBF file,
 // or ? if that is not clear.
 //
 // The teams that are not countries are also listed with all of their
-// players, and the countries of those that are in the EBL file.
+// players, and the countries of those that are in the WBF file.
 
 class NewPlayers
 {
@@ -42,7 +42,7 @@ class NewPlayers
 
     struct Candidate
     {
-      unsigned ebl = 0;
+      unsigned wbf = 0;
       map<string, unsigned> names;    // As in the results, with counts
       map<string, unsigned> teams;    // Non-empty, with counts
       bool women = false;             // Played in a women's event
@@ -50,12 +50,12 @@ class NewPlayers
       string name;                    // Given SURNAME
       string country;                 // Display name, team or ?
       string gender;                  // M, F or ?
-      bool nameOK = true;             // Parses as an EBL name
+      bool nameOK = true;             // Parses as a WBF name
     };
 
     struct TeamMember
     {
-      unsigned ebl = 0;
+      unsigned wbf = 0;
       string name;                    // As in the results
       string country;                 // Display name, or "" if new
     };

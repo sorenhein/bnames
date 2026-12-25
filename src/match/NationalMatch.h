@@ -23,15 +23,15 @@ class NationalDB;
 class NationalPlayer;
 
 
-// The players of the EBL file that belong to a country, by COUNTRY,
-// COUNTRY_DEPRECATED or the code of a WBF number (also a placeholder
+// The players of the WBF file that belong to a country, by COUNTRY,
+// COUNTRY_DEPRECATED or the code of an NBO number (also a placeholder
 // such as GER&500057), checked against the country's national list,
-// whose IDs are the WBF member numbers (see Kind below).  Nothing is
+// whose IDs are the NBO member numbers (see Kind below).  Nothing is
 // changed: the report flags what to look at.
 //
 // To suggest an entry when the number fails, the candidates by name
 // in the list are those that share a surname key with
-// the EBL name (the whole surname with and without particles, each
+// the WBF name (the whole surname with and without particles, each
 // surname word and each piece of a hyphenated one), or failing any
 // fit, those whose surname key is a few edits away.  Each candidate is
 // compared with compareNames, and the fits are ranked by grade, then
@@ -48,16 +48,16 @@ class NationalMatch
       NameMatch match;
     };
 
-    // (1) The country (COUNTRY or COUNTRY_DEPRECATED) and a WBF number
-    // of it (WBF or WBF_DEPRECATED): the name must fit the entry of the
+    // (1) The country (COUNTRY or COUNTRY_DEPRECATED) and an NBO number
+    // of it (NBO or NBO_DEPRECATED): the name must fit the entry of the
     // number.  (2) Only the
-    // country, or a WBF placeholder of it: not matched.  (3) Only a WBF
+    // country, or an NBO placeholder of it: not matched.  (3) Only an NBO
     // number (or placeholder) of the country: should not happen.
     enum class Kind
     {
       BOTH,
       COUNTRY_ONLY,
-      WBF_ONLY
+      NBO_ONLY
     };
 
     static constexpr size_t NO_INDEX = static_cast<size_t>(-1);
@@ -67,9 +67,9 @@ class NationalMatch
       const Player * player;
       Kind kind = Kind::COUNTRY_ONLY;
 
-      string wbfNo;                   // Member number, or ""
-      size_t wbfIndex = NO_INDEX;     // Its entry in the list, if any
-      NameMatch wbfMatch;             // The name with that entry
+      string nboNo;                   // Member number, or ""
+      size_t nboIndex = NO_INDEX;     // Its entry in the list, if any
+      NameMatch nboMatch;             // The name with that entry
 
       // By name, only if the number does not give a fitting entry.
       vector<Fit> fits;               // Best first
@@ -80,7 +80,7 @@ class NationalMatch
     string country;                   // E.g. DEU
     const NationalDB * national = nullptr;
 
-    vector<Entry> entries;            // In EBL order
+    vector<Entry> entries;            // In WBF order
 
     // National players by surname key.
     unordered_map<string, vector<size_t>> bySurname;
@@ -104,9 +104,9 @@ class NationalMatch
 
     string nationalStr(const size_t index) const;
 
-    // The member number of the player's WBF number of the country, or
-    // "" if none: WBF first, then WBF_DEPRECATED.
-    string wbfNumber(const Player& player) const;
+    // The member number of the player's NBO number of the country, or
+    // "" if none: NBO first, then NBO_DEPRECATED.
+    string nboNumber(const Player& player) const;
 
     void writeEntry(
       ofstream& out,

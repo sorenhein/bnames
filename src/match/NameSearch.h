@@ -18,7 +18,7 @@
 using namespace std;
 
 
-// A result name to find in the EBL file without its EBL number, with
+// A result name to find in the WBF file without its WBF number, with
 // what its place says about the player.
 
 struct SearchQuery
@@ -73,7 +73,7 @@ struct SearchResult
 // MISMATCH is scored (see the weights in NameSearch.cpp) with the
 // match, the dynast (Jr., Sr. ...), the country, the active years and
 // the gender, and the hits are
-// sorted by score, then by EBL order.
+// sorted by score, then by WBF order.
 
 class NameSearch
 {

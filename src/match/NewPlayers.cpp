@@ -114,16 +114,16 @@ void NewPlayers::collectCandidates(
   {
     for (const auto& rn: node.names)
     {
-      unsigned ebl;
-      if (! rn.ebl(ebl))
+      unsigned wbf;
+      if (! rn.wbf(wbf))
         continue;
 
       bool old;
-      if (playerDB.find(ebl, old))
+      if (playerDB.find(wbf, old))
         continue;
 
-      Candidate& cand = candidates[ebl];
-      cand.ebl = ebl;
+      Candidate& cand = candidates[wbf];
+      cand.wbf = wbf;
       cand.names[rn.name]++;
       if (! rn.team.empty())
         cand.teams[rn.team]++;
@@ -239,19 +239,19 @@ void NewPlayers::listTeamMembers(
       TeamInfo& info = it->second;
       info.places[node.header()]++;
 
-      unsigned ebl;
-      if (! rn.ebl(ebl))
+      unsigned wbf;
+      if (! rn.wbf(wbf))
         continue;
 
-      TeamMember& member = info.members[ebl];
-      if (member.ebl)
+      TeamMember& member = info.members[wbf];
+      if (member.wbf)
         continue;
 
-      member.ebl = ebl;
+      member.wbf = wbf;
       member.name = rn.name;
 
       bool old;
-      const Player * player = playerDB.find(ebl, old);
+      const Player * player = playerDB.find(wbf, old);
       if (player)
         member.country = countries.lookup(player->country(), "display");
     }
@@ -269,13 +269,13 @@ void NewPlayers::run(
   numBadNames = numCountries = numTeams = 0;
   fill(begin(numGenders), end(numGenders), 0);
 
-  // The numbers that are not in the EBL file, with their names, teams
+  // The numbers that are not in the WBF file, with their names, teams
   // and events.
   NewPlayers::collectCandidates(resultsDB, playerDB);
 
-  // How each first given name is split by gender in the EBL file.
+  // How each first given name is split by gender in the WBF file.
   GenderOfName genderOfName;
-  for (const auto& [ebl, player]: playerDB.list())
+  for (const auto& [wbf, player]: playerDB.list())
   {
     const string key = firstGivenKey(player.name());
     if (key.empty())
@@ -287,7 +287,7 @@ void NewPlayers::run(
   }
 
   const TeamCountries teamCountries(countries);
-  for (auto& [ebl, cand]: candidates)
+  for (auto& [wbf, cand]: candidates)
   {
     PlayerName pn;
     NewPlayers::chooseName(cand, pn);
@@ -303,14 +303,14 @@ void NewPlayers::run(
 string NewPlayers::summary() const
 {
   ostringstream ss;
-  ss << candidates.size() << " EBL numbers not in the EBL file: " <<
+  ss << candidates.size() << " WBF numbers not in the WBF file: " <<
     numCountries << " with a country from the team, " <<
     numTeams << " with a team name, " <<
     (candidates.size() - numCountries - numTeams) << " with neither\n";
   ss << "Gender guessed as M " << numGenders[0] << ", F " <<
     numGenders[1] << ", ? " << numGenders[2] << "\n";
   if (numBadNames)
-    ss << numBadNames << " names do not parse as EBL names\n";
+    ss << numBadNames << " names do not parse as WBF names\n";
   return ss.str();
 }
 
@@ -321,11 +321,11 @@ bool NewPlayers::writePlayers(const string& fname) const
   if (! out)
     return false;
 
-  for (const auto& [ebl, cand]: candidates)
+  for (const auto& [wbf, cand]: candidates)
   {
     out << "NAME " << cand.name << "\n";
     out << "COUNTRY " << cand.country << "\n";
-    out << "EBL " << ebl << "\n";
+    out << "WBF " << wbf << "\n";
     out << "GENDER " << cand.gender << "\n\n";
   }
 
@@ -339,15 +339,15 @@ bool NewPlayers::writeTeams(const string& fname) const
   if (! out)
     return false;
 
-  writeReportHead(out, "The teams of new EBL numbers that are not "
+  writeReportHead(out, "The teams of new WBF numbers that are not "
     "countries, with all their players.",
-    "Each player: EBL number | name in the results | country in the "
-    "EBL file, or NEW");
+    "Each player: WBF number | name in the results | country in the "
+    "WBF file, or NEW");
 
   for (const auto& [team, info]: teams)
   {
     map<string, unsigned> byCountry;
-    for (const auto& [ebl, member]: info.members)
+    for (const auto& [wbf, member]: info.members)
       if (! member.country.empty())
         byCountry[member.country]++;
 
@@ -369,8 +369,8 @@ bool NewPlayers::writeTeams(const string& fname) const
       out << (i ? ", " : " ") << sorted[i].first << " " << sorted[i].second;
     out << "\n";
 
-    for (const auto& [ebl, member]: info.members)
-      out << ebl << " | " << member.name << " | " <<
+    for (const auto& [wbf, member]: info.members)
+      out << wbf << " | " << member.name << " | " <<
         (member.country.empty() ? "NEW" : member.country) << "\n";
   }
 

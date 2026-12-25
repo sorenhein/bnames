@@ -28,15 +28,15 @@ class PlayerDB
 
     unordered_map<unsigned, Player> players;
 
-    // Old EBL numbers to the ones that replaced them
-    // (EBL_DEPRECATED of the player with the new number).
+    // Old WBF numbers to the ones that replaced them
+    // (WBF_DEPRECATED of the player with the new number).
     unordered_map<unsigned, unsigned> deprecated;
 
     // Country table (code, dir, display), set while reading.
     const TagCodes * countries = nullptr;
 
     // Reporting an error does not change the database.
-    mutable FileErrors errors{"EBL file"};
+    mutable FileErrors errors{"WBF file"};
 
     // After reading: each old number belongs to one player and is
     // not itself a player.
@@ -55,16 +55,16 @@ class PlayerDB
 
     size_t size() const;
 
-    // All players by EBL number.
+    // All players by WBF number.
     const unordered_map<unsigned, Player>& list() const;
 
-    // The player with this EBL number, or with it as an EBL_DEPRECATED,
+    // The player with this WBF number, or with it as a WBF_DEPRECATED,
     // in which case old is set.  nullptr if neither.
     const Player * find(
-      const unsigned ebl,
+      const unsigned wbf,
       bool& old) const;
 
-    bool readEBL(
+    bool readWBF(
       const Options& options,
       const TagCodes& countryCodes);
 };

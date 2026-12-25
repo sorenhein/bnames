@@ -27,7 +27,7 @@ namespace fs = std::filesystem;
 // The list that plain player numbers come from, by origin.
 static const map<string, string> ORIGIN_CODES =
 {
-  {"WBF", "EBL"},
+  {"WBF", "WBF"},
   {"Poland", "POL"},
   {"Germany", "DEU"}
 };
@@ -39,9 +39,9 @@ string ResultName::str() const
 }
 
 
-bool ResultName::ebl(unsigned& value) const
+bool ResultName::wbf(unsigned& value) const
 {
-  return code == "EBL" && parseUnsigned(number, value);
+  return (code == "WBF" || code == "EBL") && parseUnsigned(number, value);
 }
 
 
@@ -52,7 +52,8 @@ string ResultNode::header() const
 
 
 // A player number: plain digits are in the origin's list, otherwise
-// a country code may lead, as in NLD5000 or ITADVR014.
+// a country code may lead, as in NLD5000 or ITADVR014, or WBF or EBL
+// for a WBF number (WBF12345, EBL12345, both with the code WBF).
 static bool parseNumber(
   const string& field,
   const string& originCode,
@@ -73,10 +74,13 @@ static bool parseNumber(
     return false;
 
   const string prefix = field.substr(0, 3);
-  if (! countries.hasCode(prefix))
+  if (prefix == "WBF" || prefix == "EBL")
+    code = "WBF";
+  else if (countries.hasCode(prefix))
+    code = prefix;
+  else
     return false;
 
-  code = prefix;
   number = field.substr(3);
   return true;
 }
@@ -301,7 +305,8 @@ bool ResultsDB::readAllNames(
     if (parts.size() == 3)
     {
       splitOnce(parts[0], ' ', code, number);
-      rn = {string(code), string(number), parts[1], parts[2]};
+      rn = {code == "EBL" ? "WBF" : string(code), string(number),
+        parts[1], parts[2]};
     }
 
     if (parts.size() != 3 || rn.code.empty() || rn.number.empty() ||

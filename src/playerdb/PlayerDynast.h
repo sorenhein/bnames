@@ -30,7 +30,7 @@ class PlayerDynast
 
   public:
 
-    // Jr., Sr., II, III or IV, as in the EBL file.  On failure the
+    // Jr., Sr., II, III or IV, as in the WBF file.  On failure the
     // dynast is unchanged.
     bool set(const string_view s);
 
@@ -43,7 +43,7 @@ class PlayerDynast
 
     bool empty() const;
 
-    // As in the EBL file, or empty.
+    // As in the WBF file, or empty.
     string str() const;
 
     auto operator <=> (const PlayerDynast&) const = default;

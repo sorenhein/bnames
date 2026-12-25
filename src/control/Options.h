@@ -26,7 +26,7 @@ struct Options
 
   FileOption dirCountry; // -C, --countrydir
 
-  FileOption fileEBL; // -e, --eblfile
+  FileOption fileWBF; // -e, --wbffile
 
   FileOption fileResults; // Tournaments with their BBO numbers
 
@@ -42,15 +42,15 @@ struct Options
 
   FileOption fileAllNames; // All names.txt under dirResults in one file
 
-  FileOption fileNameCheck; // Report of result names vs EBL numbers
+  FileOption fileNameCheck; // Report of result names vs WBF numbers
 
-  FileOption fileNewPlayers; // Unknown EBL numbers as ebl.txt blocks
+  FileOption fileNewPlayers; // Unknown WBF numbers as wbf.txt blocks
 
   FileOption fileNewTeams; // The teams of those, with all their players
 
-  FileOption fileNameSearch; // Result names searched without EBL numbers
+  FileOption fileNameSearch; // Result names searched without WBF numbers
 
-  FileOption dirRankings; // The WBF rankings, matched to the EBL file
+  FileOption dirRankings; // The WBF rankings, matched to the WBF file
 
   FileOption tournamentGrep;
 

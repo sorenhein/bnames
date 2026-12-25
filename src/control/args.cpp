@@ -40,7 +40,7 @@ static const OptEntry OPT_LIST[BRIDGE_NUM_OPTIONS] =
 {
   {"i", "infile", 1},
   {"I", "indir", 1},
-  {"e", "eblfile", 1},
+  {"e", "wbffile", 1},
   {"C", "countrydir", 1},
   {"w", "write", 0},
   {"s", "stats", 0},
@@ -77,7 +77,7 @@ void usage(
     "\n" <<
     "-I, --indir s      Input directory.  Read files recursively.\n" <<
     "\n" <<
-    "-e, --eblfile e    The EBL player file. (Default: internal path)\n" <<
+    "-e, --wbffile e    The WBF player file. (Default: internal path)\n" <<
     "\n" <<
     "-C, --countrydir s Directory of countries.  (Default: internal path).\n" <<
     "\n" <<
@@ -161,8 +161,8 @@ static bool readParameters(
       [&options](const string& v) { options.dirInput = {true, v}; }},
     {"DIR_COUNTRY",
       [&options](const string& v) { options.dirCountry = {true, v}; }},
-    {"FILE_EBL",
-      [&options](const string& v) { options.fileEBL = {true, v}; }},
+    {"FILE_WBF",
+      [&options](const string& v) { options.fileWBF = {true, v}; }},
     {"FILE_RESULTS",
       [&options](const string& v) { options.fileResults = {true, v}; }},
     {"FILE_SKIPS",
@@ -235,7 +235,7 @@ static void setDefaults(Options& options)
   options.fileInput = {false, ""};
   options.dirInput = {false, ""};
   options.dirCountry = {false, ""};
-  options.fileEBL = {false, ""};
+  options.fileWBF = {false, ""};
   options.fileResults = {false, ""};
   options.fileSkips = {false, ""};
   options.fileBBONames = {false, ""};
@@ -279,7 +279,7 @@ void printOptions(const Options& options)
   printFileOption(options.fileInput, "infile");
   printFileOption(options.dirInput, "indir");
 
-  printFileOption(options.fileEBL, "eblfile");
+  printFileOption(options.fileWBF, "wbffile");
   printFileOption(options.dirCountry, "countrydir");
 
   if (options.writeFlag)
@@ -364,7 +364,7 @@ void readArgs(
         break;
 
       case 'e':
-        options.fileEBL = {true, optarg};
+        options.fileWBF = {true, optarg};
         break;
 
       case 'C':

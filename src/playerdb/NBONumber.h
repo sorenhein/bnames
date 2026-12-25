@@ -16,11 +16,13 @@ using namespace std;
 class TagCodes;
 
 
-// A WBF number such as NED1234, split into the NBO, stored as our own
+// The membership number of a player in a national bridge organization
+// (NBO), as the WBF writes it with its three-letter code of the NBO:
+// NED1234.  It is split into the NBO, stored as our own
 // three-letter code (NLD), and the member number ("1234").  Both are
-// empty if there is no WBF number or it is a placeholder (EGY&500004).
+// empty if there is no NBO number or it is a placeholder (EGY&500004).
 
-class WBFNumber
+class NBONumber
 {
   private:
 

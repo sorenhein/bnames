@@ -44,15 +44,15 @@ const unordered_map<unsigned, Player>& PlayerDB::list() const
 
 
 const Player * PlayerDB::find(
-  const unsigned ebl,
+  const unsigned wbf,
   bool& old) const
 {
   old = false;
-  auto it = players.find(ebl);
+  auto it = players.find(wbf);
   if (it != players.end())
     return &it->second;
 
-  const auto pit = deprecated.find(ebl);
+  const auto pit = deprecated.find(wbf);
   if (pit == deprecated.end())
     return nullptr;
 
@@ -67,16 +67,16 @@ const Player * PlayerDB::find(
 
 void PlayerDB::indexDeprecated()
 {
-  for (const auto& [ebl, player]: players)
+  for (const auto& [wbf, player]: players)
   {
-    for (const unsigned old: player.eblOld())
+    for (const unsigned old: player.wbfOld())
     {
       if (players.count(old))
-        errors.report("EBL_DEPRECATED " + to_string(old) + " of EBL " +
-          to_string(ebl) + " is also a player");
-      else if (! deprecated.emplace(old, ebl).second)
-        errors.report("EBL_DEPRECATED " + to_string(old) + " of EBL " +
-          to_string(ebl) + " is also one of EBL " +
+        errors.report("WBF_DEPRECATED " + to_string(old) + " of WBF " +
+          to_string(wbf) + " is also a player");
+      else if (! deprecated.emplace(old, wbf).second)
+        errors.report("WBF_DEPRECATED " + to_string(old) + " of WBF " +
+          to_string(wbf) + " is also one of WBF " +
           to_string(deprecated[old]));
     }
   }
@@ -91,29 +91,29 @@ bool PlayerDB::processBlock(
   if (! player.read(lines, firstLineNo, *countries, errors))
     return false;
 
-  const unsigned ebl = player.ebl();
-  if (! players.emplace(ebl, move(player)).second)
+  const unsigned wbf = player.wbf();
+  if (! players.emplace(wbf, move(player)).second)
   {
-    errors.report(firstLineNo, "Duplicate EBL number", lines[0]);
+    errors.report(firstLineNo, "Duplicate WBF number", lines[0]);
     return false;
   }
   return true;
 }
 
 
-bool PlayerDB::readEBL(
+bool PlayerDB::readWBF(
   const Options& options,
   const TagCodes& countryCodes)
 {
-  if (! options.fileEBL.setFlag)
+  if (! options.fileWBF.setFlag)
     return false;
 
-  errors = FileErrors("EBL file");
+  errors = FileErrors("WBF file");
 
   string buffer;
-  if (! readFile(options.fileEBL.name, buffer))
+  if (! readFile(options.fileWBF.name, buffer))
   {
-    errors.report("Cannot read " + options.fileEBL.name);
+    errors.report("Cannot read " + options.fileWBF.name);
     return false;
   }
 

@@ -26,7 +26,7 @@ string toUtf8(const filesystem::path& p);
 string unquote(const string& s);
 
 // Plausible years for bridge data.
-const unsigned YEAR_MIN = 1900;
+const unsigned YEAR_MIN = 1850;
 const unsigned YEAR_MAX = 2030;
 
 // Reads a whole file into buffer.  False if it can't be read.

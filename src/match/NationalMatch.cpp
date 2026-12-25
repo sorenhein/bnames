@@ -23,7 +23,7 @@
 namespace
 {
   // A word for compareNames: ASCII as written, other letters folded
-  // (ü -> ue, or u if shortUmlauts, as the EBL file writes both), the
+  // (ü -> ue, or u if shortUmlauts, as the WBF file writes both), the
   // rest dropped.  In capitals if caps (Müller -> MUELLER, L'Estocq ->
   // L'ESTOCQ).
   string transcribe(
@@ -87,7 +87,7 @@ namespace
     }
 
     // The same with umlauts as one letter (Böhlke as bohlke), as the
-    // EBL file often has them.
+    // WBF file often has them.
     string whole, bare;
     for (const auto& part: name.getParts())
     {
@@ -271,34 +271,34 @@ void NationalMatch::run(
   entries.clear();
   NationalMatch::index();
 
-  for (const auto& [ebl, player]: playerDB.list())
+  for (const auto& [wbf, player]: playerDB.list())
   {
     const auto& old = player.countriesOld();
     const bool byCountry = (player.country() == country ||
       find(old.begin(), old.end(), country) != old.end());
 
-    bool byWBF = false;
-    for (const auto& w: player.wbfAll())
+    bool byNBO = false;
+    for (const auto& w: player.nboAll())
       if (w.prefixCountry() == country)
-        byWBF = true;
-    if (player.wbfOld().prefixCountry() == country)
-      byWBF = true;
+        byNBO = true;
+    if (player.nboOld().prefixCountry() == country)
+      byNBO = true;
 
-    if (! byCountry && ! byWBF)
+    if (! byCountry && ! byNBO)
       continue;
 
     Entry entry;
     entry.player = &player;
-    entry.wbfNo = NationalMatch::wbfNumber(player);
-    entry.kind = (! byCountry ? Kind::WBF_ONLY :
-      entry.wbfNo.empty() ? Kind::COUNTRY_ONLY : Kind::BOTH);
+    entry.nboNo = NationalMatch::nboNumber(player);
+    entry.kind = (! byCountry ? Kind::NBO_ONLY :
+      entry.nboNo.empty() ? Kind::COUNTRY_ONLY : Kind::BOTH);
     entries.push_back(move(entry));
   }
 
   sort(entries.begin(), entries.end(),
     [](const Entry& a, const Entry& b)
   {
-    return a.player->ebl() < b.player->ebl();
+    return a.player->wbf() < b.player->wbf();
   });
 
   for (auto& entry: entries)
@@ -306,33 +306,33 @@ void NationalMatch::run(
     if (entry.kind == Kind::COUNTRY_ONLY)
       continue;
 
-    if (! entry.wbfNo.empty())
+    if (! entry.nboNo.empty())
     {
-      const NationalPlayer * np = national->find(entry.wbfNo);
+      const NationalPlayer * np = national->find(entry.nboNo);
       if (np)
       {
-        entry.wbfIndex = static_cast<size_t>(np - national->players().data());
-        entry.wbfMatch = NationalMatch::fitName(entry.player->name(), *np);
+        entry.nboIndex = static_cast<size_t>(np - national->players().data());
+        entry.nboMatch = NationalMatch::fitName(entry.player->name(), *np);
         if (np->name().getParts().empty())
-          entry.wbfMatch.grade = MatchGrade::MISMATCH;
+          entry.nboMatch.grade = MatchGrade::MISMATCH;
       }
     }
 
     // The fits by name, to suggest the entry when the number fails.
-    if (entry.kind == Kind::WBF_ONLY || entry.wbfIndex == NO_INDEX ||
-        entry.wbfMatch.grade == MatchGrade::MISMATCH)
+    if (entry.kind == Kind::NBO_ONLY || entry.nboIndex == NO_INDEX ||
+        entry.nboMatch.grade == MatchGrade::MISMATCH)
       NationalMatch::findFits(entry);
   }
 }
 
 
-string NationalMatch::wbfNumber(const Player& player) const
+string NationalMatch::nboNumber(const Player& player) const
 {
-  for (const auto& w: player.wbfAll())
+  for (const auto& w: player.nboAll())
     if (w.nbo() == country && ! w.memberNo().empty())
       return w.memberNo();
 
-  const WBFNumber& old = player.wbfOld();
+  const NBONumber& old = player.nboOld();
   if (old.nbo() == country && ! old.memberNo().empty())
     return old.memberNo();
   return "";
@@ -352,7 +352,7 @@ string NationalMatch::nationalStr(const size_t index) const
 
 string NationalMatch::summary() const
 {
-  size_t both = 0, countryOnly = 0, wbfOnly = 0, exact = 0, inexact = 0,
+  size_t both = 0, countryOnly = 0, nboOnly = 0, exact = 0, inexact = 0,
     noID = 0, noFit = 0, placeholder = 0;
   for (const auto& e: entries)
   {
@@ -360,25 +360,25 @@ string NationalMatch::summary() const
     {
       countryOnly++;
       bool any = false;
-      for (const auto& w: e.player->wbfAll())
+      for (const auto& w: e.player->nboAll())
         if (w.prefixCountry() == country && w.empty())
           any = true;
-      const WBFNumber& old = e.player->wbfOld();
+      const NBONumber& old = e.player->nboOld();
       if (old.prefixCountry() == country && old.empty())
         any = true;
       if (any)
         placeholder++;
     }
-    else if (e.kind == Kind::WBF_ONLY)
-      wbfOnly++;
+    else if (e.kind == Kind::NBO_ONLY)
+      nboOnly++;
     else
     {
       both++;
-      if (e.wbfIndex == NO_INDEX)
+      if (e.nboIndex == NO_INDEX)
         noID++;
-      else if (e.wbfMatch.grade == MatchGrade::MISMATCH)
+      else if (e.nboMatch.grade == MatchGrade::MISMATCH)
         noFit++;
-      else if (fitScore(e.wbfMatch) == 0)
+      else if (fitScore(e.nboMatch) == 0)
         exact++;
       else
         inexact++;
@@ -386,13 +386,13 @@ string NationalMatch::summary() const
   }
 
   ostringstream ss;
-  ss << "  " << entries.size() << " EBL players of " << country << "\n";
-  ss << "  " << both << " with the country and a WBF number of it: " <<
+  ss << "  " << entries.size() << " WBF players of " << country << "\n";
+  ss << "  " << both << " with the country and an NBO number of it: " <<
     exact << " exact, " << inexact << " fitting not exactly, " <<
     noFit << " not fitting, " << noID << " not an ID in the list\n";
   ss << "  " << countryOnly << " with only the country, not matched (" <<
-    placeholder << " with a WBF placeholder of it)\n";
-  ss << "  " << wbfOnly << " with only a WBF number of it\n";
+    placeholder << " with an NBO placeholder of it)\n";
+  ss << "  " << nboOnly << " with only an NBO number of it\n";
   return ss.str();
 }
 
@@ -403,35 +403,35 @@ void NationalMatch::writeEntry(
   const size_t maxFits) const
 {
   const Player& p = *entry.player;
-  out << "EBL " << p.ebl() << " | " << p.name().str() << " | " <<
+  out << "WBF " << p.wbf() << " | " << p.name().str() << " | " <<
     p.country();
   for (const auto& c: p.countriesOld())
     out << " (was " << c << ")";
   out << " | " << p.gender().str();
-  for (const auto& w: p.wbfAll())
-    out << " | WBF " << (w.empty() ? w.prefixCountry() + " placeholder" :
+  for (const auto& w: p.nboAll())
+    out << " | NBO " << (w.empty() ? w.prefixCountry() + " placeholder" :
       w.str());
-  const WBFNumber& old = p.wbfOld();
+  const NBONumber& old = p.nboOld();
   if (! old.empty() || ! old.prefixCountry().empty())
-    out << " | WBF_DEPRECATED " << (old.empty() ?
+    out << " | NBO_DEPRECATED " << (old.empty() ?
       old.prefixCountry() + " placeholder" : old.str());
   out << "\n";
 
-  if (entry.wbfIndex != NO_INDEX)
+  if (entry.nboIndex != NO_INDEX)
   {
-    out << "  WBF: " << NationalMatch::nationalStr(entry.wbfIndex) <<
-      " | " << entry.wbfMatch.gradeStr();
-    if (entry.wbfMatch.grade != MatchGrade::MISMATCH)
+    out << "  NBO: " << NationalMatch::nationalStr(entry.nboIndex) <<
+      " | " << entry.nboMatch.gradeStr();
+    if (entry.nboMatch.grade != MatchGrade::MISMATCH)
     {
-      out << " " << fitScore(entry.wbfMatch);
-      const string notes = notesStr(entry.wbfMatch);
+      out << " " << fitScore(entry.nboMatch);
+      const string notes = notesStr(entry.nboMatch);
       if (! notes.empty())
         out << " | " << notes;
     }
     out << "\n";
   }
-  else if (! entry.wbfNo.empty())
-    out << "  WBF: " << entry.wbfNo << " is not an ID in the list\n";
+  else if (! entry.nboNo.empty())
+    out << "  NBO: " << entry.nboNo << " is not an ID in the list\n";
 
   for (size_t i = 0; i < entry.fits.size() && i < maxFits; i++)
   {
@@ -455,49 +455,49 @@ bool NationalMatch::write(const string& fname) const
     return false;
 
   writeReportHead(out,
-    "The EBL players of " + country + " checked against the national list",
-    "EBL number | NAME | COUNTRY | GENDER | WBF numbers, then\n"
-    "#   WBF: the list entry of the WBF number | grade score | notes\n"
+    "The WBF players of " + country + " checked against the national list",
+    "WBF number | NAME | COUNTRY | GENDER | NBO numbers, then\n"
+    "#   NBO: the list entry of the NBO number | grade score | notes\n"
     "#   by name: the best fits by name, if the number does not fit");
   out << "#\n"
     "# A player with the country (COUNTRY or COUNTRY_DEPRECATED) and a\n"
-    "# WBF number of it (WBF, else WBF_DEPRECATED) must fit the entry of\n"
+    "# NBO number of it (NBO, else NBO_DEPRECATED) must fit the entry of\n"
     "# that number.  With only the\n"
-    "# country (or a WBF placeholder) the player is not matched.  Only a\n"
-    "# WBF number of the country should not happen.\n";
+    "# country (or an NBO placeholder) the player is not matched.  Only an\n"
+    "# NBO number of the country should not happen.\n";
 
   out << "\n" << NationalMatch::summary();
 
   const auto& list = national->players();
-  vector<const Entry *> noID, noFit, inexact, wbfOnly, deaths, genders;
+  vector<const Entry *> noID, noFit, inexact, nboOnly, deaths, genders;
   map<string, vector<const Entry *>> byNumber;
 
   for (const auto& e: entries)
   {
-    if (e.kind == Kind::WBF_ONLY)
+    if (e.kind == Kind::NBO_ONLY)
     {
-      wbfOnly.push_back(&e);
+      nboOnly.push_back(&e);
       continue;
     }
     if (e.kind != Kind::BOTH)
       continue;
 
-    byNumber[e.wbfNo].push_back(&e);
-    if (e.wbfIndex == NO_INDEX)
+    byNumber[e.nboNo].push_back(&e);
+    if (e.nboIndex == NO_INDEX)
       noID.push_back(&e);
-    else if (e.wbfMatch.grade == MatchGrade::MISMATCH)
+    else if (e.nboMatch.grade == MatchGrade::MISMATCH)
       noFit.push_back(&e);
     else
     {
-      if (fitScore(e.wbfMatch) != 0)
+      if (fitScore(e.nboMatch) != 0)
         inexact.push_back(&e);
 
-      const PlayerGender& g = list[e.wbfIndex].gender();
+      const PlayerGender& g = list[e.nboIndex].gender();
       if (! g.empty() && g != e.player->gender())
         genders.push_back(&e);
 
       const unsigned died = e.player->years().deathLatest();
-      for (const auto& pt: list[e.wbfIndex].strength().points())
+      for (const auto& pt: list[e.nboIndex].strength().points())
         if (died != 0 && pt.value > 0. && pt.year > died)
         {
           deaths.push_back(&e);
@@ -521,22 +521,22 @@ bool NationalMatch::write(const string& fname) const
       NationalMatch::writeEntry(out, *e, maxFits);
   };
 
-  section("The name does not fit the entry of the WBF number", noFit, 3);
-  section("The WBF number is not an ID in the list", noID, 3);
-  section("Several EBL players with the same WBF number", shared, 0);
-  section("The name fits the entry of the WBF number, but not exactly",
+  section("The name does not fit the entry of the NBO number", noFit, 3);
+  section("The NBO number is not an ID in the list", noID, 3);
+  section("Several WBF players with the same NBO number", shared, 0);
+  section("The name fits the entry of the NBO number, but not exactly",
     inexact, 0);
   writeReportSection(out, "GENDER differs from the list", genders.size());
   for (const auto * e: genders)
   {
     NationalMatch::writeEntry(out, *e, 0);
     out << "  Gender in the list: " <<
-      list[e->wbfIndex].gender().str() << "\n";
+      list[e->nboIndex].gender().str() << "\n";
   }
 
   section("Died before a year with points in the list", deaths, 0);
-  section("Only a WBF number of " + country + ", not the country",
-    wbfOnly, 3);
+  section("Only an NBO number of " + country + ", not the country",
+    nboOnly, 3);
 
   return true;
 }

@@ -13,7 +13,7 @@ namespace
 {
   struct DynastInfo
   {
-    string_view text;                 // As in the EBL file
+    string_view text;                 // As in the WBF file
     string_view key;                  // Lower case, letters only
   };
 

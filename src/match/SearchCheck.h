@@ -22,9 +22,9 @@ class PlayerDB;
 class TagCodes;
 
 
-// Tests NameSearch on the result names that come with an EBL number:
+// Tests NameSearch on the result names that come with a WBF number:
 // each is searched without its number, and the answer is compared
-// with the player the number belongs to (following EBL_DEPRECATED).
+// with the player the number belongs to (following WBF_DEPRECATED).
 //
 // The query gets its country from the team name (teamCountryCode),
 // its year from the node, and women from the tournament or team name.
@@ -38,17 +38,17 @@ class TagCodes;
 // namesakes (players with the same NAME).  Right ones are not
 // listed.  Each line is
 //
-//   ebl | name | country year [W] | right player (grade) |
+//   wbf | name | country year [W] | right player (grade) |
 //     hits | times | first place
 //
-// - ebl: the number in the results, as the right player's number.
+// - wbf: the number in the results, as the right player's number.
 // - name: as in the results, which is the query.
 // - country: the team's country code, or - if the team is not a
 //   country; year: of the tournament; W: a women's event.
-// - right player: the NAME of the right player in the EBL file, and
+// - right player: the NAME of the right player in the WBF file, and
 //   how compareNames grades it against the query.
 // - hits: up to NameSearch::MAX_HITS, best first, each as
-//   "ebl NAME [score country grade];" where score is the sum of
+//   "wbf NAME [score country grade];" where score is the sum of
 //   penalties (0 is perfect), country is the player's COUNTRY code and
 //   grade is compareNames for that player.
 // - times: occurrences of the entry; first place: the first node.
@@ -73,11 +73,11 @@ class SearchCheck
 
     struct Entry
     {
-      unsigned ebl = 0;               // The right player's number
+      unsigned wbf = 0;               // The right player's number
       SearchQuery query;
       SearchResult result;
       Verdict verdict = Verdict::NONE;
-      string truthName;               // As in the EBL file
+      string truthName;               // As in the WBF file
       string truthGrade;              // compareNames with the right one
       unsigned count = 0;
       string where;                   // The first node with it
@@ -85,7 +85,7 @@ class SearchCheck
 
     vector<Entry> entries;
 
-    // ebl, name, country, year, women
+    // wbf, name, country, year, women
     map<tuple<unsigned, string, string, unsigned, bool>, size_t> lookup;
 
     size_t numPairs[NUM_VERDICTS] = {};
@@ -94,7 +94,7 @@ class SearchCheck
     size_t numFuzzy = 0;
     size_t numGivenOnly = 0;
 
-    // The entries, from the result names with a number in the EBL
+    // The entries, from the result names with a number in the WBF
     // file.
     void collect(
       const ResultsDB& resultsDB,

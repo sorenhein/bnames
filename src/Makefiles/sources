@@ -12,12 +12,13 @@ stats/Timers.cpp                \
 playerdb/Player.cpp             \
 playerdb/PlayerDB.cpp           \
 playerdb/PlayerName.cpp         \
-playerdb/WBFNumber.cpp          \
+playerdb/NBONumber.cpp          \
 playerdb/PlayerGender.cpp       \
 playerdb/PlayerTitle.cpp        \
 playerdb/PlayerDynast.cpp       \
 playerdb/PlayerYears.cpp        \
 playerdb/PlayerStrength.cpp     \
+playerdb/WBFRanking.cpp         \
                                 \
 national/CountryFields.cpp      \
 national/NationalDB.cpp         \

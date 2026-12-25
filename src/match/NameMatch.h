@@ -17,7 +17,7 @@ using namespace std;
 class PlayerName;
 
 
-// How well a name from elsewhere fits a name in the EBL file.  From
+// How well a name from elsewhere fits a name in the WBF file.  From
 // best to worst:
 //
 // - EXACT: the same words, apart from case, accents and order.
@@ -48,7 +48,7 @@ struct NameMatch
   // J.  Fine, but not as good as the full name.
   unsigned initials = 0;
 
-  // EBL given names that nothing matched (John for John Henry), and
+  // WBF given names that nothing matched (John for John Henry), and
   // whether only part of the surname did.  Fine, but not as good.
   unsigned missing = 0;
   bool partialSurname = false;
@@ -68,7 +68,7 @@ struct NameMatch
 // The other name may have its words in any order and any case, but the
 // surname must be at the start or at the end of it.
 NameMatch compareNames(
-  const PlayerName& ebl,
+  const PlayerName& wbf,
   const string_view other);
 
 string gradeStr(const MatchGrade grade);

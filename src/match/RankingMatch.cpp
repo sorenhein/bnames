@@ -26,7 +26,8 @@ namespace
   const vector<string> LIST_NAMES = {"open", "mixed", "senior", "women"};
 
   const string HEADER = "Rank|Title|Name|Country|MP|PP";
-  const string HEADER_EBL = "EBL|" + HEADER;
+  const string HEADER_WBF = "WBF|" + HEADER;
+  const string HEADER_EBL = "EBL|" + HEADER;  // The same numbers
   const size_t NUM_FIELDS = 6;
 
   enum Field { F_RANK, F_TITLE, F_NAME, F_COUNTRY, F_MP, F_PP };
@@ -43,9 +44,9 @@ namespace
   const string CHECK_NAMES[] =
   {
     "right",
-    "EBL field not a number",
-    "EBL number not in ebl.txt",
-    "EBL number deprecated",
+    "WBF field not a number",
+    "WBF number not in wbf.txt",
+    "WBF number deprecated",
     "search finds nobody",
     "search finds another player",
     "tied, the number among the best",
@@ -53,9 +54,9 @@ namespace
     "the number, but too weak a fit"
   };
 
-  string eblStr(const unsigned ebl)
+  string wbfStr(const unsigned wbf)
   {
-    return ebl ? to_string(ebl) : "?";
+    return wbf ? to_string(wbf) : "?";
   }
 }
 
@@ -79,12 +80,13 @@ bool RankingMatch::readList(
     return false;
   }
 
-  // Without the EBL field, or with it from an earlier run.
+  // Without the WBF field, or with it (by hand or from an earlier run,
+  // also as EBL).
   const string head = trimmed(string(lines[0]));
   size_t skip;
   if (head == HEADER)
     skip = 0;
-  else if (head == HEADER_EBL)
+  else if (head == HEADER_WBF || head == HEADER_EBL)
   {
     skip = 1;
     list.checking = true;
@@ -152,7 +154,7 @@ void RankingMatch::matchList(
           list.numWeak++;
           break;
         }
-        row.ebl = index.player(row.result.hits[0].id).ebl();
+        row.wbf = index.player(row.result.hits[0].id).wbf();
         list.numFound++;
         break;
       case SearchOutcome::AMBIGUOUS:
@@ -163,7 +165,7 @@ void RankingMatch::matchList(
         break;
     }
 
-    if (! row.ebl)
+    if (! row.wbf)
       missingByCountry[row.code.empty() ? row.fields[F_COUNTRY] :
         row.code]++;
   }
@@ -178,17 +180,17 @@ void RankingMatch::checkList(
 {
   const bool women = (list.name == "women");
 
-  unordered_map<unsigned, vector<size_t>> byEBL;
+  unordered_map<unsigned, vector<size_t>> byWBF;
   for (size_t r = 0; r < list.rows.size(); r++)
-    if (list.rows[r].ebl)
-      byEBL[list.rows[r].ebl].push_back(r);
+    if (list.rows[r].wbf)
+      byWBF[list.rows[r].wbf].push_back(r);
 
   for (auto& row: list.rows)
   {
-    if (! row.ebl)
+    if (! row.wbf)
       continue;
 
-    for (const size_t r: byEBL[row.ebl])
+    for (const size_t r: byWBF[row.wbf])
     {
       const Row& other = list.rows[r];
       if (&other == &row)
@@ -246,16 +248,16 @@ RankingMatch::Check RankingMatch::judgeGiven(
   const PlayerDB& playerDB,
   const PlayerIndex& index)
 {
-  unsigned ebl;
-  if (! parseUnsigned(row.given, ebl) || ebl == 0)
+  unsigned wbf;
+  if (! parseUnsigned(row.given, wbf) || wbf == 0)
     return Check::MISSING;
 
   bool old = false;
-  const Player * player = playerDB.find(ebl, old);
+  const Player * player = playerDB.find(wbf, old);
   if (! player)
     return Check::UNKNOWN;
 
-  row.givenEBL = player->ebl();
+  row.givenWBF = player->wbf();
   row.givenName = player->name().str();
   row.givenGrade = compareNames(player->name(),
     row.fields[F_NAME]).gradeStr();
@@ -263,7 +265,7 @@ RankingMatch::Check RankingMatch::judgeGiven(
     return Check::DEPRECATED;
 
   const auto& r = row.result;
-  auto hitEBL = [&](const SearchHit& h) { return index.player(h.id).ebl(); };
+  auto hitWBF = [&](const SearchHit& h) { return index.player(h.id).wbf(); };
 
   switch (r.outcome)
   {
@@ -271,7 +273,7 @@ RankingMatch::Check RankingMatch::judgeGiven(
       return Check::NONE;
 
     case SearchOutcome::UNIQUE:
-      if (hitEBL(r.hits[0]) != row.givenEBL)
+      if (hitWBF(r.hits[0]) != row.givenWBF)
         return Check::OTHER;
       return r.hits[0].score > MAX_SCORE ? Check::WEAK : Check::OK;
 
@@ -280,7 +282,7 @@ RankingMatch::Check RankingMatch::judgeGiven(
       {
         if (h.score >= r.hits[0].score + NameSearch::MARGIN)
           break;
-        if (hitEBL(h) == row.givenEBL)
+        if (hitWBF(h) == row.givenWBF)
           return Check::TIED_WITH;
       }
       return Check::TIED_WITHOUT;
@@ -353,7 +355,7 @@ void RankingMatch::writeRow(
   const PlayerIndex& index) const
 {
   out << left << setw(6) << list.name << right << setw(5) <<
-    row.fields[F_RANK] << " | " << eblStr(row.ebl) << " | " <<
+    row.fields[F_RANK] << " | " << wbfStr(row.wbf) << " | " <<
     row.fields[F_NAME] << " | " <<
     (row.code.empty() ? "\"" + row.fields[F_COUNTRY] + "\"" : row.code) <<
     " " << row.fields[F_MP] << " |";
@@ -369,7 +371,7 @@ void RankingMatch::writeRow(
   for (const auto& h: row.result.hits)
   {
     const Player& p = index.player(h.id);
-    out << " " << p.ebl() << " " << p.name().str() << " [" <<
+    out << " " << p.wbf() << " " << p.name().str() << " [" <<
       h.score << " " << p.country() << " " <<
       p.gender().str() << " " << h.match.gradeStr();
     const string notes = h.match.notesStr();
@@ -408,10 +410,10 @@ bool RankingMatch::writeList(const List& list)
   if (! out)
     return false;
 
-  out << HEADER_EBL << "\n";
+  out << HEADER_WBF << "\n";
   for (const auto& row: list.rows)
   {
-    out << eblStr(row.ebl);
+    out << wbfStr(row.wbf);
     for (const auto& f: row.fields)
       out << "|" << f;
     out << "\n";
@@ -436,10 +438,10 @@ bool RankingMatch::write(
   if (! out)
     return false;
 
-  writeReportHead(out, "The WBF rankings matched to the EBL file by name "
+  writeReportHead(out, "The WBF rankings matched to the WBF file by name "
     "and country.",
-    "list rank | EBL or ? | name in the ranking | country MP | "
-    "[also rank ... |] hits: ebl NAME [score country gender grade: "
+    "list rank | WBF or ? | name in the ranking | country MP | "
+    "[also rank ... |] hits: wbf NAME [score country gender grade: "
     "notes]; best first");
   out << "\n" << summary();
 
@@ -468,7 +470,7 @@ bool RankingMatch::write(
   writeSection(out, index, "Weak (score above " + to_string(MAX_SCORE) +
     ")", [](const List&, const Row& r)
   {
-    return r.result.outcome == SearchOutcome::UNIQUE && ! r.ebl;
+    return r.result.outcome == SearchOutcome::UNIQUE && ! r.wbf;
   });
 
   for (size_t b = 0; b < NUM_ISSUES; b++)
@@ -527,11 +529,11 @@ void RankingMatch::writeCheckRow(
     row.fields[F_RANK] << " | line " << row.lineNo << " | " <<
     row.fields[F_NAME] << " | " <<
     (row.code.empty() ? "\"" + row.fields[F_COUNTRY] + "\"" : row.code) <<
-    " | EBL " << (row.given.empty() ? "(empty)" : row.given);
-  if (row.givenEBL)
+    " | WBF " << (row.given.empty() ? "(empty)" : row.given);
+  if (row.givenWBF)
   {
-    if (to_string(row.givenEBL) != row.given)
-      out << " -> " << row.givenEBL;
+    if (to_string(row.givenWBF) != row.given)
+      out << " -> " << row.givenWBF;
     out << " " << row.givenName << " (" << row.givenGrade << ")";
   }
   out << " | hits:";
@@ -539,7 +541,7 @@ void RankingMatch::writeCheckRow(
   for (const auto& h: row.result.hits)
   {
     const Player& p = index.player(h.id);
-    out << " " << p.ebl() << " " << p.name().str() << " [" <<
+    out << " " << p.wbf() << " " << p.name().str() << " [" <<
       h.score << " " << p.country() << " " <<
       p.gender().str() << " " << h.match.gradeStr();
     const string notes = h.match.notesStr();
@@ -559,10 +561,10 @@ bool RankingMatch::writeCheck(
   if (! out)
     return false;
 
-  writeReportHead(out, "The EBL numbers in the WBF rankings, checked "
-    "against a search of the EBL file by name and country.",
-    "list rank | line in the file | name | country | EBL as written "
-    "[-> current] NAME (grade) | hits: ebl NAME [score country gender "
+  writeReportHead(out, "The WBF numbers in the WBF rankings, checked "
+    "against a search of the WBF file by name and country.",
+    "list rank | line in the file | name | country | WBF as written "
+    "[-> current] NAME (grade) | hits: wbf NAME [score country gender "
     "grade: notes]; best first");
   out << "\n" << checkSummary();
 

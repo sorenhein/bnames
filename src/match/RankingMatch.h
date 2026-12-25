@@ -22,18 +22,18 @@ class PlayerDB;
 
 // The WBF rankings (open, mixed, senior and women), each a |-separated
 // file made by parse_wbf_rankings.py in DIR_RANKINGS, matched to the
-// EBL file by NameSearch.  The query is the ranking's name with the
+// WBF file by NameSearch.  The query is the ranking's name with the
 // code of its country, and women for the women's list.
 //
-// Each ranking file is rewritten with the EBL number as its first
+// Each ranking file is rewritten with the WBF number as its first
 // field, or ? if no player fits, several fit equally, or the only one
 // that fits scores worse than MAX_SCORE:
 //
-//   EBL|Rank|Title|Name|Country|MP|PP
+//   WBF|Rank|Title|Name|Country|MP|PP
 //
-// A file that already has the EBL field (edited by hand) is not
-// rewritten but checked: each row's EBL number must be there, belong to
-// a player in the EBL file (not by EBL_DEPRECATED), and be the unique
+// A file that already has the WBF field (edited by hand) is not
+// rewritten but checked: each row's WBF number must be there, belong to
+// a player in the WBF file (not by WBF_DEPRECATED), and be the unique
 // best hit of the search, within MAX_SCORE.  The check report lists
 // the rows that fail, a section per reason.
 //
@@ -41,7 +41,7 @@ class PlayerDB;
 // per issue, each by list and rank:
 //
 // - not found: no player fits the name;
-// - tied: several fit equally well (the EBL file may need a
+// - tied: several fit equally well (the WBF file may need a
 //   country or a gender to tell them apart);
 // - weak: only one fits, but too poorly to take;
 // - a row that the ranking repeats exactly;
@@ -69,13 +69,13 @@ class RankingMatch
 
     static const size_t NUM_ISSUES = 5;
 
-    // A checked row's EBL number against the search.
+    // A checked row's WBF number against the search.
     enum class Check : unsigned
     {
       OK,
       MISSING,                        // Not a number (?, empty)
-      UNKNOWN,                        // Not in the EBL file
-      DEPRECATED,                     // An EBL_DEPRECATED number
+      UNKNOWN,                        // Not in the WBF file
+      DEPRECATED,                     // A WBF_DEPRECATED number
       NONE,                           // The search finds nobody
       OTHER,                          // A unique best that is another
       TIED_WITH,                      // Tied, the number among the best
@@ -91,15 +91,15 @@ class RankingMatch
       vector<string> fields;          // Rank Title Name Country MP PP
       string code;                    // Of the country, or "" if unknown
       SearchResult result;
-      unsigned ebl = 0;               // 0 for ?
+      unsigned wbf = 0;               // 0 for ?
       unsigned issues = 0;
       vector<unsigned> sameAs;        // Ranks of different rows with
-                                      // the same ebl
+                                      // the same wbf
 
-      // When checking: the EBL field as written, its player (current
+      // When checking: the WBF field as written, its player (current
       // number) and how the name fits it.
       string given;
-      unsigned givenEBL = 0;
+      unsigned givenWBF = 0;
       string givenName;
       string givenGrade;
       Check check = Check::OK;
@@ -115,7 +115,7 @@ class RankingMatch
       size_t numNone = 0;
       size_t numWeak = 0;
       size_t numIssue[NUM_ISSUES] = {};  // By issue bit
-      bool checking = false;          // Had the EBL field
+      bool checking = false;          // Had the WBF field
       size_t numCheck[NUM_CHECKS] = {};
     };
 
@@ -131,7 +131,7 @@ class RankingMatch
       List& list,
       const TagCodes& countries);
 
-    // The checks of the rows of a list with the EBL field.
+    // The checks of the rows of a list with the WBF field.
     static void checkGiven(
       List& list,
       const PlayerDB& playerDB,
@@ -197,7 +197,7 @@ class RankingMatch
     string summary() const;
     string checkSummary() const;
 
-    // The report, and each matched ranking file with its EBL field.
+    // The report, and each matched ranking file with its WBF field.
     // Checked files are not written.
     bool write(
       const string& fname,
