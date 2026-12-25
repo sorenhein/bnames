@@ -49,8 +49,12 @@ class Player
 
     // NBO_RANK, e.g. ZIM3: the place in a ranked national list that
     // has no member numbers.  Not a member number, but it identifies
-    // the list entry.
+    // the list entry, and it says how strong the player is.
     NBONumber playerNBORank;
+
+    // NBO_INDEX, e.g. UGA5: the index of the entry in a national list
+    // that has neither member numbers nor ranks.  Only an identifier.
+    NBONumber playerNBOIndex;
 
     // BIRTH_EXACT, DEATH_EXACT and the TOURNAMENT years.
     PlayerYears playerYears;
@@ -99,6 +103,14 @@ class Player
 
     bool parseNBOOld(const TagLine& tl, const Context& ctx);
     bool parseNBORank(const TagLine& tl, const Context& ctx);
+    bool parseNBOIndex(const TagLine& tl, const Context& ctx);
+
+    // An NBO code and a positive number, as NBO_RANK and NBO_INDEX
+    // have them.
+    bool setPosition(
+      const TagLine& tl,
+      const Context& ctx,
+      NBONumber& nbo) const;
     bool parseWBFOld(const TagLine& tl, const Context& ctx);
 
     bool parseGender(const TagLine& tl, const Context& ctx);
@@ -146,6 +158,9 @@ class Player
 
     // The NBO_RANK, empty if none.  Its member number is the rank.
     const NBONumber& nboRank() const;
+
+    // The NBO_INDEX, empty if none.  Its member number is the index.
+    const NBONumber& nboIndex() const;
 
     const PlayerYears& years() const;
 

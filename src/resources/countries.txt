@@ -148,7 +148,7 @@ TTO,trinidad_and_tobago,Trinidad and Tobago,TRI,Trinidadian|Tobagonian,
 TUN,tunisia,Tunisia,TUN,Tunisian,
 TUR,turkey,Turkiye,TUR,Turkish,Turkey
 USA,usa,U.S.A.,USA,American,USA
-UGA,,Uganda,UGA,Ugandan,
+UGA,uganda,Uganda,UGA,Ugandan,
 UKR,ukraine,Ukraine,UKR,Ukrainian,
 ARE,united_arab_emirates,United Arab Emirates,UAE,Emirati,UAE
 URY,uruguay,Uruguay,URU,Uruguayan,

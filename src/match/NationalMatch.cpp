@@ -286,7 +286,8 @@ void NationalMatch::run(
         byNBO = true;
     if (player.nboOld().prefixCountry() == country)
       byNBO = true;
-    if (player.nboRank().prefixCountry() == country)
+    if (player.nboRank().prefixCountry() == country ||
+        player.nboIndex().prefixCountry() == country)
       byNBO = true;
 
     if (! byCountry && ! byNBO)
@@ -294,12 +295,9 @@ void NationalMatch::run(
 
     Entry entry;
     entry.player = &player;
-    entry.nboNo = NationalMatch::nboNumber(player);
-    if (entry.nboNo.empty())
-    {
-      entry.nboNo = NationalMatch::rankNumber(player);
-      entry.byRank = ! entry.nboNo.empty();
-    }
+    const KeyRef ref = NationalMatch::ownKey(player);
+    entry.nboNo = ref.no;
+    entry.key = ref.key;
     entry.kind = (! byCountry ? Kind::NBO_ONLY :
       entry.nboNo.empty() ? Kind::COUNTRY_ONLY : Kind::BOTH);
     entries.push_back(move(entry));
@@ -322,7 +320,7 @@ void NationalMatch::run(
     if (! entry.nboNo.empty())
     {
       const NationalPlayer * np = NationalMatch::lookup(entry.nboNo,
-        entry.byRank);
+        entry.key);
       if (np)
       {
         entry.nboIndex = static_cast<size_t>(np - national->players().data());
@@ -352,12 +350,14 @@ NationalMatch::ByName NationalMatch::byName(const Entry& entry)
 }
 
 
-string NationalMatch::listLabel(const NationalPlayer& np)
+string NationalMatch::listLabel(const NationalPlayer& np) const
 {
   if (! np.id().empty())
     return "ID " + np.id();
   if (np.rank())
     return "rank " + to_string(np.rank());
+  if (np.index())
+    return "index " + to_string(np.index());
   return "line " + to_string(np.lineNo());
 }
 
@@ -375,38 +375,60 @@ string NationalMatch::nboNumber(const Player& player) const
 }
 
 
-string NationalMatch::rankNumber(const Player& player) const
+NationalMatch::KeyRef NationalMatch::ownKey(const Player& player) const
 {
+  KeyRef ref;
+  ref.no = NationalMatch::nboNumber(player);
+  if (! ref.no.empty())
+    return ref;
+
   const NBONumber& r = player.nboRank();
-  return (r.nbo() == country ? r.memberNo() : "");
+  if (r.nbo() == country && ! r.memberNo().empty())
+    return {Key::RANK, r.memberNo()};
+
+  const NBONumber& x = player.nboIndex();
+  if (x.nbo() == country && ! x.memberNo().empty())
+    return {Key::INDEX, x.memberNo()};
+  return ref;
 }
 
 
 const NationalPlayer * NationalMatch::lookup(
-  const string& key,
-  const bool byRank) const
+  const string& no,
+  const Key key) const
 {
-  if (! byRank)
-    return national->find(key);
-  unsigned r;
-  return (parseUnsigned(key, r) ? national->findRank(r) : nullptr);
+  if (no.empty())
+    return nullptr;
+  if (key == Key::NBO)
+    return national->find(no);
+  unsigned n;
+  if (! parseUnsigned(no, n))
+    return nullptr;
+  return (key == Key::RANK ? national->findRank(n) :
+    national->findIndex(n));
 }
 
 
 size_t NationalMatch::ownIndex(const Player& player) const
 {
-  const NationalPlayer * np = nullptr;
-  const string no = NationalMatch::nboNumber(player);
-  if (! no.empty())
-    np = national->find(no);
-  else
-  {
-    const string rank = NationalMatch::rankNumber(player);
-    if (! rank.empty())
-      np = NationalMatch::lookup(rank, true);
-  }
+  const KeyRef ref = NationalMatch::ownKey(player);
+  const NationalPlayer * np = NationalMatch::lookup(ref.no, ref.key);
   return (np ? static_cast<size_t>(np - national->players().data()) :
     NO_INDEX);
+}
+
+
+string NationalMatch::keyTag(const Key key)
+{
+  return (key == Key::NBO ? "NBO" : key == Key::RANK ? "NBO_RANK" :
+    "NBO_INDEX");
+}
+
+
+string NationalMatch::keyWhat(const Key key)
+{
+  return (key == Key::NBO ? "an ID" : key == Key::RANK ? "a rank" :
+    "an index");
 }
 
 
@@ -461,7 +483,7 @@ string NationalMatch::summary() const
   ostringstream ss;
   ss << "  " << entries.size() << " WBF players of " << country << "\n";
   ss << "  " << both << " with the country and an NBO number " <<
-    "(or NBO_RANK) of it: " <<
+    "(or NBO_RANK or NBO_INDEX) of it: " <<
     exact << " exact, " << inexact << " fitting not exactly, " <<
     noFit << " not fitting, " << noID << " not an ID in the list\n";
   ss << "  " << countryOnly << " with only the country (" <<
@@ -494,13 +516,16 @@ void NationalMatch::writeEntry(
       old.prefixCountry() + " placeholder" : old.str());
   if (! p.nboRank().empty())
     out << " | NBO_RANK " << p.nboRank().str();
+  if (! p.nboIndex().empty())
+    out << " | NBO_INDEX " << p.nboIndex().str();
   out << "\n";
 
-  const string label = (entry.byRank ? "NBO_RANK" : "NBO");
+  const string label = NationalMatch::keyTag(entry.key);
   if (entry.nboIndex != NO_INDEX)
   {
-    out << "  " << label << ": " << NationalMatch::nationalStr(entry.nboIndex) <<
-      " | " << entry.nboMatch.gradeStr();
+    out << "  " << label << ": " <<
+      NationalMatch::nationalStr(entry.nboIndex) << " | " <<
+      entry.nboMatch.gradeStr();
     if (entry.nboMatch.grade != MatchGrade::MISMATCH)
     {
       out << " " << fitScore(entry.nboMatch);
@@ -512,7 +537,7 @@ void NationalMatch::writeEntry(
   }
   else if (! entry.nboNo.empty())
     out << "  " << label << ": " << entry.nboNo << " is not " <<
-      (entry.byRank ? "a rank" : "an ID") << " in the list\n";
+      NationalMatch::keyWhat(entry.key) << " in the list\n";
 
   for (size_t i = 0; i < entry.fits.size() && i < maxFits; i++)
   {
@@ -542,11 +567,12 @@ bool NationalMatch::write(const string& fname) const
     "#   by name: the best fits by name, if the number does not fit");
   out << "#\n"
     "# A player with the country (COUNTRY or COUNTRY_DEPRECATED) and a\n"
-    "# NBO number of it (NBO, else NBO_DEPRECATED, else the rank of\n"
-    "# NBO_RANK in a ranked list) must fit the entry of that number.  With only the country (or an NBO placeholder) the\n"
-    "# player is matched by name: an exact fit is unique and perfect (no\n"
-    "# edits, initials or missing given names).  Only an NBO number of\n"
-    "# the country should not happen.\n";
+    "# NBO number of it (NBO, else NBO_DEPRECATED, else NBO_RANK for the\n"
+    "# rank field of the list, else NBO_INDEX for its index field) must\n"
+    "# fit the entry of that number.  With only the country (or an NBO\n"
+    "# placeholder) the player is matched by name: an exact fit is\n"
+    "# unique and perfect (no edits, initials or missing given names).\n"
+    "# Only an NBO number of the country should not happen.\n";
 
   out << "\n" << NationalMatch::summary();
 
@@ -564,7 +590,7 @@ bool NationalMatch::write(const string& fname) const
     if (e.kind != Kind::BOTH)
       continue;
 
-    byNumber[(e.byRank ? "rank " : "") + e.nboNo].push_back(&e);
+    byNumber[NationalMatch::keyTag(e.key) + " " + e.nboNo].push_back(&e);
     if (e.nboIndex == NO_INDEX)
       noID.push_back(&e);
     else if (e.nboMatch.grade == MatchGrade::MISMATCH)
@@ -604,7 +630,8 @@ bool NationalMatch::write(const string& fname) const
   };
 
   section("The name does not fit the entry of the NBO number", noFit, 3);
-  section("The NBO number is not an ID (or rank) in the list", noID, 3);
+  section("The NBO number is not an ID (or rank or index) in the list",
+    noID, 3);
   section("Several WBF players with the same NBO number", shared, 0);
   section("The name fits the entry of the NBO number, but not exactly",
     inexact, 0);
@@ -662,7 +689,7 @@ void NationalMatch::runReverse(const PlayerIndex& playerIndex)
   const auto& list = national->players();
 
   // The list entries that some WBF player has as an NBO number (or
-  // NBO_RANK) of the country.
+  // NBO_RANK or NBO_INDEX) of the country.
   unordered_set<size_t> linked;
   for (const auto& e: entries)
   {
@@ -680,10 +707,17 @@ void NationalMatch::runReverse(const PlayerIndex& playerIndex)
       if (np)
         linked.insert(static_cast<size_t>(np - list.data()));
     }
-    const string rank = NationalMatch::rankNumber(*e.player);
-    const NationalPlayer * np = NationalMatch::lookup(rank, true);
-    if (! rank.empty() && np)
-      linked.insert(static_cast<size_t>(np - list.data()));
+    for (const auto& [nbo, key]: {
+        make_pair(&e.player->nboRank(), Key::RANK),
+        make_pair(&e.player->nboIndex(), Key::INDEX)})
+    {
+      if (nbo->nbo() != country)
+        continue;
+      const NationalPlayer * np = NationalMatch::lookup(nbo->memberNo(),
+        key);
+      if (np)
+        linked.insert(static_cast<size_t>(np - list.data()));
+    }
   }
 
   const NameSearch search(playerIndex);
@@ -736,9 +770,9 @@ void NationalMatch::runReverse(const PlayerIndex& playerIndex)
       continue;
     }
 
-    // A member number (or rank) of the country, not a placeholder.
-    const bool hasNBO = ! NationalMatch::nboNumber(player).empty() ||
-      ! NationalMatch::rankNumber(player).empty();
+    // A member number (or rank or index) of the country, not a
+    // placeholder.
+    const bool hasNBO = ! NationalMatch::ownKey(player).no.empty();
     if (hasNBO)
       revCounts.hasNBO++;
 
@@ -801,8 +835,8 @@ string NationalMatch::reverseSummary() const
   const ReverseCounts& c = revCounts;
   ostringstream ss;
   ss << "  " << c.linked << " list players are some WBF player's NBO " <<
-    "number (or NBO_RANK), " << c.noName << " have no name, " << c.searched <<
-    " searched in the WBF file\n";
+    "number (or NBO_RANK or NBO_INDEX), " << c.noName <<
+    " have no name, " << c.searched << " searched in the WBF file\n";
   ss << "  Left out: " << c.none << " not found, " << c.tied <<
     " tied, " << c.notExact << " not exact, " << c.listTwins <<
     " whose WBF name fits several list players, " << c.gender <<
@@ -829,11 +863,12 @@ bool NationalMatch::writeReverse(const string& fname) const
     "years played | surname in WBF/list");
   out << "#\n"
     "# Only list players whose entry is no WBF player's NBO number (or\n"
-    "# NBO_RANK) are searched.  A pair is kept if the WBF player is the unique best hit,\n"
-    "# the names fit exactly both ways (no other list player fits) and\n"
-    "# the genders do not contradict.  Common surnames (the counts at the\n"
-    "# end) are the weakest evidence.  Players with another NBO number of\n"
-    "# " << country << " are listed last.\n";
+    "# NBO_RANK or NBO_INDEX) are searched.  A pair is kept if the WBF\n"
+    "# player is the unique best hit, the names fit exactly both ways\n"
+    "# (no other list player fits) and the genders do not contradict.\n"
+    "# Common surnames (the counts at the end) are the weakest evidence.\n"
+    "# Players with another NBO number of " << country <<
+    " are listed last.\n";
   out << "\n" << NationalMatch::reverseSummary();
 
   const auto& list = national->players();
@@ -859,6 +894,8 @@ bool NationalMatch::writeReverse(const string& fname) const
         w.str());
     if (! p.nboRank().empty())
       out << " | NBO_RANK " << p.nboRank().str();
+    if (! p.nboIndex().empty())
+      out << " | NBO_INDEX " << p.nboIndex().str();
     const auto& y = p.years();
     if (y.playedFrom())
       out << " | " << y.playedFrom() << "-" << y.playedTo();
@@ -904,15 +941,12 @@ bool NationalMatch::writeReverse(const string& fname) const
     if (r.otherID)
     {
       writeOne(r);
-      string no = NationalMatch::nboNumber(*r.player);
-      const bool byRank = no.empty();
-      if (byRank)
-        no = NationalMatch::rankNumber(*r.player);
-      const NationalPlayer * other = NationalMatch::lookup(no, byRank);
-      out << "  " << (byRank ? "NBO_RANK " : "NBO ") << country << " " <<
-        no << ": " << (other ? other->name().str() + " | " +
-          strengthStr(*other) : string(byRank ? "not a rank" : "not an ID") +
-          " in the list") << "\n";
+      const KeyRef ref = NationalMatch::ownKey(*r.player);
+      const NationalPlayer * other = NationalMatch::lookup(ref.no, ref.key);
+      out << "  " << NationalMatch::keyTag(ref.key) << " " << country <<
+        " " << ref.no << ": " << (other ? other->name().str() + " | " +
+          strengthStr(*other) : NationalMatch::keyWhat(ref.key) +
+          " not in the list") << "\n";
     }
 
   writeReportSection(out, "Left out: the genders contradict",

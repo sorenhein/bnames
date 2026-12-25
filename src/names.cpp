@@ -230,7 +230,7 @@ namespace
     {
       const string dir = toUtf8(cfiles.dirCountry);
       if (dir != "germany" && dir != "zimbabwe" && dir != "zambia" &&
-          dir != "mauritius")
+          dir != "mauritius" && dir != "uganda")
         continue;
 
       NationalDB nationalDB;

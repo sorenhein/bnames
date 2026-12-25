@@ -28,10 +28,11 @@ class NationalPlayer;
 // COUNTRY_DEPRECATED or the code of an NBO number (also a placeholder
 // such as GER&500057), checked against the country's national list,
 // whose IDs are the NBO member numbers (see Kind below).  A list
-// without member numbers may be ranked instead: then the NBO_RANK of
-// the player (ZIM3) points to the list entry of that rank, in the same
-// way as a number.  Nothing is changed: the report flags what to look
-// at.
+// without member numbers may have a rank or an index field instead:
+// then the NBO_RANK of the player (ZIM3) points to the list entry of
+// that rank, and the NBO_INDEX (UGA5) to the entry of that index, in
+// the same way as a member number.  Nothing is changed: the report
+// flags what to look at.
 //
 // To suggest an entry when the number fails, the candidates by name
 // in the list are those that share a surname key with
@@ -43,14 +44,14 @@ class NationalPlayer;
 // The best fit is unique if no other ranks the same.
 //
 // The reverse (runReverse): the list's players whose entry is no WBF
-// player's NBO number (or NBO_RANK) are searched in the WBF file with NameSearch.  To
-// keep only good ideas, a pair is kept if the search finds a unique
-// best player whose name fits exactly (no edits, initials or missing
-// given names), that player's name fits exactly one entry of the list,
-// the player has no NBO number of the country, and the genders do not
-// contradict.  The pairs are split into players with the country
-// (COUNTRY or COUNTRY_DEPRECATED, so the entry gives their NBO number)
-// and players of other countries (maybe members for a while).  The
+// player's NBO number (or NBO_RANK or NBO_INDEX) are searched in the
+// WBF file with NameSearch.  To keep only good ideas, a pair is kept
+// if the search finds a unique best player whose name fits exactly (no
+// edits, initials or missing given names), that player's name fits
+// exactly one entry of the list, and the genders do not contradict.
+// The pairs are split into players with the country (COUNTRY or
+// COUNTRY_DEPRECATED, so the entry gives their NBO number) and players
+// of other countries (maybe members for a while).  The
 // pairs whose player has another NBO number of the country are listed
 // apart: one person with two IDs in the list?
 
@@ -65,10 +66,10 @@ class NationalMatch
     };
 
     // (1) The country (COUNTRY or COUNTRY_DEPRECATED) and an NBO number
-    // of it (NBO or NBO_DEPRECATED, else NBO_RANK): the name must fit
-    // the entry of the number.  (2) Only the country, or an NBO placeholder of it:
-    // matched by name.  (3) Only an NBO number (or placeholder) of the
-    // country: should not happen.
+    // of it (NBO or NBO_DEPRECATED, else NBO_RANK, else NBO_INDEX): the
+    // name must fit the entry of the number.  (2) Only the country, or
+    // an NBO placeholder of it: matched by name.  (3) Only an NBO
+    // number (or placeholder) of the country: should not happen.
     enum class Kind
     {
       BOTH,
@@ -85,6 +86,20 @@ class NationalMatch
       NONE
     };
 
+    // What points to the player's list entry.
+    enum class Key
+    {
+      NBO,                            // The ID: a member number
+      RANK,                           // The rank: NBO_RANK
+      INDEX                           // The index: NBO_INDEX
+    };
+
+    struct KeyRef
+    {
+      Key key = Key::NBO;
+      string no;                      // "" if none
+    };
+
     static constexpr size_t NO_INDEX = static_cast<size_t>(-1);
 
     struct Entry
@@ -92,8 +107,8 @@ class NationalMatch
       const Player * player;
       Kind kind = Kind::COUNTRY_ONLY;
 
-      string nboNo;                   // Member number or rank, or ""
-      bool byRank = false;            // nboNo is the NBO_RANK
+      string nboNo;                   // Member number, rank or index
+      Key key = Key::NBO;             // Which of them
       size_t nboIndex = NO_INDEX;     // Its entry in the list, if any
       NameMatch nboMatch;             // The name with that entry
 
@@ -164,8 +179,9 @@ class NationalMatch
 
     static ByName byName(const Entry& entry);
 
-    // "ID 123", or "rank 5" or "line 7" if the list has no IDs.
-    static string listLabel(const NationalPlayer& np);
+    // "ID 123", or "rank 5", "index 5" or "line 7" if the list has
+    // no IDs.
+    string listLabel(const NationalPlayer& np) const;
 
     string nationalStr(const size_t index) const;
 
@@ -173,17 +189,23 @@ class NationalMatch
     // "" if none: NBO first, then NBO_DEPRECATED.
     string nboNumber(const Player& player) const;
 
-    // The rank of the player's NBO_RANK of the country, or "".
-    string rankNumber(const Player& player) const;
+    // The player's key of the country: the NBO number, else the
+    // NBO_RANK, else the NBO_INDEX; no is "" if none.
+    KeyRef ownKey(const Player& player) const;
 
-    // The list entry of a member number or a rank, or nullptr.
+    // The list entry of a key, or nullptr.
     const NationalPlayer * lookup(
-      const string& key,
-      const bool byRank) const;
+      const string& no,
+      const Key key) const;
 
-    // The index of the player's own list entry, by NBO number or else
-    // NBO_RANK, or NO_INDEX.
+    // The index of the player's own list entry by ownKey, or NO_INDEX.
     size_t ownIndex(const Player& player) const;
+
+    // "NBO", "NBO_RANK" or "NBO_INDEX".
+    static string keyTag(const Key key);
+
+    // "an ID", "a rank" or "an index".
+    static string keyWhat(const Key key);
 
     void writeEntry(
       ofstream& out,

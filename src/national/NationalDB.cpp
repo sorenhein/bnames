@@ -24,7 +24,7 @@ namespace
   // country's fields.txt is fixed to these names as it is read.
   const vector<string> PLAYER_FIELDS =
   {
-    "ID", "rank", "Last", "First", "Title", "Gender", "clubs",
+    "ID", "rank", "index", "Last", "First", "Title", "Gender", "clubs",
     "MPcurrent"
   };
 
@@ -112,6 +112,12 @@ const PlayerStrength& NationalPlayer::strength() const
 unsigned NationalPlayer::rank() const
 {
   return playerRank;
+}
+
+
+unsigned NationalPlayer::index() const
+{
+  return playerIndex;
 }
 
 
@@ -217,16 +223,17 @@ bool NationalDB::readPlayer(
       }
       player.playerID = string(value);
     }
-    else if (spec.name == "rank")
+    else if (spec.name == "rank" || spec.name == "index")
     {
       unsigned r;
       if (! parseUnsigned(value, r) || r == 0)
       {
-        note("players.txt", lineNo, "Bad rank", string(value), line);
+        note("players.txt", lineNo, "Bad " + spec.name, string(value),
+          line);
         ok = false;
         continue;
       }
-      player.playerRank = r;
+      (spec.name == "rank" ? player.playerRank : player.playerIndex) = r;
     }
     else if (spec.name == "Last")
     {
@@ -313,6 +320,7 @@ bool NationalDB::checkFields(
       ferr.report(spec.lineNo, "Unknown field " + spec.name);
       ok = false;
     }
+
     else if (! spec.file.empty() && ! tables.count(spec.file))
       NationalDB::readTable(dir, spec.file, fields);
   }
@@ -365,11 +373,19 @@ bool NationalDB::readPlayers(
         to_string(player.playerRank), lines[i]);
       continue;
     }
+    if (player.playerIndex && byIndex.count(player.playerIndex))
+    {
+      note("players.txt", i + 1, "Duplicate index",
+        to_string(player.playerIndex), lines[i]);
+      continue;
+    }
 
     if (! player.playerID.empty())
       byID.emplace(player.playerID, playerList.size());
     if (player.playerRank)
       byRank.emplace(player.playerRank, playerList.size());
+    if (player.playerIndex)
+      byIndex.emplace(player.playerIndex, playerList.size());
     playerList.push_back(move(player));
   }
   return true;
@@ -397,6 +413,7 @@ bool NationalDB::read(
   playerList.clear();
   byID.clear();
   byRank.clear();
+  byIndex.clear();
   tables.clear();
   numErrors = 0;
   irregularities.clear();
@@ -450,6 +467,13 @@ const NationalPlayer * NationalDB::find(const string& id) const
 {
   const auto it = byID.find(id);
   return it == byID.end() ? nullptr : &playerList[it->second];
+}
+
+
+const NationalPlayer * NationalDB::findIndex(const unsigned index) const
+{
+  const auto it = byIndex.find(index);
+  return it == byIndex.end() ? nullptr : &playerList[it->second];
 }
 
 

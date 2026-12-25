@@ -26,6 +26,7 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"NBO", &Player::parseNBO},
   {"NBO_DEPRECATED", &Player::parseNBOOld},
   {"NBO_RANK", &Player::parseNBORank},
+  {"NBO_INDEX", &Player::parseNBOIndex},
   {"GENDER", &Player::parseGender},
   {"BIRTH_EXACT", &Player::parseBirth},
   {"DEATH_EXACT", &Player::parseDeath},
@@ -178,23 +179,40 @@ bool Player::parseNBOOld(
 }
 
 
+bool Player::setPosition(
+  const TagLine& tl,
+  const Context& ctx,
+  NBONumber& nbo) const
+{
+  NBONumber pos;
+  if (! Player::setNBO(tl, ctx, pos))
+    return false;
+
+  unsigned r;
+  if (! parseUnsigned(pos.memberNo(), r) || r == 0)
+  {
+    ctx.errors.report(tl.lineNo, "Expected a number after the NBO code",
+      tl.text);
+    return false;
+  }
+  nbo = move(pos);
+  return true;
+}
+
+
 bool Player::parseNBORank(
   const TagLine& tl,
   const Context& ctx)
 {
-  NBONumber rank;
-  if (! Player::setNBO(tl, ctx, rank))
-    return false;
+  return Player::setPosition(tl, ctx, playerNBORank);
+}
 
-  unsigned r;
-  if (! parseUnsigned(rank.memberNo(), r) || r == 0)
-  {
-    ctx.errors.report(tl.lineNo, "Expected a rank after the NBO code",
-      tl.text);
-    return false;
-  }
-  playerNBORank = move(rank);
-  return true;
+
+bool Player::parseNBOIndex(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  return Player::setPosition(tl, ctx, playerNBOIndex);
 }
 
 
@@ -395,6 +413,12 @@ const NBONumber& Player::nboOld() const
 const NBONumber& Player::nboRank() const
 {
   return playerNBORank;
+}
+
+
+const NBONumber& Player::nboIndex() const
+{
+  return playerNBOIndex;
 }
 
 
