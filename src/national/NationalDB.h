@@ -37,6 +37,7 @@ struct RefTable
 // as far as the list tells.  The fields are those of fields.txt:
 //
 //   ID       the member number of the national organization
+//   rank     the position in a ranked list, 1 for the first
 //   Last     the surname, capitalized (Müller) or in capitals, with
 //            particles in lower case (von Klitzing)
 //   First    the given names, maybe with particles after them
@@ -54,6 +55,7 @@ class NationalPlayer
   private:
 
     string playerID;
+    unsigned playerRank = 0;            // 0 if there is no field
     PlayerName playerName;
     PlayerGender playerGender;          // Empty if there is no field
     vector<string> playerClubs;
@@ -64,6 +66,7 @@ class NationalPlayer
   public:
 
     const string& id() const;
+    unsigned rank() const;
     const PlayerName& name() const;
     const PlayerGender& gender() const;
     const vector<string>& clubs() const;
@@ -98,6 +101,7 @@ class NationalDB
 
     vector<NationalPlayer> playerList;
     unordered_map<string, size_t> byID;
+    unordered_map<unsigned, size_t> byRank;
 
     // The files the fields refer to, by file name.
     map<string, RefTable> tables;
@@ -158,6 +162,9 @@ class NationalDB
 
     // nullptr if there is no such ID.
     const NationalPlayer * find(const string& id) const;
+
+    // By the rank field, nullptr if there is no such rank.
+    const NationalPlayer * findRank(const unsigned rank) const;
 
     unsigned errorCount() const;
 

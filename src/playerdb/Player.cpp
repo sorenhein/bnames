@@ -25,6 +25,7 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"WBF_DEPRECATED", &Player::parseWBFOld},
   {"NBO", &Player::parseNBO},
   {"NBO_DEPRECATED", &Player::parseNBOOld},
+  {"NBO_RANK", &Player::parseNBORank},
   {"GENDER", &Player::parseGender},
   {"BIRTH_EXACT", &Player::parseBirth},
   {"DEATH_EXACT", &Player::parseDeath},
@@ -174,6 +175,26 @@ bool Player::parseNBOOld(
   const Context& ctx)
 {
   return Player::setNBO(tl, ctx, playerNBOOld);
+}
+
+
+bool Player::parseNBORank(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  NBONumber rank;
+  if (! Player::setNBO(tl, ctx, rank))
+    return false;
+
+  unsigned r;
+  if (! parseUnsigned(rank.memberNo(), r) || r == 0)
+  {
+    ctx.errors.report(tl.lineNo, "Expected a rank after the NBO code",
+      tl.text);
+    return false;
+  }
+  playerNBORank = move(rank);
+  return true;
 }
 
 
@@ -368,6 +389,12 @@ vector<NBONumber> Player::nboAll() const
 const NBONumber& Player::nboOld() const
 {
   return playerNBOOld;
+}
+
+
+const NBONumber& Player::nboRank() const
+{
+  return playerNBORank;
 }
 
 

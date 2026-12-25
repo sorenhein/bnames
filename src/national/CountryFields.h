@@ -33,12 +33,15 @@ using namespace std;
 //
 // A field may name the file its values refer to (clubs are keys of
 // clubs.txt) and the year of a snapshot (masterpoints as of 2025).
+// A field followed by the word ignore is a column that is skipped
+// (e.g. "matchpoint_average ignore"); its name need not be known.
 
 struct FieldSpec
 {
   string name;                  // E.g. MPcurrent
   string file;                  // E.g. clubs.txt, or empty
   unsigned year = 0;            // E.g. 2025, or 0
+  bool ignore = false;          // The column is skipped
   size_t lineNo = 0;            // In fields.txt
 };
 

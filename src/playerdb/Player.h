@@ -47,6 +47,11 @@ class Player
     vector<NBONumber> playerNBOMore;    // More NBO lines, kept and flagged
     NBONumber playerNBOOld;             // NBO_DEPRECATED
 
+    // NBO_RANK, e.g. ZIM3: the place in a ranked national list that
+    // has no member numbers.  Not a member number, but it identifies
+    // the list entry.
+    NBONumber playerNBORank;
+
     // BIRTH_EXACT, DEATH_EXACT and the TOURNAMENT years.
     PlayerYears playerYears;
 
@@ -93,6 +98,7 @@ class Player
     bool parseNBO(const TagLine& tl, const Context& ctx);
 
     bool parseNBOOld(const TagLine& tl, const Context& ctx);
+    bool parseNBORank(const TagLine& tl, const Context& ctx);
     bool parseWBFOld(const TagLine& tl, const Context& ctx);
 
     bool parseGender(const TagLine& tl, const Context& ctx);
@@ -137,6 +143,9 @@ class Player
     const NBONumber& nbo() const;
     vector<NBONumber> nboAll() const;
     const NBONumber& nboOld() const;
+
+    // The NBO_RANK, empty if none.  Its member number is the rank.
+    const NBONumber& nboRank() const;
 
     const PlayerYears& years() const;
 

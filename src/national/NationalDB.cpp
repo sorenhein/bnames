@@ -24,7 +24,8 @@ namespace
   // country's fields.txt is fixed to these names as it is read.
   const vector<string> PLAYER_FIELDS =
   {
-    "ID", "Last", "First", "Title", "Gender", "clubs", "MPcurrent"
+    "ID", "rank", "Last", "First", "Title", "Gender", "clubs",
+    "MPcurrent"
   };
 
   // The fields that are strength measures, ranked after reading.
@@ -105,6 +106,12 @@ const vector<string>& NationalPlayer::clubs() const
 const PlayerStrength& NationalPlayer::strength() const
 {
   return playerStrength;
+}
+
+
+unsigned NationalPlayer::rank() const
+{
+  return playerRank;
 }
 
 
@@ -199,7 +206,9 @@ bool NationalDB::readPlayer(
     const FieldSpec& spec = specs[f];
     const string_view value = values[f];
 
-    if (spec.name == "ID")
+    if (spec.ignore)
+      continue;
+    else if (spec.name == "ID")
     {
       if (value.empty())
       {
@@ -207,6 +216,17 @@ bool NationalDB::readPlayer(
         ok = false;
       }
       player.playerID = string(value);
+    }
+    else if (spec.name == "rank")
+    {
+      unsigned r;
+      if (! parseUnsigned(value, r) || r == 0)
+      {
+        note("players.txt", lineNo, "Bad rank", string(value), line);
+        ok = false;
+        continue;
+      }
+      player.playerRank = r;
     }
     else if (spec.name == "Last")
     {
@@ -286,7 +306,9 @@ bool NationalDB::checkFields(
   bool ok = true;
   for (const auto& spec: specs)
   {
-    if (! NationalDB::knownField(spec.name))
+    if (spec.ignore)
+      continue;
+    else if (! NationalDB::knownField(spec.name))
     {
       ferr.report(spec.lineNo, "Unknown field " + spec.name);
       ok = false;
@@ -331,16 +353,23 @@ bool NationalDB::readPlayers(
     player.playerLineNo = i + 1;
     NationalDB::readPlayer(specs, values, player, lines[i]);
 
-    if (! player.playerID.empty())
+    if (! player.playerID.empty() && byID.count(player.playerID))
     {
-      if (byID.count(player.playerID))
-      {
-        note("players.txt", i + 1, "Duplicate ID", player.playerID,
-          lines[i]);
-        continue;
-      }
-      byID.emplace(player.playerID, playerList.size());
+      note("players.txt", i + 1, "Duplicate ID", player.playerID,
+        lines[i]);
+      continue;
     }
+    if (player.playerRank && byRank.count(player.playerRank))
+    {
+      note("players.txt", i + 1, "Duplicate rank",
+        to_string(player.playerRank), lines[i]);
+      continue;
+    }
+
+    if (! player.playerID.empty())
+      byID.emplace(player.playerID, playerList.size());
+    if (player.playerRank)
+      byRank.emplace(player.playerRank, playerList.size());
     playerList.push_back(move(player));
   }
   return true;
@@ -367,6 +396,7 @@ bool NationalDB::read(
   dirName = toUtf8(task.dirCountry);
   playerList.clear();
   byID.clear();
+  byRank.clear();
   tables.clear();
   numErrors = 0;
   irregularities.clear();
@@ -420,6 +450,13 @@ const NationalPlayer * NationalDB::find(const string& id) const
 {
   const auto it = byID.find(id);
   return it == byID.end() ? nullptr : &playerList[it->second];
+}
+
+
+const NationalPlayer * NationalDB::findRank(const unsigned rank) const
+{
+  const auto it = byRank.find(rank);
+  return it == byRank.end() ? nullptr : &playerList[it->second];
 }
 
 

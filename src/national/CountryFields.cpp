@@ -67,13 +67,15 @@ bool CountryFields::read(
     for (size_t w = 1; w < words.size(); w++)
     {
       const string_view word = words[w];
-      if (word.size() > 4 && word.substr(word.size() - 4) == ".txt" &&
+      if (word == "ignore" && ! spec.ignore)
+        spec.ignore = true;
+      else if (word.size() > 4 && word.substr(word.size() - 4) == ".txt" &&
           spec.file.empty())
         spec.file = string(word);
       else if (spec.year == 0 && parseYear(word, spec.year))
         ;
       else
-        errors.report(lineNo, "Expected a file or a year after the field",
+        errors.report(lineNo, "Expected a file, a year or ignore after the field",
           line);
     }
     current->push_back(move(spec));

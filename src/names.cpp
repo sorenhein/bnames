@@ -229,7 +229,7 @@ namespace
     while (filesCountries.next(cfiles))
     {
       const string dir = toUtf8(cfiles.dirCountry);
-      if (dir != "germany")
+      if (dir != "germany" && dir != "zimbabwe")
         continue;
 
       NationalDB nationalDB;
