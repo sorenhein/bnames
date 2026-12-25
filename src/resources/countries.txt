@@ -5,7 +5,9 @@
 # Nationalities are adjectives such as Dutch, separated by '|'.
 # Aliases are other names for the country, separated by '|'.
 ALB,albania,Albania,ALB,Albanian,
+DZA,,Algeria,DZA,Algerian,
 AND,,Andorra,,Andorran,
+AGO,,Angola,AGO,Angolan,
 ARG,argentina,Argentina,ARG,Argentine|Argentinian,
 ARM,armenia,Armenia,ARM,Armenian,
 ABW,aruba,Aruba,ARU,Aruban,
@@ -17,15 +19,19 @@ BGD,bangladesh,Bangladesh,BAN,Bangladeshi,
 BRB,barbados,Barbados,BAR,Barbadian,
 BLR,belarus,Belarus,BLR,Belarusian,
 BEL,belgium,Belgium,BEL,Belgian,
+BEN,,Benin,BEN,Beninese,
 BMU,bermuda,Bermuda,BER,Bermudian,
 BOL,,Bolivia,BOL,Bolivian,
 BIH,,Bosnia & Herzegovina,BIH,Bosnian,Bosnia
 BWA,,Botswana,BOT,Botswanan,
 BRA,brazil,Brazil,BRA,Brazilian,
 BGR,bulgaria,Bulgaria,BUL,Bulgarian,
+BFA,,Burkina Faso,BFA,Burkinabe,
 CMR,,Cameroon,CMR,Cameroonian,
 CAN,canada,Canada,CAN,Canadian,
+CPV,,Cape Verde,CPV,Cape Verdean,Cabo Verde
 CYM,cayman_islands,Cayman Islands,,Caymanian,
+CAF,,Central African Republic,CAF,Central African,
 CHL,chile,Chile,CHI,Chilean,
 CHN,china,China,CHN,Chinese,
 TPE,chinese_taipei,Chinese Taipei,TPE,Taiwanese,Taiwan
@@ -41,12 +47,16 @@ DNK,denmark,Denmark,DEN,Danish,
 ECU,,Ecuador,ECU,Ecuadorian,
 EGY,egypt,Egypt,EGY,Egyptian,
 ENG,england,England,ENG,English,
+GNQ,,Equatorial Guinea,GNQ,Equatoguinean,
 EST,estonia,Estonia,EST,Estonian,
+SWZ,,Eswatini,SWZ,Swazi,Swaziland
+ETH,,Ethiopia,ETH,Ethiopian,
 FRO,faroe_islands,Faroe Islands,FRO,Faroese,
 FIN,finland,Finland,FIN,Finnish,
 FRA,france,France,FRA,French,
 GUF,,French Guiana,GUF,French Guianese,French Guyana
 PYF,,French Polynesia,PYF,French Polynesian,
+GAB,,Gabon,GAB,Gabonese,
 GEO,georgia,Georgia,GEO,Georgian,
 DEU,germany,Germany,GER,German,
 GBR,,Great Britain,GBR,British,United Kingdom
@@ -55,6 +65,7 @@ GRD,grenada,Grenada,,Grenadian,
 GLP,guadeloupe,Guadeloupe,GLP,Guadeloupean,
 GTM,,Guatemala,GUA,Guatemalan,
 GGY,,Guernsey,,Guernsey,
+GNB,,Guinea-Bissau,GNB,Bissau-Guinean,
 GUY,guyana,Guyana,GUY,Guyanese,
 HTI,,Haiti,HAI,Haitian,
 HKG,hong_kong,Hong Kong China,HKG,Hong Kong,Hong Kong
@@ -115,7 +126,7 @@ PHL,philippines,Philippines,PHI,Filipino|Philippine,
 POL,poland,Poland,POL,Polish,
 PRT,portugal,Portugal,POR,Portuguese,
 QAT,,Qatar,QAT,Qatari,
-COG,,Republic of the Congo,COG,,
+COG,,Republic of the Congo,COG,,Congo
 REU,,Reunion,REU,Réunionese,Réunion
 ROU,romania,Romania,ROM,Romanian,
 RUS,russia,Russia,RUS,Russian,
