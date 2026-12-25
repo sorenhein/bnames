@@ -22,6 +22,7 @@
 #include "match/NationalMatch.h"
 #include "match/NewPlayers.h"
 #include "match/PlayerIndex.h"
+#include "match/RankingMatch.h"
 #include "match/SearchCheck.h"
 #include "tags/TagCodes.h"
 #include "stats/Timer.h"
@@ -142,6 +143,7 @@ namespace
     const Options& options,
     const TagCodes& countries,
     const PlayerDB& playerDB,
+    const PlayerIndex& playerIndex,
     const ResultsDB& resultsDB)
   {
     NameCheck nameCheck;
@@ -151,13 +153,6 @@ namespace
     if (options.fileNameCheck.setFlag &&
         ! nameCheck.write(options.fileNameCheck.name))
       cannotWrite(options.fileNameCheck.name);
-
-    // The players indexed by name parts and country, for finding
-    // result names without their EBL numbers.
-    PlayerIndex playerIndex;
-    t = timed([&] { playerIndex.build(playerDB); });
-    cout << "Indexed " << playerIndex.size() << " players in " << t <<
-      ":\n" << playerIndex.summary();
 
     SearchCheck searchCheck;
     t = timed([&]
@@ -179,6 +174,46 @@ namespace
     if (options.fileNewTeams.setFlag &&
         ! newPlayers.writeTeams(options.fileNewTeams.name))
       cannotWrite(options.fileNewTeams.name);
+  }
+
+
+  // The WBF rankings, each name searched in the EBL file.
+  void matchRankings(
+    const Options& options,
+    const TagCodes& countries,
+    const PlayerDB& playerDB,
+    const PlayerIndex& playerIndex)
+  {
+    if (! options.dirRankings.setFlag)
+      return;
+
+    RankingMatch rankingMatch;
+    bool ok = true;
+    const string t = timed([&]
+    {
+      ok = rankingMatch.run(options.dirRankings.name, countries,
+        playerDB, playerIndex);
+    });
+    cout << "Matched the WBF rankings to the EBL file in " << t <<
+      (ok ? "" : " (with errors)") << "\n";
+
+    // Files without the EBL field get it; files with it (edited by
+    // hand) are only checked.
+    if (rankingMatch.matching())
+    {
+      cout << rankingMatch.summary();
+      const string fname = options.dirRankings.name + "/ebl_match.txt";
+      if (! rankingMatch.write(fname, playerIndex))
+        cannotWrite(fname);
+    }
+    if (rankingMatch.checking())
+    {
+      cout << "Checked the EBL numbers of the rankings:\n" <<
+        rankingMatch.checkSummary();
+      const string fname = options.dirRankings.name + "/ebl_check.txt";
+      if (! rankingMatch.writeCheck(fname, playerIndex))
+        cannotWrite(fname);
+    }
   }
 
 
@@ -257,7 +292,16 @@ int main(int argc, char * argv[])
   ResultsDB resultsDB;
   readInputs(options, countries, playerDB, tournamentDB, resultsDB);
 
-  matchResults(options, countries, playerDB, resultsDB);
+  // The players indexed by name parts and country, for finding names
+  // without their EBL numbers.
+  PlayerIndex playerIndex;
+  const string t = timed([&] { playerIndex.build(playerDB); });
+  cout << "Indexed " << playerIndex.size() << " players in " << t <<
+    ":\n" << playerIndex.summary();
+
+  matchResults(options, countries, playerDB, playerIndex, resultsDB);
+
+  matchRankings(options, countries, playerDB, playerIndex);
 
   readNationalLists(filesCountries, countries, playerDB);
 

@@ -202,27 +202,23 @@ namespace
   }
 
 
-  // Splits s into words and bracket groups, e.g. "James (Jim) SMITH (2)"
-  // gives words "James", "SMITH" and groups "Jim", "2", noting whether
-  // the last group ended the name.
+  // Splits s into words and bracket groups, e.g. "James (Jim) SMITH"
+  // gives words "James", "SMITH" and the group "Jim".
   bool splitName(
     const string_view s,
     vector<string_view>& words,
     vector<string_view>& groups,
-    bool& groupLast,
     string& error)
   {
     vector<string_view> tokens;
     splitWords(s, tokens);
 
-    groupLast = false;
     size_t i = 0;
     while (i < tokens.size())
     {
       if (tokens[i].front() != '(')
       {
         words.push_back(tokens[i]);
-        groupLast = false;
         i++;
         continue;
       }
@@ -245,7 +241,6 @@ namespace
         return false;
       }
       groups.emplace_back(first, static_cast<size_t>(last - first));
-      groupLast = true;
       i = j + 1;
     }
     return true;
@@ -381,25 +376,13 @@ bool PlayerName::parse(
   pn.text = string(s);
 
   vector<string_view> words, groups;
-  bool groupLast;
-  if (! splitName(s, words, groups, groupLast, error))
+  if (! splitName(s, words, groups, error))
     return false;
 
-  // (n) only at the very end.  Other groups are alternative names.
-  for (size_t g = 0; g < groups.size(); g++)
-  {
-    if (! isDigits(groups[g]))
-    {
-      if (! addAlternatives(groups[g], true, pn.alternatives, error))
-        return false;
-    }
-    else if (g + 1 != groups.size() || ! groupLast ||
-        ! parseUnsignedInRange(groups[g], 1, 99, pn.homonym))
-    {
-      error = "(n) not at the end";
+  // Groups are alternative names.
+  for (const auto& g: groups)
+    if (! addAlternatives(g, true, pn.alternatives, error))
       return false;
-    }
-  }
 
   // Dynast after the surname, title before the given names.
   PlayerDynast dynast;
@@ -510,8 +493,7 @@ bool PlayerName::parseSplit(
   }
 
   vector<string_view> gwords, groups;
-  bool groupLast;
-  if (! splitName(given, gwords, groups, groupLast, error))
+  if (! splitName(given, gwords, groups, error))
     return false;
 
   for (const auto& g: groups)
@@ -614,12 +596,6 @@ const PlayerTitle& PlayerName::getTitle() const
 const PlayerDynast& PlayerName::getDynast() const
 {
   return dynast;
-}
-
-
-unsigned PlayerName::getHomonym() const
-{
-  return homonym;
 }
 
 

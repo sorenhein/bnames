@@ -24,21 +24,9 @@ namespace
 {
   const string VERDICT_NAMES[] =
   {
-    "right", "tied with homonyms", "tied with others", "wrong",
+    "right", "tied with namesakes", "tied with others", "wrong",
     "tied without the right one", "none"
   };
-
-  // The name without a trailing " (n)".
-  string withoutHomonym(const string& name)
-  {
-    const size_t p = name.rfind(" (");
-    if (p == string::npos || name.back() != ')')
-      return name;
-    for (size_t i = p + 2; i + 1 < name.size(); i++)
-      if (name[i] < '0' || name[i] > '9')
-        return name;
-    return name.substr(0, p);
-  }
 }
 
 
@@ -111,20 +99,19 @@ SearchCheck::Verdict SearchCheck::judge(
       break;
   }
 
-  // Homonyms are players with the same NAME but for the (n).
-  const string base = withoutHomonym(entry.truthName);
-  bool among = false, onlyHomonyms = true;
+  // Namesakes are players with the same NAME.
+  bool among = false, onlyNamesakes = true;
   for (const auto& h: hits)
   {
     if (h.score >= hits[0].score + NameSearch::MARGIN)
       break;
     if (isTruth(h))
       among = true;
-    else if (withoutHomonym(index.player(h.id).name().str()) != base)
-      onlyHomonyms = false;
+    else if (index.player(h.id).name().str() != entry.truthName)
+      onlyNamesakes = false;
   }
   return ! among ? Verdict::TIED_WRONG :
-    onlyHomonyms ? Verdict::TIED_HOMONYM : Verdict::TIED;
+    onlyNamesakes ? Verdict::TIED_NAMESAKE : Verdict::TIED;
 }
 
 
@@ -249,8 +236,8 @@ bool SearchCheck::write(
   writeSection(out, index, "None", Verdict::NONE);
   writeSection(out, index, "Tied with the right one and others",
     Verdict::TIED);
-  writeSection(out, index, "Tied with the right one and its homonyms",
-    Verdict::TIED_HOMONYM);
+  writeSection(out, index, "Tied with the right one and its namesakes",
+    Verdict::TIED_NAMESAKE);
 
   return static_cast<bool>(out);
 }

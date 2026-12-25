@@ -50,6 +50,8 @@ struct Options
 
   FileOption fileNameSearch; // Result names searched without EBL numbers
 
+  FileOption dirRankings; // The WBF rankings, matched to the EBL file
+
   FileOption tournamentGrep;
 
   bool writeFlag; // -w, --write

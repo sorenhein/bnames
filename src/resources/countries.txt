@@ -74,7 +74,7 @@ JEY,,Jersey,,Jersey,
 JOR,jordan,Jordan,JOR,Jordanian,
 KEN,kenya,Kenya,KEN,Kenyan,
 NCL,,New Caledonia,,New Caledonian,
-KOR,,South Korea,KOR,South Korean|Korean,
+KOR,,South Korea,KOR,South Korean|Korean,Korea
 KWT,kuwait,Kuwait,KUW,Kuwaiti,
 LVA,latvia,Latvia,LAT,Latvian,
 LBN,lebanon,Lebanon,LIB,Lebanese,

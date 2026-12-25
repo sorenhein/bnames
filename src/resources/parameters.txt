@@ -56,6 +56,14 @@ FILE_NEW_TEAMS
 FILE_NAME_SEARCH
 "/home/shein/data/tournament_results/name_search.txt"
 
+# The WBF rankings (open.txt, mixed.txt, senior.txt, women.txt) made
+# by parse_wbf_rankings.py there.  The program adds the EBL number as
+# the first field of each and writes ebl_match.txt there.  A file that
+# already has the EBL field is not changed but checked, into
+# ebl_check.txt.
+DIR_RANKINGS
+"/home/shein/data/EBL/rankings"
+
 # Comma-separated.  Selects tournaments to look at.
 TOURNAMENT_GREP
 "Euro,2015"

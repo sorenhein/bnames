@@ -20,7 +20,7 @@ using namespace std;
 
 // A player name as written in the EBL file, split into its parts:
 //
-//   [title] given-names SURNAME [dynast] [(n)]
+//   [title] given-names SURNAME [dynast]
 //
 // - The title is one or more title words such as Dr. or Prof. Dr.
 //   (PlayerTitle).
@@ -33,7 +33,6 @@ using namespace std;
 //   between surname words (ALMEIDA E SA), Mc and Mac (McCONNELL) and
 //   apostrophes (D'AMICO, VAN 'T OEVER).
 // - The dynast is one of Jr., Sr., II, III, IV (PlayerDynast).
-// - (n) tells apart players of the same name.
 //
 // The order of the parts is kept.  Each has a key for comparing: lower
 // case, plain ASCII, letters only ("D'AMICO" -> "damico").
@@ -64,7 +63,6 @@ class PlayerName
     vector<NamePart> alternatives;      // From brackets
     PlayerTitle title;                  // Not used for matching
     PlayerDynast dynast;
-    unsigned homonym = 0;               // n in (n), or 0
 
 
   public:
@@ -99,8 +97,6 @@ class PlayerName
     const PlayerTitle& getTitle() const;
 
     const PlayerDynast& getDynast() const;
-
-    unsigned getHomonym() const;
 
     // True for "- SURNAME".
     bool givenUnknown() const;
