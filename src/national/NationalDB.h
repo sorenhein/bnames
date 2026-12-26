@@ -49,6 +49,8 @@ struct RefTable
 //   Title    title words such as Dr. or Prof. Dr. med. (PlayerTitle)
 //   Gender   M, F or ? (uncertain)
 //   clubs    keys of the clubs file, separated by commas
+//   BBO      handles on Bridge Base Online, separated by '/' if a
+//            player has several; not case-sensitive
 //   MPcurrent  current masterpoints, which seem to be a sliding
 //            window that tapers off into the past; 0 if not collected
 
@@ -64,6 +66,7 @@ class NationalPlayer
     PlayerName playerName;
     PlayerGender playerGender;          // Empty if there is no field
     vector<string> playerClubs;
+    vector<string> playerBBO;
     PlayerStrength playerStrength;
     size_t playerLineNo = 0;
 
@@ -76,6 +79,7 @@ class NationalPlayer
     const PlayerName& name() const;
     const PlayerGender& gender() const;
     const vector<string>& clubs() const;
+    const vector<string>& bbo() const;
     const PlayerStrength& strength() const;
     size_t lineNo() const;
 };
@@ -109,6 +113,7 @@ class NationalDB
     unordered_map<string, size_t> byID;
     unordered_map<unsigned, size_t> byRank;
     unordered_map<unsigned, size_t> byIndex;
+    unordered_map<string, size_t> byBBO;     // Lower-case handle
 
     // The files the fields refer to, by file name.
     map<string, RefTable> tables;

@@ -25,7 +25,7 @@ namespace
   const vector<string> PLAYER_FIELDS =
   {
     "ID", "rank", "index", "Last", "First", "Title", "Gender", "clubs",
-    "MPcurrent"
+    "BBO", "MPcurrent"
   };
 
   // The fields that are strength measures, ranked after reading.
@@ -100,6 +100,12 @@ const PlayerGender& NationalPlayer::gender() const
 const vector<string>& NationalPlayer::clubs() const
 {
   return playerClubs;
+}
+
+
+const vector<string>& NationalPlayer::bbo() const
+{
+  return playerBBO;
 }
 
 
@@ -273,6 +279,23 @@ bool NationalDB::readPlayer(
         player.playerClubs.push_back(move(key));
       }
     }
+    else if (spec.name == "BBO")
+    {
+      if (value.empty())
+        continue;
+      vector<string> handles;
+      splitTrimmed(string(value), "/", handles);
+      for (auto& handle: handles)
+      {
+        if (handle.empty())
+        {
+          note("players.txt", lineNo, "Empty BBO handle", "", line);
+          ok = false;
+        }
+        else
+          player.playerBBO.push_back(move(handle));
+      }
+    }
     else if (spec.name == "MPcurrent")
     {
       double amount;
@@ -380,6 +403,18 @@ bool NationalDB::readPlayers(
       continue;
     }
 
+    // BBO handles are not case-sensitive.  A shared one is noted, but
+    // the player is kept.
+    for (const auto& handle: player.playerBBO)
+    {
+      string key = handle;
+      for (char& c: key)
+        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+      if (! byBBO.emplace(key, playerList.size()).second)
+        note("players.txt", i + 1, "Duplicate BBO handle", handle,
+          lines[i]);
+    }
+
     if (! player.playerID.empty())
       byID.emplace(player.playerID, playerList.size());
     if (player.playerRank)
@@ -414,6 +449,7 @@ bool NationalDB::read(
   byID.clear();
   byRank.clear();
   byIndex.clear();
+  byBBO.clear();
   tables.clear();
   numErrors = 0;
   irregularities.clear();
@@ -531,7 +567,7 @@ bool NationalDB::writeIrregular(const string& fname) const
 
 string NationalDB::summary() const
 {
-  size_t named = 0, withClubs = 0;
+  size_t named = 0, withClubs = 0, withBBO = 0, numBBO = 0;
   map<string, size_t> genders;
   map<string, size_t> titles;
   map<string, size_t> ranked;
@@ -544,6 +580,11 @@ string NationalDB::summary() const
       titles[p.playerName.getTitle().str()]++;
     if (! p.playerClubs.empty())
       withClubs++;
+    if (! p.playerBBO.empty())
+    {
+      withBBO++;
+      numBBO += p.playerBBO.size();
+    }
     if (! p.playerGender.empty())
       genders[p.playerGender.str()]++;
     for (const auto& sp: p.playerStrength.points())
@@ -569,6 +610,9 @@ string NationalDB::summary() const
       ss << " " << g << " " << n << ";";
     ss << "\n";
   }
+  if (withBBO)
+    ss << "  BBO handles: " << numBBO << " of " << withBBO <<
+      " players\n";
   ss << "  Titles:";
   for (const auto& [t, n]: titles)
     ss << " " << t << " " << n << ";";
