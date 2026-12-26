@@ -232,7 +232,7 @@ namespace
       if (dir != "germany" && dir != "zimbabwe" && dir != "zambia" &&
           dir != "mauritius" && dir != "uganda" &&
           dir != "south_africa" && dir != "tunisia" &&
-          dir != "morocco" && dir != "kenya")
+          dir != "morocco" && dir != "kenya" && dir != "reunion")
         continue;
 
       NationalDB nationalDB;

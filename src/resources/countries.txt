@@ -127,7 +127,7 @@ POL,poland,Poland,POL,Polish,
 PRT,portugal,Portugal,POR,Portuguese,
 QAT,,Qatar,QAT,Qatari,
 COG,,Republic of the Congo,COG,,Congo
-REU,,Reunion,REU,Réunionese,Réunion
+REU,reunion,Reunion,REU,Réunionese,Réunion
 ROU,romania,Romania,ROM,Romanian,
 RUS,russia,Russia,RUS,Russian,
 RWA,,Rwanda,RWA,Rwandan,
