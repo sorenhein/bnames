@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <functional>
 #include <iostream>
+#include <unordered_set>
 
 #include "control/args.h"
 #include "files/NameFiles.h"
@@ -219,6 +220,12 @@ namespace
 
   // The national player lists, one country at a time as each one's
   // format is settled.
+  const unordered_set<string> NATIONAL_DIRS =
+  {
+    "austria", "egypt", "germany", "kenya", "mauritius", "morocco",
+    "reunion", "south_africa", "tunisia", "uganda", "zambia", "zimbabwe"
+  };
+
   void readNationalLists(
     CountryFiles& filesCountries,
     const TagCodes& countries,
@@ -229,11 +236,7 @@ namespace
     while (filesCountries.next(cfiles))
     {
       const string dir = toUtf8(cfiles.dirCountry);
-      if (dir != "germany" && dir != "zimbabwe" && dir != "zambia" &&
-          dir != "mauritius" && dir != "uganda" &&
-          dir != "south_africa" && dir != "tunisia" &&
-          dir != "morocco" && dir != "kenya" && dir != "reunion" &&
-          dir != "egypt")
+      if (! NATIONAL_DIRS.count(dir))
         continue;
 
       NationalDB nationalDB;

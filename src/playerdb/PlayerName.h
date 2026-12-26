@@ -81,7 +81,7 @@ class PlayerName
     // Kock am Brink, Heermann genannt Bockelühr) and a dynast at the
     // end.  The title may come as a field of its own (Prof. Dr.);
     // titles before the given names are also taken out, as are
-    // particles after them (von).
+    // particles after them (von) and a dynast after them (Karl Jr.).
     bool parseSplit(
       const string_view given,
       const string_view surname,

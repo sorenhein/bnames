@@ -201,6 +201,24 @@ NameMatch NationalMatch::fitName(
   if (match.grade == MatchGrade::MISMATCH &&
       ! np.name().getAlternatives().empty())
     match = compareNames(np.name(), name.str());
+
+  // The query leaves out the dynast.  A father and son often share the
+  // name: Jr. against Sr. is another person, and a dynast on one side
+  // only is not an exact fit.
+  const PlayerDynast& wd = name.getDynast();
+  const PlayerDynast& ld = np.name().getDynast();
+  if (match.grade != MatchGrade::MISMATCH && wd != ld)
+  {
+    if (! wd.empty() && ! ld.empty())
+      match.grade = MatchGrade::MISMATCH;
+    else
+    {
+      if (match.grade == MatchGrade::EXACT)
+        match.grade = MatchGrade::COMPATIBLE;
+      match.notes.push_back("dynast '" + (wd.empty() ? ld : wd).str() +
+        "' only in the " + (wd.empty() ? "list" : "WBF name"));
+    }
+  }
   return match;
 }
 

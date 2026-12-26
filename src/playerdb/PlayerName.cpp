@@ -517,6 +517,11 @@ bool PlayerName::parseSplit(
   if (swords.size() >= 2 && pn.dynast.set(swords.back()))
     swords.pop_back();
 
+  // A list may put the dynast after the given names (Karl Jr.|Kaiser).
+  if (pn.dynast.empty() && gwords.size() >= 2 &&
+      pn.dynast.set(gwords.back()))
+    gwords.pop_back();
+
   if (gwords.empty())
   {
     error = "No given name";

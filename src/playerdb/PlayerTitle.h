@@ -17,15 +17,23 @@ using namespace std;
 
 // The titles before a player's given names, one or more words as
 // written: Dr., Prof., PD, Capt, Baron, Count, Lady, the German and
-// Austrian Dr.-Ing., Mag., Hofrat, Dipl.-Ing. and other Dipl.-X
-// degrees, and med. and jur. after a Dr. (Prof. Dr. med.).  Some are only used in certain
-// countries.  A default PlayerTitle is empty.
+// Austrian Dr.-Ing., Mag., Hofrat, DDr., Dipl.-Ing. and other Dipl.-X
+// degrees, and med. and jur. after a Dr. (Prof. Dr. med.).  Austria
+// adds D.I., Ing., Dkfm., MSc., KR and others.  A word may be several
+// titles written together (Mag.Dr., D.I.Dr.); they are kept apart.
+// Some are only used in certain countries.  A default PlayerTitle is
+// empty.
 
 class PlayerTitle
 {
   private:
 
     vector<string> words;
+
+    bool addWord(const string_view s);
+
+    // s as titles written together, split at dots.
+    bool addJoined(const string_view s);
 
 
   public:

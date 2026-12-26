@@ -34,6 +34,32 @@ namespace
     {"jur.", {"DEU", "AUT", "CHE"}, true},
     {"Mag.", {"DEU", "AUT"}, false},                // Magister
     {"Hofrat", {"DEU", "AUT"}, false},
+    {"DDr.", {"DEU", "AUT"}, false},               // Two doctorates
+    // Austrian degrees and titles.
+    {"D.I.", {"AUT"}, false},                      // Diplomingenieur
+    {"DI", {"AUT"}, false},
+    {"Dipl.", {"AUT"}, false},                     // Dipl. Ing.
+    {"Ing.", {"AUT"}, false},                      // Ingenieur
+    {"Dkfm.", {"AUT"}, false},                     // Diplomkaufmann
+    {"MMag.", {"AUT"}, false},                     // Two Magister
+    {"MMMag.", {"AUT"}, false},
+    {"Univ.", {"AUT"}, false},                     // Univ. Prof.
+    {"Arch.", {"AUT"}, false},                     // Architekt
+    {"Dipl.Päd.", {"AUT"}, false},                 // Diplompädagoge
+    {"(FH)", {"AUT"}, false},                      // Mag.(FH)
+    {"Pharm", {"AUT"}, false},                     // Mag. Pharm
+    {"BA", {"AUT"}, false},
+    {"MA", {"AUT"}, false},
+    {"B.Sc.", {"AUT"}, false},
+    {"MSc.", {"AUT"}, false},
+    {"MSc", {"AUT"}, false},
+    {"HR", {"AUT"}, false},                        // Hofrat
+    {"KR", {"AUT"}, false},                        // Kommerzialrat
+    {"MR", {"AUT"}, false},                        // Medizinalrat
+    {"SR", {"AUT"}, false},                        // Schulrat
+    {"OSRn", {"AUT"}, false},                      // Oberstudienrätin
+    {"Oberst", {"AUT"}, false},
+    {"iR", {"AUT"}, false},                        // in Ruhe (retired)
     {"Capt", {}, false},
     {"Baron", {"CAN", "DEU", "FRA"}, false},
     {"Count", {"SWE"}, false},
@@ -77,7 +103,7 @@ namespace
 }
 
 
-bool PlayerTitle::add(const string_view s)
+bool PlayerTitle::addWord(const string_view s)
 {
   if (isDiploma(s))
   {
@@ -93,6 +119,42 @@ bool PlayerTitle::add(const string_view s)
 
   words.emplace_back(s);
   return true;
+}
+
+
+bool PlayerTitle::addJoined(const string_view s)
+{
+  if (s.empty())
+    return true;
+
+  // The longest title first: D.I.Dr. is D.I. and Dr., not D. and ...
+  for (size_t p = s.size(); p > 0; p--)
+  {
+    if (p < s.size() && s[p-1] != '.' && s[p] != '(')
+      continue;
+    const size_t before = words.size();
+    if (addWord(s.substr(0, p)))
+    {
+      if (addJoined(s.substr(p)))
+        return true;
+      words.resize(before);
+    }
+  }
+  return false;
+}
+
+
+bool PlayerTitle::add(const string_view s)
+{
+  if (addWord(s))
+    return true;
+
+  // Titles written together: Mag.Dr., D.I.Dr., Univ.Prof., Mag.(FH).
+  const size_t before = words.size();
+  if (addJoined(s))
+    return true;
+  words.resize(before);
+  return false;
 }
 
 
