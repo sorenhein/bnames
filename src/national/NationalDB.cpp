@@ -25,13 +25,13 @@ namespace
   const vector<string> PLAYER_FIELDS =
   {
     "ID", "rank", "index", "Last", "First", "Title", "Gender", "clubs",
-    "BBO", "MPcurrent"
+    "BBO", "strength_title", "MPcurrent", "rating"
   };
 
   // The fields that are strength measures, ranked after reading.
   const vector<string> STRENGTH_FIELDS =
   {
-    "MPcurrent"
+    "MPcurrent", "rating"
   };
 
   // Splits at each '|', keeping empty fields and spaces.
@@ -106,6 +106,12 @@ const vector<string>& NationalPlayer::clubs() const
 const vector<string>& NationalPlayer::bbo() const
 {
   return playerBBO;
+}
+
+
+const string& NationalPlayer::strengthTitle() const
+{
+  return playerStrengthTitle;
 }
 
 
@@ -296,7 +302,9 @@ bool NationalDB::readPlayer(
           player.playerBBO.push_back(move(handle));
       }
     }
-    else if (spec.name == "MPcurrent")
+    else if (spec.name == "strength_title")
+      player.playerStrengthTitle = string(value);
+    else if (spec.name == "MPcurrent" || spec.name == "rating")
     {
       double amount;
       if (! parseAmount(value, amount))
@@ -570,6 +578,7 @@ string NationalDB::summary() const
   size_t named = 0, withClubs = 0, withBBO = 0, numBBO = 0;
   map<string, size_t> genders;
   map<string, size_t> titles;
+  map<string, size_t> strengthTitles;
   map<string, size_t> ranked;
   map<string, double> maxValue;
   for (const auto& p: playerList)
@@ -580,6 +589,8 @@ string NationalDB::summary() const
       titles[p.playerName.getTitle().str()]++;
     if (! p.playerClubs.empty())
       withClubs++;
+    if (! p.playerStrengthTitle.empty())
+      strengthTitles[p.playerStrengthTitle]++;
     if (! p.playerBBO.empty())
     {
       withBBO++;
@@ -617,6 +628,13 @@ string NationalDB::summary() const
   for (const auto& [t, n]: titles)
     ss << " " << t << " " << n << ";";
   ss << "\n";
+  if (! strengthTitles.empty())
+  {
+    ss << "  Strength titles:";
+    for (const auto& [t, n]: strengthTitles)
+      ss << " " << t << " " << n << ";";
+    ss << "\n";
+  }
   for (const auto& [key, n]: ranked)
     ss << "  " << key << ": " << n << " ranked (non-zero), max " <<
       fixed << setprecision(2) << maxValue.at(key) << "\n";

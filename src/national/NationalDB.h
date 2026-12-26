@@ -51,8 +51,12 @@ struct RefTable
 //   clubs    keys of the clubs file, separated by commas
 //   BBO      handles on Bridge Base Online, separated by '/' if a
 //            player has several; not case-sensitive
+//   strength_title  a title of strength in the national system, such
+//            as a masterpoint grade (e.g. BLM); empty if none
 //   MPcurrent  current masterpoints, which seem to be a sliding
 //            window that tapers off into the past; 0 if not collected
+//   rating   a rating, a measure of its own that may not grow linearly
+//            with masterpoints; kept apart from them
 
 class NationalPlayer
 {
@@ -67,6 +71,7 @@ class NationalPlayer
     PlayerGender playerGender;          // Empty if there is no field
     vector<string> playerClubs;
     vector<string> playerBBO;
+    string playerStrengthTitle;
     PlayerStrength playerStrength;
     size_t playerLineNo = 0;
 
@@ -80,6 +85,7 @@ class NationalPlayer
     const PlayerGender& gender() const;
     const vector<string>& clubs() const;
     const vector<string>& bbo() const;
+    const string& strengthTitle() const;
     const PlayerStrength& strength() const;
     size_t lineNo() const;
 };
