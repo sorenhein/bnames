@@ -253,7 +253,9 @@ namespace
           }
         }
 
-        // Pieces of hyphenated surname words (KULOVIC-PROBST).
+        // Pieces of hyphenated surname words (KULOVIC-PROBST), but not
+        // a particle alone: the Al of AL-ROOMI is not the Al of
+        // Al-Hashemi.
         for (const NamePart * p: surnameParts)
         {
           if (p->text.find('-') == string::npos)
@@ -265,7 +267,7 @@ namespace
           {
             string key;
             foldKey(piece, key);
-            if (! key.empty())
+            if (! key.empty() && ! PARTICLE_KEYS.count(key))
               forms.push_back({key, 2, "only part of the surname"});
           }
         }
@@ -325,9 +327,11 @@ namespace
             consider(i, j, key, 0);
           }
 
-          // A piece of a hyphenated word (KREGLEWSKA-WNUK).
+          // A piece of a hyphenated word (KREGLEWSKA-WNUK), not a
+          // particle.
           for (const auto& piece: words[i].pieces)
-            consider(i, i + 1, piece, 2);
+            if (! PARTICLE_KEYS.count(piece))
+              consider(i, i + 1, piece, 2);
         }
 
         if (found)
