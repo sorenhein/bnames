@@ -61,6 +61,10 @@ namespace
     {"Oberst", {"AUT"}, false},
     {"iR", {"AUT"}, false},                        // in Ruhe (retired)
     {"Capt", {}, false},
+    {"Brig.", {}, false},                          // Brigadier
+    {"Engr.", {"BGD"}, false},                     // Engineer
+    {"Sk.", {"BGD"}, false},                       // Sheikh
+    {"Econ.", {"BGD"}, false},                     // Economist
     {"Baron", {"CAN", "DEU", "FRA"}, false},
     {"Count", {"SWE"}, false},
     {"Lady", {"GBR"}, false}

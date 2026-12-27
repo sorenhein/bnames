@@ -19,8 +19,10 @@ using namespace std;
 // written: Dr., Prof., PD, Capt, Baron, Count, Lady, the German and
 // Austrian Dr.-Ing., Mag., Hofrat, DDr., Dipl.-Ing. and other Dipl.-X
 // degrees, and med. and jur. after a Dr. (Prof. Dr. med.).  Austria
-// adds D.I., Ing., Dkfm., MSc., KR and others.  A word may be several
-// titles written together (Mag.Dr., D.I.Dr.); they are kept apart.
+// adds D.I., Ing., Dkfm., MSc., KR and others, Bangladesh Engr., Econ.
+// (Economist) and Sk. (Sheikh), and Brig. is used anywhere.  A word
+// may be several titles written together (Mag.Dr., D.I.Dr.); they are
+// kept apart.
 // Some are only used in certain countries.  A default PlayerTitle is
 // empty.
 
