@@ -47,7 +47,7 @@ const TagRules& Player::rules()
     for (const auto& [tag, parser]: Player::tagParsers)
       r.known.insert(tag);
     r.repeatable = {"COUNTRY_DEPRECATED", "WBF_DEPRECATED", "NBO",
-      "TOURNAMENT"};
+      "NBO_RANK", "NBO_INDEX", "TOURNAMENT"};
     r.mandatory = {"NAME", "COUNTRY", "WBF", "GENDER"};
     return r;
   }();
@@ -182,7 +182,7 @@ bool Player::parseNBOOld(
 bool Player::setPosition(
   const TagLine& tl,
   const Context& ctx,
-  NBONumber& nbo) const
+  vector<NBONumber>& list) const
 {
   NBONumber pos;
   if (! Player::setNBO(tl, ctx, pos))
@@ -195,7 +195,15 @@ bool Player::setPosition(
       tl.text);
     return false;
   }
-  nbo = move(pos);
+
+  for (const auto& other: list)
+    if (other.nbo() == pos.nbo())
+    {
+      ctx.errors.report(tl.lineNo, "Repeated " + string(tl.tag) +
+        " of " + pos.nbo(), tl.text);
+      return false;
+    }
+  list.push_back(move(pos));
   return true;
 }
 
@@ -204,7 +212,7 @@ bool Player::parseNBORank(
   const TagLine& tl,
   const Context& ctx)
 {
-  return Player::setPosition(tl, ctx, playerNBORank);
+  return Player::setPosition(tl, ctx, playerNBORanks);
 }
 
 
@@ -212,7 +220,7 @@ bool Player::parseNBOIndex(
   const TagLine& tl,
   const Context& ctx)
 {
-  return Player::setPosition(tl, ctx, playerNBOIndex);
+  return Player::setPosition(tl, ctx, playerNBOIndices);
 }
 
 
@@ -410,15 +418,42 @@ const NBONumber& Player::nboOld() const
 }
 
 
-const NBONumber& Player::nboRank() const
+namespace
 {
-  return playerNBORank;
+  const NBONumber& ofCountry(
+    const vector<NBONumber>& list,
+    const string& country)
+  {
+    static const NBONumber none;
+    for (const auto& n: list)
+      if (n.nbo() == country)
+        return n;
+    return none;
+  }
 }
 
 
-const NBONumber& Player::nboIndex() const
+const vector<NBONumber>& Player::nboRanks() const
 {
-  return playerNBOIndex;
+  return playerNBORanks;
+}
+
+
+const NBONumber& Player::nboRank(const string& country) const
+{
+  return ofCountry(playerNBORanks, country);
+}
+
+
+const vector<NBONumber>& Player::nboIndices() const
+{
+  return playerNBOIndices;
+}
+
+
+const NBONumber& Player::nboIndex(const string& country) const
+{
+  return ofCountry(playerNBOIndices, country);
 }
 
 

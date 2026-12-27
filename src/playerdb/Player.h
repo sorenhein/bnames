@@ -49,12 +49,14 @@ class Player
 
     // NBO_RANK, e.g. ZIM3: the place in a ranked national list that
     // has no member numbers.  Not a member number, but it identifies
-    // the list entry, and it says how strong the player is.
-    NBONumber playerNBORank;
+    // the list entry, and it says how strong the player is.  At most
+    // one per country.
+    vector<NBONumber> playerNBORanks;
 
     // NBO_INDEX, e.g. UGA5: the index of the entry in a national list
     // that has neither member numbers nor ranks.  Only an identifier.
-    NBONumber playerNBOIndex;
+    // At most one per country.
+    vector<NBONumber> playerNBOIndices;
 
     // BIRTH_EXACT, DEATH_EXACT and the TOURNAMENT years.
     PlayerYears playerYears;
@@ -106,11 +108,11 @@ class Player
     bool parseNBOIndex(const TagLine& tl, const Context& ctx);
 
     // An NBO code and a positive number, as NBO_RANK and NBO_INDEX
-    // have them.
+    // have them, added to the list unless its country is already there.
     bool setPosition(
       const TagLine& tl,
       const Context& ctx,
-      NBONumber& nbo) const;
+      vector<NBONumber>& list) const;
     bool parseWBFOld(const TagLine& tl, const Context& ctx);
 
     bool parseGender(const TagLine& tl, const Context& ctx);
@@ -156,11 +158,15 @@ class Player
     vector<NBONumber> nboAll() const;
     const NBONumber& nboOld() const;
 
-    // The NBO_RANK, empty if none.  Its member number is the rank.
-    const NBONumber& nboRank() const;
+    // The NBO_RANK lines, and the one of a country (empty if none).
+    // Its member number is the rank.
+    const vector<NBONumber>& nboRanks() const;
+    const NBONumber& nboRank(const string& country) const;
 
-    // The NBO_INDEX, empty if none.  Its member number is the index.
-    const NBONumber& nboIndex() const;
+    // The NBO_INDEX lines, and the one of a country (empty if none).
+    // Its member number is the index.
+    const vector<NBONumber>& nboIndices() const;
+    const NBONumber& nboIndex(const string& country) const;
 
     const PlayerYears& years() const;
 

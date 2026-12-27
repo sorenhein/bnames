@@ -304,8 +304,8 @@ void NationalMatch::run(
         byNBO = true;
     if (player.nboOld().prefixCountry() == country)
       byNBO = true;
-    if (player.nboRank().prefixCountry() == country ||
-        player.nboIndex().prefixCountry() == country)
+    if (! player.nboRank(country).empty() ||
+        ! player.nboIndex(country).empty())
       byNBO = true;
 
     if (! byCountry && ! byNBO)
@@ -400,12 +400,12 @@ NationalMatch::KeyRef NationalMatch::ownKey(const Player& player) const
   if (! ref.no.empty())
     return ref;
 
-  const NBONumber& r = player.nboRank();
-  if (r.nbo() == country && ! r.memberNo().empty())
+  const NBONumber& r = player.nboRank(country);
+  if (! r.memberNo().empty())
     return {Key::RANK, r.memberNo()};
 
-  const NBONumber& x = player.nboIndex();
-  if (x.nbo() == country && ! x.memberNo().empty())
+  const NBONumber& x = player.nboIndex(country);
+  if (! x.memberNo().empty())
     return {Key::INDEX, x.memberNo()};
   return ref;
 }
@@ -532,10 +532,10 @@ void NationalMatch::writeEntry(
   if (! old.empty() || ! old.prefixCountry().empty())
     out << " | NBO_DEPRECATED " << (old.empty() ?
       old.prefixCountry() + " placeholder" : old.str());
-  if (! p.nboRank().empty())
-    out << " | NBO_RANK " << p.nboRank().str();
-  if (! p.nboIndex().empty())
-    out << " | NBO_INDEX " << p.nboIndex().str();
+  for (const auto& r: p.nboRanks())
+    out << " | NBO_RANK " << r.str();
+  for (const auto& x: p.nboIndices())
+    out << " | NBO_INDEX " << x.str();
   out << "\n";
 
   const string label = NationalMatch::keyTag(entry.key);
@@ -726,10 +726,10 @@ void NationalMatch::runReverse(const PlayerIndex& playerIndex)
         linked.insert(static_cast<size_t>(np - list.data()));
     }
     for (const auto& [nbo, key]: {
-        make_pair(&e.player->nboRank(), Key::RANK),
-        make_pair(&e.player->nboIndex(), Key::INDEX)})
+        make_pair(&e.player->nboRank(country), Key::RANK),
+        make_pair(&e.player->nboIndex(country), Key::INDEX)})
     {
-      if (nbo->nbo() != country)
+      if (nbo->empty())
         continue;
       const NationalPlayer * np = NationalMatch::lookup(nbo->memberNo(),
         key);
@@ -910,10 +910,10 @@ bool NationalMatch::writeReverse(const string& fname) const
     for (const auto& w: p.nboAll())
       out << " | NBO " << (w.empty() ? w.prefixCountry() + " placeholder" :
         w.str());
-    if (! p.nboRank().empty())
-      out << " | NBO_RANK " << p.nboRank().str();
-    if (! p.nboIndex().empty())
-      out << " | NBO_INDEX " << p.nboIndex().str();
+    for (const auto& r: p.nboRanks())
+      out << " | NBO_RANK " << r.str();
+    for (const auto& x: p.nboIndices())
+      out << " | NBO_INDEX " << x.str();
     const auto& y = p.years();
     if (y.playedFrom())
       out << " | " << y.playedFrom() << "-" << y.playedTo();
