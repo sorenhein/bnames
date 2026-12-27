@@ -224,7 +224,8 @@ namespace
   {
     "albania", "austria", "bangladesh", "egypt", "germany", "kenya",
     "kuwait", "lebanon", "mauritius", "morocco", "pakistan", "reunion",
-    "south_africa", "syria", "tunisia", "uganda", "zambia", "zimbabwe"
+    "south_africa", "sri_lanka", "syria", "tunisia", "uganda",
+    "united_arab_emirates", "zambia", "zimbabwe"
   };
 
   void readNationalLists(
