@@ -1,0 +1,94 @@
+Promising ranges of WBF numbers that may be missing from wbf.txt
+================================================================
+
+Written on 2026-12-28 from the numbers in wbf.txt (WBF and
+WBF_DEPRECATED) and the first year played on each page in players/.
+
+How the numbers were issued
+---------------------------
+
+- Up to 30,727: issued one after another, and about 88% of them are in
+  wbf.txt. The median first year rises steadily, from about 1985 at the
+  start to 2012 at 30,700. A few batches were filled with older players
+  added later; for example, the median first year is 1974 around 13,500
+  and 1968 around 22,000.
+
+- From 31,000 up: the numbers come in short runs, each starting at a
+  multiple of 1000 plus an offset that changes slowly (44640, 45640,
+  46640 ... 49640, 50640, 52642 ... 63648, 64664, 67670 ...). That looks
+  like a database counter that jumps 1000 each time the server
+  restarts. So the real numbers sit in short runs at the start of each
+  block of 1000, and the empty space between runs was never used.
+
+- New players get numbers in the year they first play. From 31,000 on,
+  most players in a stretch first played in the same year (e.g. 2013
+  around 40,000, 2019 around 185,000, 2024 around 227,000). So a hole
+  inside a run is almost certainly a real number.
+
+Promising ranges, best first
+----------------------------
+
+ #  Range            In wbf.txt          Year issued  Notes
+ 1  227381-228647    579 of 1267 (46%)   2024         Holes like 228081-228114
+                                                      and 228119-228140
+    222192-222357    32 of 166 (19%)     2023         Right after a full Hong
+                                                      Kong run; Germany,
+                                                      Latvia, Faroe Islands
+    229651-229727    19 of 77 (25%)      2025
+    230734-230763    14 of 30            2025
+    231860-232088    13 of 229 (6%)      2025-26
+    232089-234439    1 (234439)          2026         Probably more runs of
+                                                      new players at about
+                                                      233,xxx and 234,xxx
+ 2  102405-102671    49 of 267           2014         Mostly China; holes of
+                                                      20-40 numbers
+ 3  1155-3303        0 of 2149           -            The only big hole below
+                                                      30,727 (see below)
+ 4  Holes inside the 1,503 numbers       -            Small holes, e.g.
+    runs above 30,800                                 41383-41387,
+                                                      49657-49661,
+                                                      99680-99686,
+                                                      121686-121690,
+                                                      137864-137869
+ 5  Scattered holes  3,315 numbers       -            Thinnest stretches:
+    below 30,727                                      1100s (52%),
+                                                      9100-9999 (64-80%),
+                                                      14800s (62%),
+                                                      16100s (62%),
+                                                      22000s (64%)
+
+Notes
+-----
+
+- Why the recent ranges come first: the list seems to include only
+  people who have played events. New players don't have many events
+  yet, so they are the most likely to be missing. That would also
+  explain why the top end thins out gradually.
+
+- The 1155-3303 hole: numbers on both sides have first years from the
+  late 1980s and 1990s, so this could be a batch that was never
+  imported, or a block that was reserved and never used. Trying a
+  handful (1200, 2000, 2800, 3300) would settle it either way.
+
+- The old holes (group 5) are less promising: many are probably deleted
+  or merged records, like the 229 WBF_DEPRECATED numbers.
+
+- The highest numbers (303406, 312479, 431727, 433927, 469885/91,
+  473849, 500994, 522116/7/22) don't fit any pattern. They may be
+  special or test records rather than a range worth searching.
+
+- None of these numbers has been tried on the site, so this is all
+  inferred from the numbers and years in hand.
+
+Files
+-----
+
+- candidates.txt: the numbers missing from wbf.txt in groups 1-4, in
+  that order (6,118 numbers). Group 4 leaves out holes already listed
+  in groups 1 and 2. Holes in group 4 are gaps of up to 49 numbers
+  between neighbours above 30,800.
+- candidates_old.txt: group 5, the numbers missing from wbf.txt from 1
+  to 30,727, leaving out 1155-3303 (3,321 numbers, including 1-39).
+- ~/data/EBL/firstyear.txt: for each page in players/, the number and
+  the first and last year with a tournament (only the number if the
+  page has none).
