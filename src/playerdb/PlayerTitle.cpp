@@ -65,6 +65,16 @@ namespace
     {"Engr.", {"BGD"}, false},                     // Engineer
     {"Sk.", {"BGD"}, false},                       // Sheikh
     {"Econ.", {"BGD"}, false},                     // Economist
+    // Indian ranks, one word at a time: Lt. Col., Wg Cdr, Gp Capt,
+    // Air Cmde.
+    {"Lt.", {"IND"}, false},                       // Lieutenant
+    {"Col.", {"IND"}, false},                      // Colonel
+    {"Maj.", {"IND"}, false},                      // Major
+    {"Cdr", {"IND"}, false},                       // Commander
+    {"Wg", {"IND"}, false},                        // Wing (Commander)
+    {"Gp", {"IND"}, false},                        // Group (Captain)
+    {"Air", {"IND"}, false},                       // Air (Commodore)
+    {"Cmde", {"IND"}, false},                      // Commodore
     {"Baron", {"CAN", "DEU", "FRA"}, false},
     {"Count", {"SWE"}, false},
     {"Lady", {"GBR"}, false}

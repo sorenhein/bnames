@@ -116,7 +116,7 @@ class NationalDB
     string dirName;                     // E.g. germany
 
     vector<NationalPlayer> playerList;
-    unordered_map<string, size_t> byID;
+    unordered_map<string, size_t> byID;      // Without leading zeros
     unordered_map<unsigned, size_t> byRank;
     unordered_map<unsigned, size_t> byIndex;
     unordered_map<string, size_t> byBBO;     // Lower-case handle
@@ -178,7 +178,8 @@ class NationalDB
 
     const vector<NationalPlayer>& players() const;
 
-    // nullptr if there is no such ID.
+    // nullptr if there is no such ID.  Leading zeros do not count,
+    // also after the letters of an ID such as WB005399.
     const NationalPlayer * find(const string& id) const;
 
     // By the rank field, nullptr if there is no such rank.

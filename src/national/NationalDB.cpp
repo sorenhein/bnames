@@ -34,6 +34,32 @@ namespace
     "MPcurrent", "rating"
   };
 
+  // The form of an ID for finding it: letters, maybe a '-', and
+  // digits become the letters and the digits without leading zeros,
+  // so that WB005399, WB5399 and WB-0005399 are the same ID (India's
+  // regional numbers).  All digits lose their leading zeros, as in
+  // NBONumber.  Other IDs are kept as they are.
+  string idKey(const string& id)
+  {
+    size_t p = 0;
+    while (p < id.size() && isupper(static_cast<unsigned char>(id[p])))
+      p++;
+    const size_t letters = p;
+    if (p < id.size() && id[p] == '-' && letters > 0)
+      p++;
+    const size_t digits = p;
+    while (p < id.size() && isdigit(static_cast<unsigned char>(id[p])))
+      p++;
+    if (p != id.size() || p == digits)
+      return id;
+
+    size_t z = digits;
+    while (z + 1 < id.size() && id[z] == '0')
+      z++;
+    return id.substr(0, letters) + id.substr(z);
+  }
+
+
   // Splits at each '|', keeping empty fields and spaces.
   void splitBars(
     const string_view line,
@@ -392,7 +418,7 @@ bool NationalDB::readPlayers(
     player.playerLineNo = i + 1;
     NationalDB::readPlayer(specs, values, player, lines[i]);
 
-    if (! player.playerID.empty() && byID.count(player.playerID))
+    if (! player.playerID.empty() && byID.count(idKey(player.playerID)))
     {
       note("players.txt", i + 1, "Duplicate ID", player.playerID,
         lines[i]);
@@ -424,7 +450,7 @@ bool NationalDB::readPlayers(
     }
 
     if (! player.playerID.empty())
-      byID.emplace(player.playerID, playerList.size());
+      byID.emplace(idKey(player.playerID), playerList.size());
     if (player.playerRank)
       byRank.emplace(player.playerRank, playerList.size());
     if (player.playerIndex)
@@ -509,7 +535,7 @@ const vector<NationalPlayer>& NationalDB::players() const
 
 const NationalPlayer * NationalDB::find(const string& id) const
 {
-  const auto it = byID.find(id);
+  const auto it = byID.find(idKey(id));
   return it == byID.end() ? nullptr : &playerList[it->second];
 }
 

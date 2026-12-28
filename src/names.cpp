@@ -222,8 +222,8 @@ namespace
   // format is settled.
   const unordered_set<string> NATIONAL_DIRS =
   {
-    "albania", "austria", "bangladesh", "egypt", "germany", "jordan",
-    "kenya", "kuwait", "lebanon", "mauritius", "morocco", "pakistan",
+    "albania", "austria", "bangladesh", "egypt", "germany", "india",
+    "jordan", "kenya", "kuwait", "lebanon", "mauritius", "morocco", "pakistan",
     "reunion", "south_africa", "sri_lanka", "syria", "tunisia", "uganda",
     "united_arab_emirates", "zambia", "zimbabwe"
   };
