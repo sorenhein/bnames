@@ -43,7 +43,7 @@ my $failed_file = "$outdir/failed.txt";
 my $sprefix = "http://db.worldbridge.org/Repository/PhotoGallery/Photos/";
 
 # Seconds between requests.
-my $PAUSE = 5;
+my $PAUSE = 2;
 
 STDOUT->autoflush(1);
 
