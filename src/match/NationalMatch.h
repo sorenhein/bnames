@@ -148,6 +148,7 @@ class NationalMatch
                                       // of the country already
       size_t listTwins = 0;           // The player's name fits several
       size_t gender = 0;              // Genders contradict
+      size_t notNew = 0;              // Kept, but not a new player
     };
 
     ReverseCounts revCounts;
@@ -156,6 +157,11 @@ class NationalMatch
     const NationalDB * national = nullptr;
 
     vector<Entry> entries;            // In WBF order
+
+    // With a file of new players (-E), only they are entries; the
+    // others of the country still link their list entries.
+    const PlayerDB * wbfDB = nullptr;
+    vector<const Player *> others;
 
     // National players by surname key.
     unordered_map<string, vector<size_t>> bySurname;

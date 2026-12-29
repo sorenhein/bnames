@@ -289,7 +289,9 @@ void NationalMatch::run(
 {
   country = countryCode;
   national = &nationalDB;
+  wbfDB = &playerDB;
   entries.clear();
+  others.clear();
   NationalMatch::index();
 
   for (const auto& [wbf, player]: playerDB.list())
@@ -310,6 +312,12 @@ void NationalMatch::run(
 
     if (! byCountry && ! byNBO)
       continue;
+
+    if (playerDB.hasNew() && ! playerDB.isNew(wbf))
+    {
+      others.push_back(&player);
+      continue;
+    }
 
     Entry entry;
     entry.player = &player;
@@ -499,7 +507,8 @@ string NationalMatch::summary() const
   }
 
   ostringstream ss;
-  ss << "  " << entries.size() << " WBF players of " << country << "\n";
+  ss << "  " << entries.size() << (wbfDB->hasNew() ? " new" : "") <<
+    " WBF players of " << country << "\n";
   ss << "  " << both << " with the country and an NBO number " <<
     "(or NBO_RANK or NBO_INDEX) of it: " <<
     exact << " exact, " << inexact << " fitting not exactly, " <<
@@ -708,17 +717,21 @@ void NationalMatch::runReverse(const PlayerIndex& playerIndex)
 
   // The list entries that some WBF player has as an NBO number (or
   // NBO_RANK or NBO_INDEX) of the country.
-  unordered_set<size_t> linked;
+  vector<const Player *> linking = others;
   for (const auto& e: entries)
+    linking.push_back(e.player);
+
+  unordered_set<size_t> linked;
+  for (const Player * lp: linking)
   {
-    for (const auto& w: e.player->nboAll())
+    for (const auto& w: lp->nboAll())
       if (w.nbo() == country && ! w.memberNo().empty())
       {
         const NationalPlayer * np = national->find(w.memberNo());
         if (np)
           linked.insert(static_cast<size_t>(np - list.data()));
       }
-    const NBONumber& old = e.player->nboOld();
+    const NBONumber& old = lp->nboOld();
     if (old.nbo() == country && ! old.memberNo().empty())
     {
       const NationalPlayer * np = national->find(old.memberNo());
@@ -726,8 +739,8 @@ void NationalMatch::runReverse(const PlayerIndex& playerIndex)
         linked.insert(static_cast<size_t>(np - list.data()));
     }
     for (const auto& [nbo, key]: {
-        make_pair(&e.player->nboRank(country), Key::RANK),
-        make_pair(&e.player->nboIndex(country), Key::INDEX)})
+        make_pair(&lp->nboRank(country), Key::RANK),
+        make_pair(&lp->nboIndex(country), Key::INDEX)})
     {
       if (nbo->empty())
         continue;
@@ -815,6 +828,14 @@ void NationalMatch::runReverse(const PlayerIndex& playerIndex)
       continue;
     }
 
+    // With a file of new players, only pairs with them are of
+    // interest.
+    if (wbfDB->hasNew() && ! wbfDB->isNew(player.wbf()))
+    {
+      revCounts.notNew++;
+      continue;
+    }
+
     Reverse rev;
     rev.index = i;
     rev.player = &player;
@@ -858,7 +879,10 @@ string NationalMatch::reverseSummary() const
   ss << "  Left out: " << c.none << " not found, " << c.tied <<
     " tied, " << c.notExact << " not exact, " << c.listTwins <<
     " whose WBF name fits several list players, " << c.gender <<
-    " with other genders\n";
+    " with other genders";
+  if (wbfDB->hasNew())
+    ss << ", " << c.notNew << " pairs with players that are not new";
+  ss << "\n";
   ss << "  Kept: " << withCountry << " WBF players of " << country <<
     " without the number, " << reverses.size() - withCountry - otherID <<
     " of other countries, " << otherID << " with another NBO number of " <<

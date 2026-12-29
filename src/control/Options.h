@@ -28,6 +28,8 @@ struct Options
 
   FileOption fileWBF; // -e, --wbffile
 
+  FileOption fileWBFNew; // -E, --wbfnew: new players, read after it
+
   FileOption fileResults; // Tournaments with their BBO numbers
 
   FileOption fileSkips; // BBO numbers to ignore in fileResults

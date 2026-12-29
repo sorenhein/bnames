@@ -37,6 +37,8 @@ struct RefTable
 // as far as the list tells.  The fields are those of fields.txt:
 //
 //   ID       the member number of the national organization
+//   ID_alt   another form of the same ID, as the WBF may write it
+//            (India: 705399 for WB005399); found like the ID
 //   rank     the position in a ranked list, 1 for the first; the
 //            WBF file points to it with NBO_RANK
 //   index    a unique number in a list without IDs, with no meaning
@@ -65,6 +67,7 @@ class NationalPlayer
   private:
 
     string playerID;
+    string playerIDAlt;                 // Empty if there is no field
     unsigned playerRank = 0;            // 0 if there is no field
     unsigned playerIndex = 0;           // 0 if there is no field
     PlayerName playerName;

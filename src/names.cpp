@@ -8,6 +8,7 @@
 
 
 #include <algorithm>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <unordered_set>
@@ -25,6 +26,7 @@
 #include "match/PlayerIndex.h"
 #include "match/RankingMatch.h"
 #include "match/SearchCheck.h"
+#include "match/WBFDuplicates.h"
 #include "tags/TagCodes.h"
 #include "stats/Timer.h"
 #include "util/utils.h"
@@ -229,12 +231,18 @@ namespace
     "zambia", "zimbabwe"
   };
 
+  // The match files are named after the WBF file: wbf_match.txt and
+  // wbf_reverse.txt for wbf.txt, wbf2_match.txt for wbf2.txt.  The
+  // irregularities do not depend on it and are written only for the
+  // main file.
   void readNationalLists(
     CountryFiles& filesCountries,
     const TagCodes& countries,
     const PlayerDB& playerDB,
-    const PlayerIndex& playerIndex)
+    const PlayerIndex& playerIndex,
+    const string& stem)
   {
+    const bool mainFile = (stem == "wbf");
     CountryTask cfiles;
     while (filesCountries.next(cfiles))
     {
@@ -251,13 +259,16 @@ namespace
         nationalDB.errorCount() << " errors\n";
       cout << nationalDB.summary();
 
-      const string irrFile = toUtf8(cfiles.filePlayers.parent_path() /
-        "irregular.txt");
-      if (! nationalDB.writeIrregular(irrFile))
-        cannotWrite(irrFile);
-      else
-        cout << "  " << nationalDB.irregularCount() <<
-          " irregularities in " << irrFile << "\n";
+      if (mainFile)
+      {
+        const string irrFile = toUtf8(cfiles.filePlayers.parent_path() /
+          "irregular.txt");
+        if (! nationalDB.writeIrregular(irrFile))
+          cannotWrite(irrFile);
+        else
+          cout << "  " << nationalDB.irregularCount() <<
+            " irregularities in " << irrFile << "\n";
+      }
 
       // The WBF players of the country, matched to the list.
       NationalMatch nationalMatch;
@@ -269,7 +280,7 @@ namespace
       cout << "Matched the WBF players of " << code << " to the list in " <<
         tm << ":\n" << nationalMatch.summary();
       const string matchFile = toUtf8(cfiles.filePlayers.parent_path() /
-        "wbf_match.txt");
+        (stem + "_match.txt"));
       if (! nationalMatch.write(matchFile))
         cannotWrite(matchFile);
 
@@ -278,7 +289,7 @@ namespace
       cout << "Searched the list of " << code << " in the WBF file in " <<
         tr << ":\n" << nationalMatch.reverseSummary();
       const string reverseFile = toUtf8(cfiles.filePlayers.parent_path() /
-        "wbf_reverse.txt");
+        (stem + "_reverse.txt"));
       if (! nationalMatch.writeReverse(reverseFile))
         cannotWrite(reverseFile);
     }
@@ -319,11 +330,35 @@ int main(int argc, char * argv[])
   cout << "Indexed " << playerIndex.size() << " players in " << t <<
     ":\n" << playerIndex.summary();
 
-  matchResults(options, countries, playerDB, playerIndex, resultsDB);
+  // The files made from the WBF file are named after it, or after the
+  // file of new players if there is one (wbf2.txt: wbf2_match.txt).
+  const std::filesystem::path wbfPath(options.fileWBFNew.setFlag ?
+    options.fileWBFNew.name : options.fileWBF.name);
+  const string stem = toUtf8(wbfPath.stem());
 
-  matchRankings(options, countries, playerDB, playerIndex);
+  WBFDuplicates duplicates;
+  duplicates.run(playerDB);
+  const string dupFile = toUtf8(wbfPath.parent_path() /
+    (stem + "_duplicates.txt"));
+  cout << "Checked the WBF players for shared NBO numbers and names:\n" <<
+    duplicates.summary();
+  if (! duplicates.write(dupFile))
+    cannotWrite(dupFile);
 
-  readNationalLists(filesCountries, countries, playerDB, playerIndex);
+  // Another WBF file than wbf.txt, or new players to be merged, are
+  // only matched to the national lists, so that the files made from
+  // wbf.txt stay as they are.
+  if (stem == "wbf")
+  {
+    matchResults(options, countries, playerDB, playerIndex, resultsDB);
+    matchRankings(options, countries, playerDB, playerIndex);
+  }
+  else
+    cout << "WBF file " << stem << ": only the national lists, into " <<
+      stem << "_match.txt and " << stem << "_reverse.txt\n";
+
+  readNationalLists(filesCountries, countries, playerDB, playerIndex,
+    stem);
 
   timer.stop();
   cout << "Time spent overall (elapsed): " << timer.str(2) << "\n";

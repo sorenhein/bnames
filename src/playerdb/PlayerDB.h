@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "Player.h"
 #include "../util/FileErrors.h"
@@ -32,6 +33,9 @@ class PlayerDB
     // (WBF_DEPRECATED or WBF_DELETED of the player with the new number).
     unordered_map<unsigned, unsigned> deprecated;
 
+    // The players of the second WBF file (-E), if any.
+    unordered_set<unsigned> newPlayers;
+
     // Country table (code, dir, display), set while reading.
     const TagCodes * countries = nullptr;
 
@@ -44,7 +48,13 @@ class PlayerDB
 
     bool processBlock(
       const vector<string_view>& lines,
-      const size_t firstLineNo);
+      const size_t firstLineNo,
+      const bool isNew);
+
+    bool readFile(
+      const string& fname,
+      const string& label,
+      const bool isNew);
 
 
   public:
@@ -65,7 +75,14 @@ class PlayerDB
       const unsigned wbf,
       bool& old) const;
 
+    // The WBF file and then, if set, the file of new players.
     bool readWBF(
       const Options& options,
       const TagCodes& countryCodes);
+
+    // True if there is a file of new players.
+    bool hasNew() const;
+
+    // True if the player comes from the file of new players.
+    bool isNew(const unsigned wbf) const;
 };

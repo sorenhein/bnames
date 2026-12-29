@@ -48,6 +48,7 @@ match/NameSearch.cpp            \
 match/SearchCheck.cpp           \
 match/NationalMatch.cpp         \
 match/RankingMatch.cpp          \
+match/WBFDuplicates.cpp         \
                                 \
 tags/TagCodes.cpp               \
                                 \

@@ -24,7 +24,8 @@ namespace
   // country's fields.txt is fixed to these names as it is read.
   const vector<string> PLAYER_FIELDS =
   {
-    "ID", "rank", "index", "Last", "First", "Title", "Gender", "clubs",
+    "ID", "ID_alt", "rank", "index", "Last", "First", "Title", "Gender",
+    "clubs",
     "BBO", "strength_title", "MPcurrent", "rating"
   };
 
@@ -261,6 +262,8 @@ bool NationalDB::readPlayer(
       }
       player.playerID = string(value);
     }
+    else if (spec.name == "ID_alt")
+      player.playerIDAlt = string(value);
     else if (spec.name == "rank" || spec.name == "index")
     {
       unsigned r;
@@ -424,6 +427,14 @@ bool NationalDB::readPlayers(
         lines[i]);
       continue;
     }
+    if (! player.playerIDAlt.empty() &&
+        (byID.count(idKey(player.playerIDAlt)) ||
+         idKey(player.playerIDAlt) == idKey(player.playerID)))
+    {
+      note("players.txt", i + 1, "Duplicate ID", player.playerIDAlt,
+        lines[i]);
+      player.playerIDAlt.clear();
+    }
     if (player.playerRank && byRank.count(player.playerRank))
     {
       note("players.txt", i + 1, "Duplicate rank",
@@ -451,6 +462,8 @@ bool NationalDB::readPlayers(
 
     if (! player.playerID.empty())
       byID.emplace(idKey(player.playerID), playerList.size());
+    if (! player.playerIDAlt.empty())
+      byID.emplace(idKey(player.playerIDAlt), playerList.size());
     if (player.playerRank)
       byRank.emplace(player.playerRank, playerList.size());
     if (player.playerIndex)

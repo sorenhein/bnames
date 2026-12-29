@@ -34,13 +34,14 @@ struct OptEntry
   unsigned numArgs;
 };
 
-#define BRIDGE_NUM_OPTIONS 7
+#define BRIDGE_NUM_OPTIONS 8
 
 static const OptEntry OPT_LIST[BRIDGE_NUM_OPTIONS] =
 {
   {"i", "infile", 1},
   {"I", "indir", 1},
   {"e", "wbffile", 1},
+  {"E", "wbfnew", 1},
   {"C", "countrydir", 1},
   {"w", "write", 0},
   {"s", "stats", 0},
@@ -78,6 +79,11 @@ void usage(
     "-I, --indir s      Input directory.  Read files recursively.\n" <<
     "\n" <<
     "-e, --wbffile e    The WBF player file. (Default: internal path)\n" <<
+    "\n" <<
+    "-E, --wbfnew e     New WBF players to be merged, read after the\n" <<
+    "                   WBF file.  Only they are matched to the\n" <<
+    "                   national lists, into <stem>_match.txt etc.\n" <<
+    "                   (Default: not set)\n" <<
     "\n" <<
     "-C, --countrydir s Directory of countries.  (Default: internal path).\n" <<
     "\n" <<
@@ -236,6 +242,7 @@ static void setDefaults(Options& options)
   options.dirInput = {false, ""};
   options.dirCountry = {false, ""};
   options.fileWBF = {false, ""};
+  options.fileWBFNew = {false, ""};
   options.fileResults = {false, ""};
   options.fileSkips = {false, ""};
   options.fileBBONames = {false, ""};
@@ -280,6 +287,7 @@ void printOptions(const Options& options)
   printFileOption(options.dirInput, "indir");
 
   printFileOption(options.fileWBF, "wbffile");
+  printFileOption(options.fileWBFNew, "wbfnew");
   printFileOption(options.dirCountry, "countrydir");
 
   if (options.writeFlag)
@@ -365,6 +373,10 @@ void readArgs(
 
       case 'e':
         options.fileWBF = {true, optarg};
+        break;
+
+      case 'E':
+        options.fileWBFNew = {true, optarg};
         break;
 
       case 'C':
