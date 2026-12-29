@@ -35,6 +35,7 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"DECEASED", &Player::parseDeceased},
   {"TOURNAMENT", &Player::parseTournament},
   {"WBF_ACTIVE", &Player::parseActive},
+  {"WBF_PARTNERS", &Player::parsePartners},
   {"WBF_OPEN", &Player::parseRanking},
   {"WBF_MIXED", &Player::parseRanking},
   {"WBF_SENIOR", &Player::parseRanking},
@@ -51,7 +52,7 @@ const TagRules& Player::rules()
     for (const auto& [tag, parser]: Player::tagParsers)
       r.known.insert(tag);
     r.repeatable = {"COUNTRY_DEPRECATED", "WBF_DEPRECATED", "WBF_DELETED",
-      "NBO", "NBO_RANK", "NBO_INDEX", "TOURNAMENT"};
+      "NBO", "NBO_RANK", "NBO_INDEX", "TOURNAMENT", "WBF_PARTNERS"};
     r.mandatory = {"NAME", "COUNTRY", "WBF", "GENDER"};
     return r;
   }();
@@ -363,6 +364,39 @@ bool Player::parseActive(
       return false;
     }
     playerActive.push_back(ar);
+
+    if (comma == string_view::npos)
+      return true;
+    rest = rest.substr(comma + 2);
+  }
+}
+
+
+bool Player::parsePartners(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  // Format: entries separated by ", ", each "wbf (count)".
+  string_view rest = tl.value;
+  while (true)
+  {
+    const size_t comma = rest.find(", ");
+    const string_view entry = rest.substr(0, comma);
+
+    const size_t open = entry.find(" (");
+    unsigned wbf = 0, count = 0;
+    const bool ok = open != string_view::npos &&
+      entry.size() > open + 3 && entry.back() == ')' &&
+      parseUnsigned(entry.substr(0, open), wbf) && wbf > 0 &&
+      parseUnsigned(entry.substr(open + 2, entry.size() - open - 3),
+        count) && count > 0;
+    if (! ok)
+    {
+      ctx.errors.report(tl.lineNo, "Bad partner '" + string(entry) + "'",
+        tl.text);
+      return false;
+    }
+    playerPartners.emplace_back(wbf, count);
 
     if (comma == string_view::npos)
       return true;

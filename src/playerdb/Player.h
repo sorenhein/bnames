@@ -77,6 +77,12 @@ class Player
     };
     vector<ActiveRange> playerActive;
 
+    // WBF_PARTNERS: the partners in pairs events on the WBF pages, by
+    // WBF number with the number of tournaments together, e.g.
+    // "WBF_PARTNERS 12345 (4), 678 (1)".  May repeat when the list is
+    // long.  Read and kept, not used yet.
+    vector<pair<unsigned, unsigned>> playerPartners;
+
     // WBF_OPEN, WBF_MIXED, WBF_SENIOR and WBF_WOMEN, by RankingList.
     array<WBFRanking, NUM_RANKING_LISTS> playerRankings;
 
@@ -158,6 +164,7 @@ class Player
 
     bool parseTournament(const TagLine& tl, const Context& ctx);
     bool parseActive(const TagLine& tl, const Context& ctx);
+    bool parsePartners(const TagLine& tl, const Context& ctx);
     bool parseRanking(const TagLine& tl, const Context& ctx);
 
 
