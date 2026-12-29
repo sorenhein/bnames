@@ -26,8 +26,8 @@ a player.  Two odd pages with no name (84671, 228153) were deleted too.
 "First year" below is the first year with a tournament row on the
 player's page.  Many players, especially recent ones, have no rows.
 
-7,283 numbers have been tried in all.  The lists that were used are
-kept in scripts/EBL/candidates*.txt.
+7,283 numbers have been tried in all.  The lists themselves are not
+kept; the tables below record what was tried.
 
 
 2. How the numbers were issued
@@ -410,8 +410,6 @@ Notes on era 2:
 --------
 
 - scripts/EBL/wbf_numbers.txt: this note.
-- scripts/EBL/candidates*.txt: the lists that were tried, for
-  get_html.pl ($list_file).
 - scripts/EBL/players/: the 1,856 new pages.
 - ~/data/EBL/players/: the pages of the numbers in wbf.txt.
 - ~/data/EBL/firstyear.txt: first and last tournament year for the
