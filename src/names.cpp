@@ -223,8 +223,8 @@ namespace
   const unordered_set<string> NATIONAL_DIRS =
   {
     "albania", "armenia", "austria", "bangladesh", "belarus", "egypt",
-    "germany", "india", "jordan", "kenya", "kuwait", "lebanon", "malta",
-    "mauritius", "morocco", "pakistan", "reunion", "south_africa",
+    "georgia", "germany", "india", "jordan", "kenya", "kuwait", "lebanon",
+    "malta", "mauritius", "morocco", "pakistan", "reunion", "south_africa",
     "sri_lanka", "syria", "tunisia", "uganda", "united_arab_emirates",
     "zambia", "zimbabwe"
   };
