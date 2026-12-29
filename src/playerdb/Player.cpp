@@ -19,6 +19,7 @@
 const unordered_map<string_view, Player::TagParser> Player::tagParsers =
 {
   {"NAME", &Player::parseName},
+  {"NAME_DISPLAY", &Player::parseNameDisplay},
   {"COUNTRY", &Player::parseCountry},
   {"COUNTRY_DEPRECATED", &Player::parseCountryOld},
   {"WBF", &Player::parseWBF},
@@ -100,6 +101,16 @@ bool Player::parseName(
     ctx.errors.report(tl.lineNo, error, tl.text);
     return false;
   }
+  return true;
+}
+
+
+// Kept as written, not used yet.
+bool Player::parseNameDisplay(
+  const TagLine& tl,
+  [[maybe_unused]] const Context& ctx)
+{
+  playerNameDisplay = string(tl.value);
   return true;
 }
 
@@ -392,6 +403,12 @@ unsigned Player::wbf() const
 const PlayerName& Player::name() const
 {
   return playerName;
+}
+
+
+const string& Player::nameDisplay() const
+{
+  return playerNameDisplay;
 }
 
 

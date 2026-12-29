@@ -1,0 +1,19 @@
+# Playing-record rows on the WBF player pages that are skipped when
+# the pages are read (gen_wbf2.pl, check_tourn.pl).
+#
+# One row per line:  page | tournament | year | why
+#   page        the WBF number of the page (its file name)
+#   tournament  the qtournid of the row, or - for a row without a link
+#   year        the year of the row
+#   why         free text, not read
+#
+# A row is skipped if all three of page, tournament and year are the
+# same.  Lines starting with # and empty lines are ignored.
+
+# Results after the death year on the same page.
+536|133|2002|Alan M. HIRON died 1999; Zonal IMP Pairs with Ian MONACHAN
+536|128|2002|Alan M. HIRON died 1999; Senior Pairs with Ian MONACHAN
+13701|239|1990|Gerard DESROUSSEAUX died 1989; Mixed Pairs with Elisabeth HUGON
+16283|687|2008|Johannes HULGAARD died 2005; Senior Teams, DENMARK
+24460|1497|2014|Jaan MARIPUU died 2013; probably Jaanus MARIPUU (5619)
+24460|1496|2017|Jaan MARIPUU died 2013; probably Jaanus MARIPUU (5619)

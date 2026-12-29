@@ -38,6 +38,10 @@ class Player
 
     unsigned playerWBF = 0;             // WBF (mandatory, hash key)
     PlayerName playerName;              // NAME (mandatory)
+
+    // NAME_DISPLAY: the name as it should be shown, if NAME is not
+    // that (optional).  Read and kept, not used yet.
+    string playerNameDisplay;
     string playerCountry;               // COUNTRY (mandatory), code
     PlayerGender playerGender;          // GENDER (mandatory): M, F or ?
 
@@ -100,6 +104,8 @@ class Player
 
     bool parseName(const TagLine& tl, const Context& ctx);
 
+    bool parseNameDisplay(const TagLine& tl, const Context& ctx);
+
     bool parseCountry(const TagLine& tl, const Context& ctx);
 
     bool parseCountryOld(const TagLine& tl, const Context& ctx);
@@ -154,6 +160,9 @@ class Player
 
     unsigned wbf() const;
     const PlayerName& name() const;
+
+    // NAME_DISPLAY as written, or empty.
+    const string& nameDisplay() const;
     const string& country() const;
     const PlayerGender& gender() const;
 

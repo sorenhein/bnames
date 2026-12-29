@@ -2,6 +2,10 @@
 # Write the new WBF player pages as wbf.txt-style blocks.
 # Usage: gen_wbf2.pl wbf.txt old_pages_dir new_pages_dir out_file [calib]
 # With "calib", tests the gender rule on the old pages instead.
+# With "rows W ...", prints the TOURNAMENT lines of the pages W of
+# old_pages_dir instead (new_pages_dir and out_file are not used).
+# The rows in tournament_exceptions.txt (next to this script) are
+# skipped.
 
 use strict;
 use warnings;
@@ -10,8 +14,38 @@ use open qw(:std :encoding(UTF-8));
 use Encode qw(decode);
 use HTML::TreeBuilder;
 use Unicode::Normalize qw(NFD);
+use FindBin;
 
-my ($wbf_file, $olddir, $newdir, $outfile, $calib) = @ARGV;
+my ($wbf_file, $olddir, $newdir, $outfile, $calib, @rowpages) = @ARGV;
+
+# ---- Rows skipped when reading the pages (tournament_exceptions.txt) ----
+# Keys page|tournament|year; the value counts the rows skipped.
+my %EXCEPT;
+{
+  my $file = "$FindBin::Bin/tournament_exceptions.txt";
+  open my $fh, '<', $file or die "Cannot read $file\n";
+  while (my $l = <$fh>)
+  {
+    next if $l =~ /^\s*(?:#|$)/;
+    my ($p, $t, $y) = map { defined ? s/^\s+|\s+$//gr : undef }
+      (split /\|/, $l)[0 .. 2];
+    die "$file, line $.: expected page|tournament|year|why\n"
+      unless defined $y && $p =~ /^\d+$/ && $t =~ /^(?:\d+|-)$/ &&
+        $y =~ /^\d{4}$/;
+    die "$file, line $.: repeated\n" if exists $EXCEPT{"$p|$t|$y"};
+    $EXCEPT{"$p|$t|$y"} = 0;
+  }
+}
+
+# True (and counted) if the row of the page is an exception.
+sub excepted
+{
+  my ($pno, $id, $year) = @_;
+  my $k = "$pno|" . ($id // '-') . "|$year";
+  return 0 unless exists $EXCEPT{$k};
+  $EXCEPT{$k}++;
+  return 1;
+}
 
 # ---- Merge plan (scripts/EBL/merge_plan.txt) ----
 my %SKIP = map { $_ => 1 } (78169, 41383, 231876, 233278);
@@ -111,6 +145,7 @@ sub read_page
   close $fh;
   my $c = decode('iso-8859-1', $raw);
   return unless $c =~ /people-finder-top/;
+  my ($pno) = $file =~ /(\d+)\.html$/;
   my %p;
   ($p{name}) = $c =~ /people-finder-top">(.*?)<\/h3>/s;
   $p{name} = clean($p{name});
@@ -170,6 +205,7 @@ sub read_page
         ($id) = ($a->attr('href') // '') =~ /qtournid=(\d+)/ if $a;
         my $info = first_line($td[3]);
         my $event = clean($td[1]->as_text);
+        next if excepted($pno, $id, clean($td[0]->as_text));
         push @rows, { id => $id, year => clean($td[0]->as_text),
           info => $info, event => $event };
         $women = 1 if $info !~ $ROLE && clean($td[3]->as_text) !~ $ROLE
@@ -227,7 +263,7 @@ sub country_map
   return \%map;
 }
 
-if ($calib)
+if (($calib // q{}) eq q{calib})
 {
   my (%t, $n);
   opendir my $dh, $olddir or die;
@@ -249,6 +285,22 @@ if ($calib)
     print "$why: ", join('  ', map { "$_=$t{$why}{$_}" }
       sort keys %{$t{$why}}), "\n";
   }
+  exit;
+}
+
+if (($calib // '') eq 'rows')
+{
+  for my $w (@rowpages)
+  {
+    my $p = read_page("$olddir/$w.html");
+    if (! $p) { print "WBF $w: no page\n"; next }
+    print "WBF $w $p->{name}\n";
+    print "  TOURNAMENT ", ($_->{id} // '-'), "|$_->{year}|$_->{info}\n"
+      for @{$p->{rows}};
+  }
+  my $n = 0;
+  $n += $_ for values %EXCEPT;
+  print "$n rows skipped by tournament_exceptions.txt\n";
   exit;
 }
 
@@ -333,5 +385,10 @@ for my $w (@pages)
 }
 close $out;
 
+{
+  my $x = 0;
+  $x += $_ for values %EXCEPT;
+  $n{'rows skipped by tournament_exceptions.txt'} = $x if $x;
+}
 print "$n{$_} $_\n" for sort keys %n;
 print "$_\n" for @notes;

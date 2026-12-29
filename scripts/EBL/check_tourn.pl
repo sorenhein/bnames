@@ -1,7 +1,9 @@
 #!/usr/bin/perl
 # Check the TOURNAMENT lines of wbf.txt against the player pages.
 # Every wbf.txt line must be on the page (or a deprecated number's page
-# of the same block); extra page rows are fine.
+# of the same block); extra page rows are fine.  The rows in
+# tournament_exceptions.txt (next to this script) are skipped, so the
+# wbf.txt lines for them come out as not on the page.
 #
 # Usage: perl check_tourn.pl wbf.txt pagedir outdir
 
@@ -12,8 +14,38 @@ use open qw(:std :encoding(UTF-8));
 use Encode qw(decode);
 use HTML::TreeBuilder;
 use Unicode::Normalize qw(NFD);
+use FindBin;
 
 my ($wbf_file, $pagedir, $outdir) = @ARGV;
+
+# ---- Rows skipped when reading the pages (tournament_exceptions.txt) ----
+# Keys page|tournament|year; the value counts the rows skipped.
+my %EXCEPT;
+{
+  my $file = "$FindBin::Bin/tournament_exceptions.txt";
+  open my $fh, '<', $file or die "Cannot read $file\n";
+  while (my $l = <$fh>)
+  {
+    next if $l =~ /^\s*(?:#|$)/;
+    my ($p, $t, $y) = map { defined ? s/^\s+|\s+$//gr : undef }
+      (split /\|/, $l)[0 .. 2];
+    die "$file, line $.: expected page|tournament|year|why\n"
+      unless defined $y && $p =~ /^\d+$/ && $t =~ /^(?:\d+|-)$/ &&
+        $y =~ /^\d{4}$/;
+    die "$file, line $.: repeated\n" if exists $EXCEPT{"$p|$t|$y"};
+    $EXCEPT{"$p|$t|$y"} = 0;
+  }
+}
+
+# True (and counted) if the row of the page is an exception.
+sub excepted
+{
+  my ($pno, $id, $year) = @_;
+  my $k = "$pno|" . ($id // '-') . "|$year";
+  return 0 unless exists $EXCEPT{$k};
+  $EXCEPT{$k}++;
+  return 1;
+}
 
 my (%block, %holder);
 {
@@ -110,6 +142,7 @@ sub page_rows
         my $a = $td[1]->look_down('_tag', 'a');
         my $id;
         ($id) = ($a->attr('href') // '') =~ /qtournid=(\d+)/ if $a;
+        next if excepted($pno, $id, clean($td[0]->as_text));
         push @rows, { id => $id, year => clean($td[0]->as_text),
           info => first_line($td[3]), event => clean($td[1]->as_text),
           page => $pno };
@@ -195,3 +228,10 @@ write_list('t_info.txt', 'On the page, other team or partner',
   @info_diff);
 write_list('t_nopage.txt', 'Block with lines but no page rows',
   @nopage);
+
+# Exceptions that matched no row are probably mistyped.
+my $skipped = 0;
+$skipped += $_ for values %EXCEPT;
+print "$skipped rows skipped by tournament_exceptions.txt\n";
+print "Exception matched no row: $_\n"
+  for sort grep { ! $EXCEPT{$_} } keys %EXCEPT;
