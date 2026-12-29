@@ -23,6 +23,7 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"COUNTRY_DEPRECATED", &Player::parseCountryOld},
   {"WBF", &Player::parseWBF},
   {"WBF_DEPRECATED", &Player::parseWBFOld},
+  {"WBF_DELETED", &Player::parseWBFOld},
   {"NBO", &Player::parseNBO},
   {"NBO_DEPRECATED", &Player::parseNBOOld},
   {"NBO_RANK", &Player::parseNBORank},
@@ -47,8 +48,8 @@ const TagRules& Player::rules()
     r.what = "player";
     for (const auto& [tag, parser]: Player::tagParsers)
       r.known.insert(tag);
-    r.repeatable = {"COUNTRY_DEPRECATED", "WBF_DEPRECATED", "NBO",
-      "NBO_RANK", "NBO_INDEX", "TOURNAMENT"};
+    r.repeatable = {"COUNTRY_DEPRECATED", "WBF_DEPRECATED", "WBF_DELETED",
+      "NBO", "NBO_RANK", "NBO_INDEX", "TOURNAMENT"};
     r.mandatory = {"NAME", "COUNTRY", "WBF", "GENDER"};
     return r;
   }();
@@ -149,10 +150,12 @@ bool Player::parseWBFOld(
   if (std::find(playerWBFOld.begin(), playerWBFOld.end(), wbf) !=
       playerWBFOld.end())
   {
-    ctx.errors.report(tl.lineNo, "Repeated WBF_DEPRECATED", tl.text);
+    ctx.errors.report(tl.lineNo, "Repeated old WBF number", tl.text);
     return false;
   }
   playerWBFOld.push_back(wbf);
+  if (tl.tag == "WBF_DELETED")
+    playerWBFDeleted.push_back(wbf);
   return true;
 }
 
@@ -355,10 +358,12 @@ bool Player::read(
   for (const auto& tl: tagLines)
   {
     unsigned wbf;
-    if (tl.tag == "WBF_DEPRECATED" && parseUnsigned(tl.value, wbf) &&
+    if ((tl.tag == "WBF_DEPRECATED" || tl.tag == "WBF_DELETED") &&
+        parseUnsigned(tl.value, wbf) &&
         wbf == playerWBF)
     {
-      errors.report(tl.lineNo, "WBF_DEPRECATED is the WBF number", tl.text);
+      errors.report(tl.lineNo, string(tl.tag) + " is the WBF number",
+        tl.text);
       ok = false;
     }
   }
@@ -484,4 +489,11 @@ const WBFRanking& Player::ranking(const RankingList list) const
 const vector<unsigned>& Player::wbfOld() const
 {
   return playerWBFOld;
+}
+
+
+bool Player::wbfDeleted(const unsigned wbf) const
+{
+  return std::find(playerWBFDeleted.begin(), playerWBFDeleted.end(), wbf) !=
+    playerWBFDeleted.end();
 }

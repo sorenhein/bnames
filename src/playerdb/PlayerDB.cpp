@@ -71,11 +71,13 @@ void PlayerDB::indexDeprecated()
   {
     for (const unsigned old: player.wbfOld())
     {
+      const string tag = player.wbfDeleted(old) ?
+        "WBF_DELETED " : "WBF_DEPRECATED ";
       if (players.count(old))
-        errors.report("WBF_DEPRECATED " + to_string(old) + " of WBF " +
+        errors.report(tag + to_string(old) + " of WBF " +
           to_string(wbf) + " is also a player");
       else if (! deprecated.emplace(old, wbf).second)
-        errors.report("WBF_DEPRECATED " + to_string(old) + " of WBF " +
+        errors.report(tag + to_string(old) + " of WBF " +
           to_string(wbf) + " is also one of WBF " +
           to_string(deprecated[old]));
     }

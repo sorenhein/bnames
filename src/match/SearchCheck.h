@@ -24,7 +24,8 @@ class TagCodes;
 
 // Tests NameSearch on the result names that come with a WBF number:
 // each is searched without its number, and the answer is compared
-// with the player the number belongs to (following WBF_DEPRECATED).
+// with the player the number belongs to (following WBF_DEPRECATED and
+// WBF_DELETED).
 //
 // The query gets its country from the team name (teamCountryCode),
 // its year from the node, and women from the tournament or team name.

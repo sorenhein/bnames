@@ -33,9 +33,9 @@ class PlayerDB;
 //
 // A file that already has the WBF field (edited by hand) is not
 // rewritten but checked: each row's WBF number must be there, belong to
-// a player in the WBF file (not by WBF_DEPRECATED), and be the unique
-// best hit of the search, within MAX_SCORE.  The check report lists
-// the rows that fail, a section per reason.
+// a player in the WBF file (not by WBF_DEPRECATED or WBF_DELETED), and
+// be the unique best hit of the search, within MAX_SCORE.  The check
+// report lists the rows that fail, a section per reason.
 //
 // The report lists the ? rows and the found rows to check, a section
 // per issue, each by list and rank:
@@ -75,7 +75,7 @@ class RankingMatch
       OK,
       MISSING,                        // Not a number (?, empty)
       UNKNOWN,                        // Not in the WBF file
-      DEPRECATED,                     // A WBF_DEPRECATED number
+      DEPRECATED,                     // A WBF_DEPRECATED or WBF_DELETED no.
       NONE,                           // The search finds nobody
       OTHER,                          // A unique best that is another
       TIED_WITH,                      // Tied, the number among the best

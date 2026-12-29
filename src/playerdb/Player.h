@@ -64,7 +64,12 @@ class Player
     // WBF_OPEN, WBF_MIXED, WBF_SENIOR and WBF_WOMEN, by RankingList.
     array<WBFRanking, NUM_RANKING_LISTS> playerRankings;
 
-    vector<unsigned> playerWBFOld;      // WBF_DEPRECATED (may repeat)
+    // Old WBF numbers: WBF_DEPRECATED (the page still exists, with a
+    // name and perhaps some numbers) and WBF_DELETED (the page no longer
+    // exists).  Both tags may repeat; the deleted ones are also listed
+    // apart.
+    vector<unsigned> playerWBFOld;
+    vector<unsigned> playerWBFDeleted;
 
     // What the tag parsers need besides the line.
     struct Context
@@ -175,6 +180,10 @@ class Player
     // The player's place in a WBF ranking, empty if not in it.
     const WBFRanking& ranking(const RankingList list) const;
 
-    // Old numbers that this player's number replaced.
+    // Old numbers that this player's number replaced (WBF_DEPRECATED
+    // and WBF_DELETED).
     const vector<unsigned>& wbfOld() const;
+
+    // Whether an old number is a WBF_DELETED one.
+    bool wbfDeleted(const unsigned wbf) const;
 };

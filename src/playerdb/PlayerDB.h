@@ -29,7 +29,7 @@ class PlayerDB
     unordered_map<unsigned, Player> players;
 
     // Old WBF numbers to the ones that replaced them
-    // (WBF_DEPRECATED of the player with the new number).
+    // (WBF_DEPRECATED or WBF_DELETED of the player with the new number).
     unordered_map<unsigned, unsigned> deprecated;
 
     // Country table (code, dir, display), set while reading.
@@ -58,8 +58,9 @@ class PlayerDB
     // All players by WBF number.
     const unordered_map<unsigned, Player>& list() const;
 
-    // The player with this WBF number, or with it as a WBF_DEPRECATED,
-    // in which case old is set.  nullptr if neither.
+    // The player with this WBF number, or with it as an old number
+    // (WBF_DEPRECATED or WBF_DELETED), in which case old is set.
+    // nullptr if neither.
     const Player * find(
       const unsigned wbf,
       bool& old) const;
