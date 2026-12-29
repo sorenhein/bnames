@@ -22,9 +22,10 @@
 #   WBF_ACTIVE 1984 (1), 1993-2017 (26)
 #
 # With MERGE=1, out.txt is instead wbf.txt with the WBF_ACTIVE line in
-# each block with rows, before the first TOURNAMENT line (at the end
-# if there is none).  An old WBF_ACTIVE line is replaced, or removed
-# if the pages have no rows.
+# each block with rows, in place of the old one, or else before the
+# first WBF_PARTNERS, WBF_CAPS_* or WBF_TEAMS line (at the end if
+# there is none).  An old WBF_ACTIVE line is removed if the pages have
+# no rows.
 
 use strict;
 use warnings;
@@ -162,8 +163,11 @@ my ($nblocks, $nwith, %nlines) = (0, 0);
     if ($MERGE)
     {
       $b =~ s/\n+\z/\n/;
+      $b =~ s/^WBF_ACTIVE .*\n/\0\n/m;
       $b =~ s/^WBF_ACTIVE .*\n//mg;
-      $b =~ s/^(?=TOURNAMENT )/$line/m or $b .= $line;
+      $b =~ s/\0\n/$line/ or
+        $b =~ s/^(?=WBF_PARTNERS |WBF_CAPS_|WBF_TEAMS )/$line/m or
+        $b .= $line;
       print $out "$b\n";
     }
     next unless @ranges;

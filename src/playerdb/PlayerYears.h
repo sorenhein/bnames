@@ -73,7 +73,7 @@ class PlayerYears
       const unsigned year,
       string& error);
 
-    // Played in this year (a TOURNAMENT).
+    // Played in this year (from WBF_ACTIVE).
     bool addActive(
       const unsigned year,
       string& error);

@@ -44,7 +44,7 @@ namespace
   const unsigned OUTSIDE_YEARS = 1;         // Outside the active years
   const unsigned MAN_IN_WOMEN = 4;          // A man in a women's event
 
-  // The active years (TOURNAMENT in the WBF file) are stretched by this
+  // The active years (WBF_ACTIVE in the WBF file) are stretched by this
   // much either way before OUTSIDE_YEARS applies.
   const unsigned YEAR_SLACK = 3;
 

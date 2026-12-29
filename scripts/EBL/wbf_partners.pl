@@ -5,10 +5,11 @@
 # tournament_exceptions.txt.  Each tournament counts once for each
 # partner (a later stage may be with another partner).  A partner
 # is the WBF number the row links to, taken to the block that has it
-# as WBF, WBF_DEPRECATED or WBF_DELETED.
+# as WBF, WBF_DEPRECATED or WBF_DELETED.  A link to a partner whose
+# own row is in tournament_exceptions.txt is dropped.
 #
 # The partners become WBF_PARTNERS lines, most tournaments together
-# first, then by number, and a new line where one would pass 79
+# first, then by number, and a new line where one would pass 72
 # columns:
 #
 #   WBF_PARTNERS 12345 (4), 678 (1)
@@ -21,9 +22,10 @@
 #   WBF_PARTNERS 16324 (3), 91 (1), ...
 #
 # With MERGE=1, out.txt is instead wbf.txt with the WBF_PARTNERS lines
-# in each block with partners, before the first TOURNAMENT line (at
-# the end if there is none).  Old WBF_PARTNERS lines are replaced, or
-# removed if the pages have no partners.
+# in each block with partners, in place of the old ones, or else
+# before the first WBF_CAPS_* or WBF_TEAMS line (at the end if there
+# is none).  Old WBF_PARTNERS lines are removed if the pages have no
+# partners.
 
 use strict;
 use warnings;
@@ -35,7 +37,7 @@ my ($wbf_file, $out_file, @pagedirs) = @ARGV;
 die "Usage: wbf_partners.pl wbf.txt out.txt pagedir [pagedir ...]\n"
   unless @pagedirs;
 my $MERGE = $ENV{MERGE} // 0;
-my $WIDTH = 79;
+my $WIDTH = 72;
 
 # ---- Rows skipped when reading the pages (tournament_exceptions.txt) ----
 my %EXCEPT;
@@ -70,7 +72,7 @@ my (@blocks, %main);
 }
 
 # The pairs rows of a page: [tournament key, partner number or undef].
-my ($nrows, $nolink, $self, %unknown) = (0, 0, 0);
+my ($nrows, $nolink, $self, $dropped, %unknown) = (0, 0, 0, 0);
 sub page_rows
 {
   my ($pno) = @_;
@@ -90,6 +92,13 @@ sub page_rows
     my $k = "$pno|" . ($id // '-') . "|$year";
     if (exists $EXCEPT{$k}) { $EXCEPT{$k}++; next }
     my ($q) = $tr =~ /person\/\?qryid=(\d+)/;
+    # A row skipped on the partner's page drops the link from this side
+    # too, but the row itself still counts.
+    if (defined $q && exists $EXCEPT{"$q|" . ($id // '-') . "|$year"})
+    {
+      $dropped++;
+      undef $q;
+    }
     push @rows, [($id // "$year $tr"), $q];
   }
   return @rows;
@@ -150,8 +159,11 @@ for my $b (@blocks)
   {
     my $ins = join '', map { "$_\n" } @lines;
     $b =~ s/\n+\z/\n/;
+    $b =~ s/^WBF_PARTNERS .*\n/\0\n/m;
     $b =~ s/^WBF_PARTNERS .*\n//mg;
-    $b =~ s/^(?=TOURNAMENT )/$ins/m or $b .= $ins;
+    $b =~ s/\0\n/$ins/ or
+      $b =~ s/^(?=WBF_CAPS_|WBF_TEAMS )/$ins/m or
+      $b .= $ins;
     print $out "$b\n";
   }
   next unless @lines;
@@ -177,3 +189,4 @@ print "  not in wbf.txt: $_\n" for sort { $a <=> $b } keys %unknown;
 # The team rows among the exceptions are not read here, so unmatched
 # exceptions are not reported (wbf_active.pl does that).
 print "$skipped pairs rows skipped by tournament_exceptions.txt\n";
+print "$dropped partner links dropped as the partner's row is skipped\n";

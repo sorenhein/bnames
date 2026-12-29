@@ -62,13 +62,13 @@ class Player
     // At most one per country.
     vector<NBONumber> playerNBOIndices;
 
-    // BIRTH_EXACT, DEATH_EXACT, DECEASED and the TOURNAMENT years.
+    // BIRTH_EXACT, DEATH_EXACT, DECEASED and the WBF_ACTIVE years.
     PlayerYears playerYears;
 
     // WBF_ACTIVE: the playing years on the WBF pages, clustered into
     // ranges with the number of tournaments in each, e.g.
-    // "WBF_ACTIVE 1984 (1), 1993-2017 (26)".  At most one line.  Read
-    // and kept, not used yet.
+    // "WBF_ACTIVE 1984 (1), 1993-2017 (26)".  At most one line.  The
+    // first and last years go into playerYears.
     struct ActiveRange
     {
       unsigned first;
@@ -181,7 +181,6 @@ class Player
 
     bool parseDeceased(const TagLine& tl, const Context& ctx);
 
-    bool parseTournament(const TagLine& tl, const Context& ctx);
     bool parseActive(const TagLine& tl, const Context& ctx);
     bool parsePartners(const TagLine& tl, const Context& ctx);
     bool parseCounted(

@@ -1,5 +1,5 @@
 # Playing-record rows on the WBF player pages that are skipped when
-# the pages are read (gen_wbf2.pl, check_tourn.pl).
+# the pages are read (wbf_active.pl, wbf_partners.pl, wbf_teams.pl).
 #
 # One row per line:  page | tournament | year | why
 #   page        the WBF number of the page (its file name)
@@ -17,3 +17,8 @@
 16283|687|2008|Johannes HULGAARD died 2005; Senior Teams, DENMARK
 24460|1497|2014|Jaan MARIPUU died 2013; probably Jaanus MARIPUU (5619)
 24460|1496|2017|Jaan MARIPUU died 2013; probably Jaanus MARIPUU (5619)
+1107|2|1998|Jack A. KELLY died 1970; Mixed Pairs with Barry KENYON
+1125|51|1996|Debby WOLFF died 1994; Mixed Teams, KAPLAN
+13787|398|1982|Penguin EVANS died 1977; Open Teams, PUCKRIN
+22284|948|2011|Helen SOBEL (15580) died 1969; Senior Teams, McGOWAN
+22423|249|1995|Richard BELTON died 1974; Open Pairs with Geoff NICHOLAS

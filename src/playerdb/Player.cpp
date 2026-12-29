@@ -33,7 +33,6 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"BIRTH_EXACT", &Player::parseBirth},
   {"DEATH_EXACT", &Player::parseDeath},
   {"DECEASED", &Player::parseDeceased},
-  {"TOURNAMENT", &Player::parseTournament},
   {"WBF_ACTIVE", &Player::parseActive},
   {"WBF_PARTNERS", &Player::parsePartners},
   {"WBF_CAPS_OPEN", &Player::parseCaps},
@@ -58,7 +57,7 @@ const TagRules& Player::rules()
     for (const auto& [tag, parser]: Player::tagParsers)
       r.known.insert(tag);
     r.repeatable = {"COUNTRY_DEPRECATED", "WBF_DEPRECATED", "WBF_DELETED",
-      "NBO", "NBO_RANK", "NBO_INDEX", "TOURNAMENT", "WBF_PARTNERS",
+      "NBO", "NBO_RANK", "NBO_INDEX", "WBF_PARTNERS",
       "WBF_CAPS_OPEN", "WBF_CAPS_JUNIORS", "WBF_CAPS_SENIORS",
       "WBF_CAPS_WOMEN", "WBF_CAPS_MIXED", "WBF_TEAMS"};
     r.mandatory = {"NAME", "COUNTRY", "WBF", "GENDER"};
@@ -315,29 +314,14 @@ bool Player::parseDeceased(
 }
 
 
-bool Player::parseTournament(
-  const TagLine& tl,
-  const Context& ctx)
-{
-  // Format: id|year|partner.  Only the year is kept: the player was
-  // alive and playing then.
-  const size_t p1 = tl.value.find('|');
-  const size_t p2 = (p1 == string_view::npos ?
-    string_view::npos : tl.value.find('|', p1 + 1));
-  const string_view yearText = (p2 == string_view::npos ? string_view() :
-    tl.value.substr(p1 + 1, p2 - p1 - 1));
-
-  return Player::addYear(tl, ctx, yearText, "Bad tournament",
-    &PlayerYears::addActive);
-}
-
-
 bool Player::parseActive(
   const TagLine& tl,
   const Context& ctx)
 {
   // Format: ranges separated by ", ", each "first-last (count)" or
-  // "year (count)", in increasing order without overlaps.
+  // "year (count)", in increasing order without overlaps.  The first
+  // and last years of each range are years the player was alive and
+  // playing.
   string_view rest = tl.value;
   while (true)
   {
@@ -374,9 +358,21 @@ bool Player::parseActive(
     playerActive.push_back(ar);
 
     if (comma == string_view::npos)
-      return true;
+      break;
     rest = rest.substr(comma + 2);
   }
+
+  string error;
+  for (const auto& ar: playerActive)
+  {
+    if (! playerYears.addActive(ar.first, error) ||
+        ! playerYears.addActive(ar.last, error))
+    {
+      ctx.errors.report(tl.lineNo, error, tl.text);
+      return false;
+    }
+  }
+  return true;
 }
 
 

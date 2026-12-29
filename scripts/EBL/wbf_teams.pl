@@ -30,7 +30,7 @@
 #   WBF_CAPS_JUNIORS Denmark (3)
 #   WBF_TEAMS Winners (9), Fun Team (3), Losers (1)
 #
-# Most tournaments first; a new line where one would pass 79 columns.
+# Most tournaments first; a new line where one would pass 72 columns.
 #
 # Usage: perl wbf_teams.pl wbf.txt out.txt flags.txt pagedir [pagedir ...]
 #        MERGE=1 perl wbf_teams.pl ...
@@ -39,9 +39,9 @@
 # the statistics and the cases to look at.
 #
 # With MERGE=1, out.txt is instead wbf.txt with the WBF_CAPS_* and
-# WBF_TEAMS lines in each block with teams, before the first TOURNAMENT
-# line (at the end if there is none).  Old WBF_CAPS_* and WBF_TEAMS
-# lines are replaced, or removed if the pages have no teams.
+# WBF_TEAMS lines in each block with teams, in place of the old ones
+# (at the end if there are none).  Old WBF_CAPS_* and WBF_TEAMS lines
+# are removed if the pages have no teams.
 
 use strict;
 use warnings;
@@ -56,7 +56,7 @@ die "Usage: wbf_teams.pl wbf.txt out.txt flags.txt pagedir [pagedir ...]\n"
   unless @pagedirs;
 my $MERGE = $ENV{MERGE} // 0;
 my $COUNTRIES = "$FindBin::Bin/../../src/resources/countries.txt";
-my $WIDTH = 79;
+my $WIDTH = 72;
 my $SHARE = 0.75;      # Country teams needed for a national tournament
 
 my @CATS = qw(OPEN JUNIORS SENIORS WOMEN MIXED);
@@ -476,8 +476,10 @@ if ($MERGE)
     {
       my $ins = join '', map { "$_\n" } @{$lines_of{$w} // []};
       $b =~ s/\n+\z/\n/;
+      $b =~ s/^WBF_(?:CAPS_[A-Z]+|TEAMS) .*\n/\0\n/m;
       $b =~ s/^WBF_(?:CAPS_[A-Z]+|TEAMS) .*\n//mg;
-      $b =~ s/^(?=TOURNAMENT )/$ins/m or $b .= $ins;
+      $b =~ s/\0\n/$ins/ or
+        $b .= $ins;
       $b .= "\n";
     }
     print $out $b;
