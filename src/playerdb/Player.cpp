@@ -30,6 +30,7 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"GENDER", &Player::parseGender},
   {"BIRTH_EXACT", &Player::parseBirth},
   {"DEATH_EXACT", &Player::parseDeath},
+  {"DECEASED", &Player::parseDeceased},
   {"TOURNAMENT", &Player::parseTournament},
   {"WBF_OPEN", &Player::parseRanking},
   {"WBF_MIXED", &Player::parseRanking},
@@ -276,6 +277,17 @@ bool Player::parseDeath(
 {
   return Player::addYear(tl, ctx, tl.value, "Bad death year",
     &PlayerYears::setDeath);
+}
+
+
+bool Player::parseDeceased(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  // Format: a year, as of which the player is known to be dead (the
+  // year of death is not known).
+  return Player::addYear(tl, ctx, tl.value, "Bad deceased year",
+    &PlayerYears::setDeadBy);
 }
 
 

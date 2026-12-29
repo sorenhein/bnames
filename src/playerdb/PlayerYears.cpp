@@ -100,6 +100,14 @@ bool PlayerYears::setDeath(
 }
 
 
+bool PlayerYears::setDeadBy(
+  const unsigned year,
+  string& error)
+{
+  return PlayerYears::narrow({}, {0, year}, error);
+}
+
+
 bool PlayerYears::addActive(
   const unsigned year,
   string& error)

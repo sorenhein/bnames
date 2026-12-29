@@ -158,6 +158,13 @@ void NameSearch::grade(
     st.result.numCandidates++;
 
     const Player& player = index.player(id);
+
+    // A player known to be dead by then (DEATH_EXACT, DECEASED) does
+    // not play.
+    const unsigned died = player.years().deathLatest();
+    if (st.query.year != 0 && died != 0 && st.query.year > died)
+      continue;
+
     NameMatch match = compareNames(player.name(), st.query.name);
     if (match.grade == MatchGrade::MISMATCH)
       continue;

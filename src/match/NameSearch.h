@@ -69,7 +69,8 @@ struct SearchResult
 //    from a word in capitals, found by letter counts (MESIKA, MSIKA).
 // 3. Still nothing: the players with an exact hit on a given name.
 // Later rounds only run when earlier ones fall short, so most names
-// cost a handful of compareNames calls.  Each candidate that is not a
+// cost a handful of compareNames calls.  A candidate who was dead by
+// the year of the tournament is left out.  Each candidate that is not a
 // MISMATCH is scored (see the weights in NameSearch.cpp) with the
 // match, the dynast (Jr., Sr. ...), the country, the active years and
 // the gender, and the hits are

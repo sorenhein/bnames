@@ -58,7 +58,7 @@ class Player
     // At most one per country.
     vector<NBONumber> playerNBOIndices;
 
-    // BIRTH_EXACT, DEATH_EXACT and the TOURNAMENT years.
+    // BIRTH_EXACT, DEATH_EXACT, DECEASED and the TOURNAMENT years.
     PlayerYears playerYears;
 
     // WBF_OPEN, WBF_MIXED, WBF_SENIOR and WBF_WOMEN, by RankingList.
@@ -130,6 +130,8 @@ class Player
     bool parseBirth(const TagLine& tl, const Context& ctx);
 
     bool parseDeath(const TagLine& tl, const Context& ctx);
+
+    bool parseDeceased(const TagLine& tl, const Context& ctx);
 
     bool parseTournament(const TagLine& tl, const Context& ctx);
     bool parseRanking(const TagLine& tl, const Context& ctx);

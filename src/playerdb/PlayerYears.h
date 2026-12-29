@@ -67,6 +67,12 @@ class PlayerYears
       const unsigned year,
       string& error);
 
+    // Dead as of this year, with the year of death unknown
+    // (DECEASED): died no later than it.
+    bool setDeadBy(
+      const unsigned year,
+      string& error);
+
     // Played in this year (a TOURNAMENT).
     bool addActive(
       const unsigned year,
