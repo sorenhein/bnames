@@ -36,6 +36,12 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"TOURNAMENT", &Player::parseTournament},
   {"WBF_ACTIVE", &Player::parseActive},
   {"WBF_PARTNERS", &Player::parsePartners},
+  {"WBF_CAPS_OPEN", &Player::parseCaps},
+  {"WBF_CAPS_JUNIORS", &Player::parseCaps},
+  {"WBF_CAPS_SENIORS", &Player::parseCaps},
+  {"WBF_CAPS_WOMEN", &Player::parseCaps},
+  {"WBF_CAPS_MIXED", &Player::parseCaps},
+  {"WBF_TEAMS", &Player::parseTeams},
   {"WBF_OPEN", &Player::parseRanking},
   {"WBF_MIXED", &Player::parseRanking},
   {"WBF_SENIOR", &Player::parseRanking},
@@ -52,7 +58,9 @@ const TagRules& Player::rules()
     for (const auto& [tag, parser]: Player::tagParsers)
       r.known.insert(tag);
     r.repeatable = {"COUNTRY_DEPRECATED", "WBF_DEPRECATED", "WBF_DELETED",
-      "NBO", "NBO_RANK", "NBO_INDEX", "TOURNAMENT", "WBF_PARTNERS"};
+      "NBO", "NBO_RANK", "NBO_INDEX", "TOURNAMENT", "WBF_PARTNERS",
+      "WBF_CAPS_OPEN", "WBF_CAPS_JUNIORS", "WBF_CAPS_SENIORS",
+      "WBF_CAPS_WOMEN", "WBF_CAPS_MIXED", "WBF_TEAMS"};
     r.mandatory = {"NAME", "COUNTRY", "WBF", "GENDER"};
     return r;
   }();
@@ -402,6 +410,68 @@ bool Player::parsePartners(
       return true;
     rest = rest.substr(comma + 2);
   }
+}
+
+
+bool Player::parseCounted(
+  const TagLine& tl,
+  const Context& ctx,
+  const string& what,
+  vector<pair<string, unsigned>>& entries)
+{
+  // Format: entries separated by ", ", each "name (count)", where the
+  // name has no parentheses.
+  string_view rest = tl.value;
+  while (true)
+  {
+    const size_t comma = rest.find(", ");
+    const string_view entry = rest.substr(0, comma);
+
+    const size_t open = entry.find(" (");
+    unsigned count = 0;
+    const bool ok = open != string_view::npos && open > 0 &&
+      entry.size() > open + 3 && entry.back() == ')' &&
+      entry.substr(0, open).find_first_of("()") == string_view::npos &&
+      parseUnsigned(entry.substr(open + 2, entry.size() - open - 3),
+        count) && count > 0;
+    if (! ok)
+    {
+      ctx.errors.report(tl.lineNo, "Bad " + what + " '" + string(entry) +
+        "'", tl.text);
+      return false;
+    }
+    entries.emplace_back(string(entry.substr(0, open)), count);
+
+    if (comma == string_view::npos)
+      return true;
+    rest = rest.substr(comma + 2);
+  }
+}
+
+
+bool Player::parseCaps(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  // WBF_CAPS_<category>; the categories are in tagParsers.
+  static const unordered_map<string_view, CapCategory> categories =
+  {
+    {"WBF_CAPS_OPEN", CAPS_OPEN},
+    {"WBF_CAPS_JUNIORS", CAPS_JUNIORS},
+    {"WBF_CAPS_SENIORS", CAPS_SENIORS},
+    {"WBF_CAPS_WOMEN", CAPS_WOMEN},
+    {"WBF_CAPS_MIXED", CAPS_MIXED}
+  };
+  return Player::parseCounted(tl, ctx, "cap",
+    playerCaps[categories.at(tl.tag)]);
+}
+
+
+bool Player::parseTeams(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  return Player::parseCounted(tl, ctx, "team", playerTeams);
 }
 
 

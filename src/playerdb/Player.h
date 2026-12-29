@@ -83,6 +83,25 @@ class Player
     // long.  Read and kept, not used yet.
     vector<pair<unsigned, unsigned>> playerPartners;
 
+    // WBF_CAPS_OPEN, _JUNIORS, _SENIORS, _WOMEN and _MIXED: the national
+    // teams on the WBF pages, by country name with the number of
+    // tournaments, e.g. "WBF_CAPS_OPEN Denmark (9), Sweden (1)".  The
+    // names are not checked against the countries, as some no longer
+    // exist (USSR).  WBF_TEAMS: the other teams, e.g. "WBF_TEAMS
+    // Winners (9), Fun Team (3)".  All may repeat when the list is
+    // long.  Read and kept, not used yet.
+    enum CapCategory
+    {
+      CAPS_OPEN = 0,
+      CAPS_JUNIORS = 1,
+      CAPS_SENIORS = 2,
+      CAPS_WOMEN = 3,
+      CAPS_MIXED = 4,
+      NUM_CAP_CATEGORIES = 5
+    };
+    array<vector<pair<string, unsigned>>, NUM_CAP_CATEGORIES> playerCaps;
+    vector<pair<string, unsigned>> playerTeams;
+
     // WBF_OPEN, WBF_MIXED, WBF_SENIOR and WBF_WOMEN, by RankingList.
     array<WBFRanking, NUM_RANKING_LISTS> playerRankings;
 
@@ -165,6 +184,13 @@ class Player
     bool parseTournament(const TagLine& tl, const Context& ctx);
     bool parseActive(const TagLine& tl, const Context& ctx);
     bool parsePartners(const TagLine& tl, const Context& ctx);
+    bool parseCounted(
+      const TagLine& tl,
+      const Context& ctx,
+      const string& what,
+      vector<pair<string, unsigned>>& entries);
+    bool parseCaps(const TagLine& tl, const Context& ctx);
+    bool parseTeams(const TagLine& tl, const Context& ctx);
     bool parseRanking(const TagLine& tl, const Context& ctx);
 
 

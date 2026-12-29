@@ -1,0 +1,11 @@
+# Team tournaments whose kind wbf_teams.pl should not guess.
+#
+# One per line:  tournament | kind | why
+#   tournament  the qtournid on the WBF pages
+#   kind        national (national teams: the teams that are countries
+#               are caps) or other (no caps, all teams are team names)
+#   why         free text, not read
+#
+# Without a line here, a tournament is national if most of its team
+# names are countries and neither its name nor its category says
+# transnational.  Lines starting with # and empty lines are ignored.

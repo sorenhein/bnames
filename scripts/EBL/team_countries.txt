@@ -1,0 +1,61 @@
+# Team names on the WBF pages that are countries (or zones) but that
+# countries.txt does not know, for wbf_teams.pl.
+#
+# One per line:  team name | country
+#   team name  as on the pages, after "pc of team", numbers, colours
+#              and age and gender words are taken off; case, accents
+#              and punctuation do not matter
+#   country    a display name of countries.txt, a historical country
+#              (kept as written), or ZONE for a zonal team (national
+#              kind, but not a cap)
+#
+# Lines starting with # and empty lines are ignored.
+
+# Other spellings
+Czech Rep.|Czech Republic
+China Hong Kong|Hong Kong China
+China - Hong Kong|Hong Kong China
+HKG China|Hong Kong China
+China Macau|Macau China
+Chinese-Taipei|Chinese Taipei
+ChineseTaipei|Chinese Taipei
+United States|U.S.A.
+U.S.A|U.S.A.
+Neth. Antilles|Netherlands Antilles
+Neterlands Antilles|Netherlands Antilles
+Fr Polynesia|French Polynesia
+Faroe Isl.|Faroe Islands
+Bosnia Herzegovina|Bosnia & Herzegovina
+Bosnia Hrzna|Bosnia & Herzegovina
+Bosnia/Hzvna|Bosnia & Herzegovina
+B and H|Bosnia & Herzegovina
+Serbia/Mngro|Serbia and Montenegro
+Virgin Islands|US Virgin Islands
+U.A.E.|United Arab Emirates
+UAE|United Arab Emirates
+United Arabe Emirates|United Arab Emirates
+Korea|South Korea
+Turkey|Turkiye
+La Reunion|Reunion
+Italia|Italy
+NL|Netherlands
+Trinidad Tbgo|Trinidad and Tobago
+New Guinea|Papua New Guinea
+Mauritus|Mauritius
+Coratia|Croatia
+Hungury|Hungary
+SAF|South Africa
+Guernesey|Guernsey
+
+# Historical countries
+Czechoslovakia|Czechoslovakia
+USSR|USSR
+U.S.S.R.|USSR
+CIS|CIS
+United Arab Republics|United Arab Republic
+
+# Zones
+North America|ZONE
+South America|ZONE
+CAC|ZONE
+Oceania|ZONE
