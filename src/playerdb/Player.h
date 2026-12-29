@@ -65,6 +65,18 @@ class Player
     // BIRTH_EXACT, DEATH_EXACT, DECEASED and the TOURNAMENT years.
     PlayerYears playerYears;
 
+    // WBF_ACTIVE: the playing years on the WBF pages, clustered into
+    // ranges with the number of tournaments in each, e.g.
+    // "WBF_ACTIVE 1984 (1), 1993-2017 (26)".  At most one line.  Read
+    // and kept, not used yet.
+    struct ActiveRange
+    {
+      unsigned first;
+      unsigned last;
+      unsigned count;
+    };
+    vector<ActiveRange> playerActive;
+
     // WBF_OPEN, WBF_MIXED, WBF_SENIOR and WBF_WOMEN, by RankingList.
     array<WBFRanking, NUM_RANKING_LISTS> playerRankings;
 
@@ -145,6 +157,7 @@ class Player
     bool parseDeceased(const TagLine& tl, const Context& ctx);
 
     bool parseTournament(const TagLine& tl, const Context& ctx);
+    bool parseActive(const TagLine& tl, const Context& ctx);
     bool parseRanking(const TagLine& tl, const Context& ctx);
 
 

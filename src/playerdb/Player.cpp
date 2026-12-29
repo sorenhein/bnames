@@ -34,6 +34,7 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"DEATH_EXACT", &Player::parseDeath},
   {"DECEASED", &Player::parseDeceased},
   {"TOURNAMENT", &Player::parseTournament},
+  {"WBF_ACTIVE", &Player::parseActive},
   {"WBF_OPEN", &Player::parseRanking},
   {"WBF_MIXED", &Player::parseRanking},
   {"WBF_SENIOR", &Player::parseRanking},
@@ -319,6 +320,54 @@ bool Player::parseTournament(
 
   return Player::addYear(tl, ctx, yearText, "Bad tournament",
     &PlayerYears::addActive);
+}
+
+
+bool Player::parseActive(
+  const TagLine& tl,
+  const Context& ctx)
+{
+  // Format: ranges separated by ", ", each "first-last (count)" or
+  // "year (count)", in increasing order without overlaps.
+  string_view rest = tl.value;
+  while (true)
+  {
+    const size_t comma = rest.find(", ");
+    const string_view range = rest.substr(0, comma);
+
+    const size_t open = range.find(" (");
+    bool ok = (open != string_view::npos && range.size() > open + 3 &&
+      range.back() == ')');
+    ActiveRange ar{0, 0, 0};
+    if (ok)
+    {
+      const string_view years = range.substr(0, open);
+      const size_t dash = years.find('-');
+      ok = parseYear(years.substr(0, dash), ar.first);
+      if (dash == string_view::npos)
+        ar.last = ar.first;
+      else
+        ok = ok && parseYear(years.substr(dash + 1), ar.last);
+      ok = ok && parseUnsigned(range.substr(open + 2,
+        range.size() - open - 3), ar.count);
+      ok = ok && ar.first <= ar.last && ar.count > 0 &&
+        (dash == string_view::npos || ar.first < ar.last);
+      ok = ok && (playerActive.empty() ||
+        playerActive.back().last < ar.first);
+    }
+    if (! ok)
+    {
+      ctx.errors.report(tl.lineNo, "Bad active range '" +
+        string(range) + "'", tl.text);
+      playerActive.clear();
+      return false;
+    }
+    playerActive.push_back(ar);
+
+    if (comma == string_view::npos)
+      return true;
+    rest = rest.substr(comma + 2);
+  }
 }
 
 
