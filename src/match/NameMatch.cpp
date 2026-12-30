@@ -444,8 +444,9 @@ namespace
             return true;
           }
 
-          if (g.part->role == NameRole::INITIAL && w.key.size() > 1 &&
-              w.key.front() == gk.front())
+          if (g.part->role == NameRole::INITIAL &&
+              w.key.size() > gk.size() &&
+              w.key.compare(0, gk.size(), gk) == 0)
           {
             match.initials++;
             return useGiven(g, "");

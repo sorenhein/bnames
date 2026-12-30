@@ -22,6 +22,12 @@ namespace
     "A", "U"
   };
 
+  // Two letters that stand for one Cyrillic letter, as initials: Yu.
+  const unordered_set<string> DIGRAPH_INITIALS =
+  {
+    "Ch", "Kh", "Sh", "Ts", "Ya", "Ye", "Yo", "Yu", "Zh"
+  };
+
   // Surname words that are particles unless they are the last one.
   // Single letters between surname words (ALMEIDA E SA) are as well.
   const unordered_set<string_view> PARTICLES =
@@ -125,6 +131,11 @@ namespace
       if (charInfo(cps[0], info) && info.kind == CharKind::UPPER)
         return Shape::INITIAL;
     }
+
+    // One Cyrillic letter written as two: Yu. for Yurii.
+    if (cps.size() == 3 && cps[2] == '.' &&
+        DIGRAPH_INITIALS.count(string(word.substr(0, 2))))
+      return Shape::INITIAL;
 
     // Split into segments at hyphens and apostrophes.
     vector<vector<CharKind>> segs(1);
