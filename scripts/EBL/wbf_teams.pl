@@ -35,8 +35,9 @@
 # Usage: perl wbf_teams.pl wbf.txt out.txt flags.txt pagedir [pagedir ...]
 #        MERGE=1 perl wbf_teams.pl ...
 #
-# out.txt has a block for each wbf.txt block with teams; flags.txt has
-# the statistics and the cases to look at.
+# out.txt has a block for each wbf.txt block with teams; flags.txt
+# has the statistics and the cases to look at.  Keep it in ~/data/EBL
+# (wbf_teams_flags.txt), not here.
 #
 # With MERGE=1, out.txt is instead wbf.txt with the WBF_CAPS_* and
 # WBF_TEAMS lines in each block with teams, in place of the old ones
