@@ -30,6 +30,7 @@ const unordered_map<string_view, Player::TagParser> Player::tagParsers =
   {"NBO_RANK", &Player::parseNBORank},
   {"NBO_INDEX", &Player::parseNBOIndex},
   {"GENDER", &Player::parseGender},
+  {"PICTURE", &Player::parseIgnored},
   {"BIRTH_EXACT", &Player::parseBirth},
   {"DEATH_EXACT", &Player::parseDeath},
   {"DECEASED", &Player::parseDeceased},
@@ -468,6 +469,15 @@ bool Player::parseTeams(
   const Context& ctx)
 {
   return Player::parseCounted(tl, ctx, "team", playerTeams);
+}
+
+
+bool Player::parseIgnored(
+  [[maybe_unused]] const TagLine& tl,
+  [[maybe_unused]] const Context& ctx)
+{
+  // A known tag that is not used (PICTURE yes/no).
+  return true;
 }
 
 

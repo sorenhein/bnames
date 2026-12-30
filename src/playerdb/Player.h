@@ -191,6 +191,7 @@ class Player
     bool parseCaps(const TagLine& tl, const Context& ctx);
     bool parseTeams(const TagLine& tl, const Context& ctx);
     bool parseRanking(const TagLine& tl, const Context& ctx);
+    bool parseIgnored(const TagLine& tl, const Context& ctx);
 
 
   public:
