@@ -228,9 +228,9 @@ namespace
     "belgium", "czech_republic", "egypt", "estonia", "finland",
     "georgia", "germany", "greece", "iceland", "india", "jordan",
     "kenya", "kuwait", "lebanon", "malta", "mauritius", "morocco",
-    "pakistan", "reunion", "romania", "south_africa", "sri_lanka",
-    "syria", "tunisia", "uganda", "ukraine", "united_arab_emirates",
-    "zambia", "zimbabwe"
+    "pakistan", "reunion", "romania", "slovakia", "south_africa", "sri_lanka",
+    "switzerland", "syria", "tunisia", "uganda", "ukraine",
+    "united_arab_emirates", "zambia", "zimbabwe"
   };
 
   // The match files are named after the WBF file: wbf_match.txt and
