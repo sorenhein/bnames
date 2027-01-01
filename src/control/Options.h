@@ -26,6 +26,8 @@ struct Options
 
   FileOption dirCountry; // -C, --countrydir
 
+  FileOption nationals; // -c, --country: only these national lists
+
   FileOption fileWBF; // -e, --wbffile
 
   FileOption fileWBFNew; // -E, --wbfnew: new players, read after it

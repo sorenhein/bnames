@@ -225,20 +225,49 @@ namespace
   const unordered_set<string> NATIONAL_DIRS =
   {
     "albania", "armenia", "austria", "bangladesh", "belarus",
-    "belgium", "czech_republic", "egypt", "estonia", "finland",
-    "georgia", "germany", "greece", "iceland", "india", "jordan",
-    "kenya", "kuwait", "lebanon", "malaysia", "malta", "mauritius",
-    "morocco", "pakistan", "poland", "reunion", "romania", "slovakia",
-    "slovenia", "south_africa", "sri_lanka", "switzerland", "syria",
-    "tunisia", "turkey", "uganda", "ukraine", "united_arab_emirates",
-    "zambia", "zimbabwe"
+    "belgium", "bulgaria", "czech_republic", "egypt", "estonia",
+    "finland", "georgia", "germany", "greece", "iceland", "india",
+    "jordan", "kenya", "kuwait", "lebanon", "malaysia", "malta",
+    "mauritius", "morocco", "pakistan", "poland", "reunion",
+    "romania", "slovakia", "slovenia", "south_africa", "sri_lanka",
+    "switzerland", "syria", "tunisia", "turkey", "uganda", "ukraine",
+    "united_arab_emirates", "zambia", "zimbabwe"
   };
 
   // The match files are named after the WBF file: wbf_match.txt and
   // wbf_reverse.txt for wbf.txt, wbf2_match.txt for wbf2.txt.  The
   // irregularities do not depend on it and are written only for the
   // main file.
+  // With -c, only the national lists named there (comma-separated),
+  // each of which must be in NATIONAL_DIRS; else all of them.
+  bool nationalDirs(
+    const Options& options,
+    unordered_set<string>& dirs)
+  {
+    if (! options.nationals.setFlag)
+    {
+      dirs = NATIONAL_DIRS;
+      return true;
+    }
+
+    vector<string> parts;
+    splitTrimmed(options.nationals.name, ",", parts);
+    bool ok = true;
+    for (const auto& dir: parts)
+    {
+      if (NATIONAL_DIRS.count(dir))
+        dirs.insert(dir);
+      else
+      {
+        cerr << "-c: '" << dir << "' is not a national list\n";
+        ok = false;
+      }
+    }
+    return ok;
+  }
+
   void readNationalLists(
+    const unordered_set<string>& dirs,
     CountryFiles& filesCountries,
     const TagCodes& countries,
     const PlayerDB& playerDB,
@@ -250,7 +279,7 @@ namespace
     while (filesCountries.next(cfiles))
     {
       const string dir = toUtf8(cfiles.dirCountry);
-      if (! NATIONAL_DIRS.count(dir))
+      if (! dirs.count(dir))
         continue;
 
       NationalDB nationalDB;
@@ -304,6 +333,10 @@ int main(int argc, char * argv[])
 {
   Options options;
   readArgs(argc, argv, options);
+
+  unordered_set<string> dirs;
+  if (! nationalDirs(options, dirs))
+    return 1;
 
   Timer timer;
   timer.start();
@@ -360,8 +393,8 @@ int main(int argc, char * argv[])
     cout << "WBF file " << stem << ": only the national lists, into " <<
       stem << "_match.txt and " << stem << "_reverse.txt\n";
 
-  readNationalLists(filesCountries, countries, playerDB, playerIndex,
-    stem);
+  readNationalLists(dirs, filesCountries, countries, playerDB,
+    playerIndex, stem);
 
   timer.stop();
   cout << "Time spent overall (elapsed): " << timer.str(2) << "\n";

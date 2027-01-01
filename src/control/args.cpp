@@ -34,7 +34,7 @@ struct OptEntry
   unsigned numArgs;
 };
 
-#define BRIDGE_NUM_OPTIONS 8
+#define BRIDGE_NUM_OPTIONS 9
 
 static const OptEntry OPT_LIST[BRIDGE_NUM_OPTIONS] =
 {
@@ -43,6 +43,7 @@ static const OptEntry OPT_LIST[BRIDGE_NUM_OPTIONS] =
   {"e", "wbffile", 1},
   {"E", "wbfnew", 1},
   {"C", "countrydir", 1},
+  {"c", "country", 1},
   {"w", "write", 0},
   {"s", "stats", 0},
   {"v", "verbose", 1}
@@ -86,6 +87,9 @@ void usage(
     "                   (Default: not set)\n" <<
     "\n" <<
     "-C, --countrydir s Directory of countries.  (Default: internal path).\n" <<
+    "\n" <<
+    "-c, --country s    Only these national lists, comma-separated\n" <<
+    "                   (e.g. bulgaria,poland).  (Default: all)\n" <<
     "\n" <<
     "-w, --write        Set if rewriting names.txt files. (Default: not)\n" <<
     "\n" <<
@@ -241,6 +245,7 @@ static void setDefaults(Options& options)
   options.fileInput = {false, ""};
   options.dirInput = {false, ""};
   options.dirCountry = {false, ""};
+  options.nationals = {false, ""};
   options.fileWBF = {false, ""};
   options.fileWBFNew = {false, ""};
   options.fileResults = {false, ""};
@@ -289,6 +294,7 @@ void printOptions(const Options& options)
   printFileOption(options.fileWBF, "wbffile");
   printFileOption(options.fileWBFNew, "wbfnew");
   printFileOption(options.dirCountry, "countrydir");
+  printFileOption(options.nationals, "country");
 
   if (options.writeFlag)
     cout << setw(12) << "write" << setw(12) << "set" << "\n";
@@ -381,6 +387,10 @@ void readArgs(
 
       case 'C':
         options.dirCountry = {true, optarg};
+        break;
+
+      case 'c':
+        options.nationals = {true, optarg};
         break;
 
       case 'w':
