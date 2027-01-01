@@ -225,13 +225,13 @@ namespace
   const unordered_set<string> NATIONAL_DIRS =
   {
     "albania", "armenia", "austria", "bangladesh", "belarus",
-    "belgium", "bulgaria", "cyprus", "czech_republic", "egypt",
-    "estonia", "finland", "georgia", "germany", "greece", "iceland",
-    "india", "jordan", "kenya", "kuwait", "lebanon", "malaysia",
-    "malta", "mauritius", "morocco", "pakistan", "poland", "reunion",
-    "romania", "slovakia", "slovenia", "south_africa", "sri_lanka",
-    "switzerland", "syria", "tunisia", "turkey", "uganda", "ukraine",
-    "united_arab_emirates", "zambia", "zimbabwe"
+    "belgium", "bulgaria", "costa_rica", "cyprus", "czech_republic",
+    "egypt", "estonia", "finland", "georgia", "germany", "greece",
+    "iceland", "india", "jordan", "kenya", "kuwait", "lebanon",
+    "malaysia", "malta", "mauritius", "morocco", "pakistan", "poland",
+    "reunion", "romania", "slovakia", "slovenia", "south_africa",
+    "sri_lanka", "switzerland", "syria", "tunisia", "turkey",
+    "uganda", "ukraine", "united_arab_emirates", "zambia", "zimbabwe"
   };
 
   // The match files are named after the WBF file: wbf_match.txt and
