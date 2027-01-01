@@ -230,7 +230,8 @@ namespace
     "kenya", "kuwait", "lebanon", "malaysia", "malta", "mauritius",
     "morocco", "pakistan", "reunion", "romania", "slovakia", "slovenia",
     "south_africa", "sri_lanka", "switzerland", "syria", "tunisia",
-    "uganda", "ukraine", "united_arab_emirates", "zambia", "zimbabwe"
+    "turkey", "uganda", "ukraine", "united_arab_emirates", "zambia",
+    "zimbabwe"
   };
 
   // The match files are named after the WBF file: wbf_match.txt and
