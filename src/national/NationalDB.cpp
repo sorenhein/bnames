@@ -26,13 +26,13 @@ namespace
   {
     "ID", "ID_alt", "rank", "index", "Last", "First", "Title", "Gender",
     "clubs",
-    "BBO", "strength_title", "MPcurrent", "rating"
+    "BBO", "strength_title", "MPcurrent", "rating", "average"
   };
 
   // The fields that are strength measures, ranked after reading.
   const vector<string> STRENGTH_FIELDS =
   {
-    "MPcurrent", "rating"
+    "MPcurrent", "rating", "average"
   };
 
   // The form of an ID for finding it: letters, maybe a '-', and
@@ -333,7 +333,8 @@ bool NationalDB::readPlayer(
     }
     else if (spec.name == "strength_title")
       player.playerStrengthTitle = string(value);
-    else if (spec.name == "MPcurrent" || spec.name == "rating")
+    else if (spec.name == "MPcurrent" || spec.name == "rating" ||
+        spec.name == "average")
     {
       double amount;
       if (! parseAmount(value, amount))
