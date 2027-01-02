@@ -336,7 +336,10 @@ bool NationalDB::readPlayer(
     else if (spec.name == "MPcurrent" || spec.name == "rating" ||
         spec.name == "average")
     {
+      // An empty value is no value (a player without points).
       double amount;
+      if (value.empty())
+        continue;
       if (! parseAmount(value, amount))
       {
         note("players.txt", lineNo, "Bad " + spec.name, string(value),
