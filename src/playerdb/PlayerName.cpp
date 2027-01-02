@@ -38,8 +38,9 @@ namespace
     "VAN", "VOM", "VON", "Y", "ZU", "ZUM", "ZUR", "'T"
   };
 
-  // Prefixes before a capitalized surname: McKinney, MacLeod, DuPree.
-  const string_view SURNAME_PREFIXES[] = {"Mac", "Mc", "Du"};
+  // Prefixes before a capitalized surname: McKinney, MacLeod, DuPree,
+  // St.George.
+  const string_view SURNAME_PREFIXES[] = {"Mac", "Mc", "Du", "St."};
 
   // A particle written in lower case, as in von Klitzing: the
   // upper-case word is a particle.
@@ -511,8 +512,10 @@ bool PlayerName::parseSplit(
     if (! addAlternatives(g, false, pn.alternatives, error))
       return false;
 
-  // Titles first, particles last (Dr. Antje-Elisabeth von).
-  takeTitles(gwords, 0, pn.title);
+  // Titles first, particles last (Dr. Antje-Elisabeth von).  A given
+  // name that is also a title (Baron, Gp) stays a given name when it
+  // is the only one.
+  takeTitles(gwords, 1, pn.title);
 
   size_t p = gwords.size();
   while (p > 0 && isLowerParticle(gwords[p-1]))
@@ -558,7 +561,7 @@ bool PlayerName::parseSplit(
     if (lower || (shape == Shape::CAPITALS && PARTICLES.count(w)))
       particle = true;
     else if (shape == Shape::CAPITALIZED || shape == Shape::CAPITALS ||
-        isPrefixedSurname(w))
+        isPrefixedSurname(w) || (w == "St." && i + 1 < swords.size()))
       particle = false;
     else
     {
