@@ -1,9 +1,12 @@
-# code,directory,display name,WBF code,nationality,aliases
+# code,directory,display name,WBF code,nationality,aliases,federation
 # The directory is under DIR_COUNTRY and is empty if there is none.
 # The display name is as in the EBL file.
 # The WBF code is the prefix of WBF numbers, empty if unknown.
 # Nationalities are adjectives such as Dutch, separated by '|'.
 # Aliases are other names for the country, separated by '|'.
+# The federation, which may be left out, is the code of the country
+# whose federation keeps the members and their points (USA for the
+# ACBL members of Bermuda, Canada and Mexico).
 ALB,albania,Albania,ALB,Albanian,
 DZA,,Algeria,DZA,Algerian,
 AND,,Andorra,,Andorran,
@@ -21,7 +24,7 @@ BRB,barbados,Barbados,BAR,Barbadian,
 BLR,belarus,Belarus,BLR,Belarusian,
 BEL,belgium,Belgium,BEL,Belgian,
 BEN,,Benin,BEN,Beninese,
-BMU,bermuda,Bermuda,BER,Bermudian,
+BMU,bermuda,Bermuda,BER,Bermudian,,USA
 BOL,,Bolivia,BOL,Bolivian,
 BIH,,Bosnia & Herzegovina,BIH,Bosnian,Bosnia
 BWA,,Botswana,BOT,Botswanan,
@@ -29,7 +32,7 @@ BRA,brazil,Brazil,BRA,Brazilian,
 BGR,bulgaria,Bulgaria,BUL,Bulgarian,
 BFA,,Burkina Faso,BFA,Burkinabe,
 CMR,,Cameroon,CMR,Cameroonian,
-CAN,canada,Canada,CAN,Canadian,
+CAN,canada,Canada,CAN,Canadian,,USA
 CPV,,Cape Verde,CPV,Cape Verdean,Cabo Verde
 CYM,cayman_islands,Cayman Islands,,Caymanian,
 CAF,,Central African Republic,CAF,Central African,
@@ -103,7 +106,7 @@ MLI,,Mali,MLI,Malian,
 MLT,malta,Malta,MLT,Maltese,
 MTQ,martinique,Martinique,MTQ,Martinican,
 MUS,mauritius,Mauritius,MRI,Mauritian,
-MEX,mexico,Mexico,MEX,Mexican,
+MEX,mexico,Mexico,MEX,Mexican,,USA
 MCO,,Monaco,MON,Monegasque,
 MNG,,Mongolia,MGL,Mongolian,
 MNE,,Montenegro,MNE,Montenegrin,

@@ -6,6 +6,7 @@
    See LICENSE and README.
 */
 
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 
@@ -19,7 +20,9 @@ bool TagCodes::load(
   const filesystem::path& file,
   const string& sep,
   const vector<string>& names,
-  const vector<string>& listFields)
+  const vector<string>& listFields,
+  const vector<string>& plainFields,
+  const size_t optional)
 {
   if (sep.empty())
   {
@@ -40,7 +43,14 @@ bool TagCodes::load(
     return false;
   }
 
+  if (optional >= names.size())
+  {
+    cerr << "TagCodes: too many optional fields.\n";
+    return false;
+  }
+
   fieldNames = names;
+  numOptional = optional;
   const size_t numFields = fieldNames.size();
 
   vector<bool> isList(numFields, false);
@@ -53,6 +63,18 @@ bool TagCodes::load(
       return false;
     }
     isList[f] = true;
+  }
+
+  vector<bool> isPlain(numFields, false);
+  for (const auto& pf: plainFields)
+  {
+    const size_t f = TagCodes::fieldIndex(pf);
+    if (f == numFields || isList[f])
+    {
+      cerr << "Unknown or list field as plain field " << pf << "\n";
+      return false;
+    }
+    isPlain[f] = true;
   }
 
   codeToFields.clear();
@@ -68,7 +90,7 @@ bool TagCodes::load(
     lineNo++;
     line = trimmed(line);
     if (! line.empty() && line.front() != '#')
-      TagCodes::addLine(line, sep, isList,
+      TagCodes::addLine(line, sep, isList, isPlain,
         fname + " line " + to_string(lineNo));
   }
   return true;
@@ -79,6 +101,7 @@ void TagCodes::addLine(
   const string& line,
   const string& sep,
   const vector<bool>& isList,
+  const vector<bool>& isPlain,
   const string& where)
 {
   const size_t numFields = fieldNames.size();
@@ -88,12 +111,15 @@ void TagCodes::addLine(
   vector<string> parts;
   splitTrimmed(line, sep, parts, numFields + 1);
 
-  if (parts.size() != numFields + 1)
+  if (parts.size() + numOptional < numFields + 1)
   {
-    cerr << where << ": expected " << numFields + 1 <<
-      " fields, got " << parts.size() << "\n";
+    cerr << where << ": expected " << numFields + 1 - numOptional;
+    if (numOptional > 0)
+      cerr << " to " << numFields + 1;
+    cerr << " fields, got " << parts.size() << "\n";
     return;
   }
+  parts.resize(numFields + 1);
 
   const string code = upperAscii(parts[0]);
   if (code.empty())
@@ -105,7 +131,7 @@ void TagCodes::addLine(
   vector<string> values(parts.begin() + 1, parts.end());
 
   for (size_t f = 0; f < numFields; f++)
-    if (! values[f].empty())
+    if (! values[f].empty() && ! isPlain[f])
       TagCodes::addValue(f, values[f], isList[f], code, where);
 
   if (! codeToFields.emplace(code, move(values)).second)
@@ -204,6 +230,17 @@ string TagCodes::codeInFields(
 bool TagCodes::hasCode(const string& code) const
 {
   return codeToFields.count(upperAscii(code)) > 0;
+}
+
+
+vector<string> TagCodes::codes() const
+{
+  vector<string> v;
+  v.reserve(codeToFields.size());
+  for (const auto& [code, values]: codeToFields)
+    v.push_back(code);
+  sort(v.begin(), v.end());
+  return v;
 }
 
 

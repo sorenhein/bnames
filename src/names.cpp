@@ -51,7 +51,10 @@ namespace
   // Three-letter country codes, with the directory under dirCountry
   // (may be empty), the display name as in the WBF file and the
   // prefix of NBO numbers (may be empty), nationalities such as Dutch
-  // and other names, both separated by '|' (may be empty).
+  // and other names, both separated by '|' (may be empty), and the
+  // federation: the code of the country whose federation keeps the
+  // members and their points (USA for Bermuda, in the ACBL), which
+  // may be left out.
   void readCountries(
     const Options& options,
     CountryFiles& filesCountries,
@@ -59,9 +62,24 @@ namespace
   {
     if (options.fileTLC.setFlag)
       countries.load(options.fileTLC.name, ",",
-        {"dir", "display", "wbf", "nationality", "aliases"},
-        {"nationality", "aliases"});
+        {"dir", "display", "wbf", "nationality", "aliases",
+          "federation"},
+        {"nationality", "aliases"}, {"federation"}, 1);
     cout << "Read " << countries.size() << " country codes\n";
+
+    // A federation is another known country, which has none itself.
+    for (const auto& code: countries.codes())
+    {
+      const string fed = countries.lookup(code, "federation");
+      if (fed.empty())
+        continue;
+      if (! countries.hasCode(fed) || upperAscii(fed) == code)
+        cout << "Country " << code << ": bad federation " << fed <<
+          "\n";
+      else if (! countries.lookup(fed, "federation").empty())
+        cout << "Country " << code << ": federation " << fed <<
+          " has a federation itself\n";
+    }
 
     CountryTask ctask;
     while (filesCountries.next(ctask))
