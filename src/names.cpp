@@ -224,16 +224,17 @@ namespace
   // format is settled.
   const unordered_set<string> NATIONAL_DIRS =
   {
-    "albania", "armenia", "australia", "austria", "bangladesh",
-    "barbados", "belarus", "belgium", "bulgaria", "costa_rica",
-    "cyprus", "czech_republic", "egypt", "estonia", "finland",
-    "georgia", "germany", "greece", "iceland", "india", "jamaica",
-    "jordan", "kenya", "kuwait", "lebanon", "malaysia", "malta",
-    "martinique", "mauritius", "morocco", "new_zealand", "pakistan",
-    "poland", "reunion", "romania", "saint_lucia", "slovakia",
-    "slovenia", "south_africa", "sri_lanka", "switzerland", "syria",
-    "trinidad_and_tobago", "tunisia", "turkey", "uganda", "ukraine",
-    "united_arab_emirates", "zambia", "zimbabwe"
+    "albania", "armenia", "aruba", "australia", "austria",
+    "bangladesh", "barbados", "belarus", "belgium", "bulgaria",
+    "costa_rica", "cyprus", "czech_republic", "egypt", "estonia",
+    "finland", "georgia", "germany", "greece", "guadeloupe",
+    "iceland", "india", "jamaica", "jordan", "kenya", "kuwait",
+    "lebanon", "malaysia", "malta", "martinique", "mauritius",
+    "morocco", "new_zealand", "pakistan", "poland", "reunion",
+    "romania", "saint_lucia", "slovakia", "slovenia", "south_africa",
+    "sri_lanka", "switzerland", "syria", "trinidad_and_tobago",
+    "tunisia", "turkey", "uganda", "ukraine", "united_arab_emirates",
+    "zambia", "zimbabwe"
   };
 
   // The match files are named after the WBF file: wbf_match.txt and
